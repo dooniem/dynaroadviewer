@@ -1,0 +1,278 @@
+/* ---------- Topcon Project / DynaRoad archive (.tpp = gzip XML, .xml) ---------- */
+function tpVal(e){
+  const t=e.getAttribute('type'),x=e.textContent;
+  if(t==='container'){const k=[...e.children];
+    if(e.tagName==='__dynamic'&&k.every(c=>c.tagName==='__dynamic'&&c.children.length===2)){const o={};k.forEach(c=>o[tpVal(c.children[0])]=tpVal(c.children[1]));return o}
+    return k.map(tpVal)}
+  if(t==='double'||t==='int32'||t==='int64')return x===''?null:+x;
+  if(t==='bool')return x==='true';
+  return x===''?null:x}
+function tpParse(text){
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  const root=doc.documentElement;
+  if(!root||root.tagName!=='Archive')throw new Error('Fant ikke et DynaRoad/Topcon Project-arkiv i filen');
+  const by=new Map();
+  for(const e of root.children){const o={_cls:e.tagName.replace(/^dr__/,''),_id:e.getAttribute('objectId')};for(const f of e.children)o[f.tagName]=tpVal(f);by.set(o._id,o)}
+  return {by,app:root.getAttribute('applicationName')+' '+(root.getAttribute('applicationVersion')||'').split('+')[0]};
+}
+const tpColor=c=>c&&/^#[0-9a-f]{8}$/i.test(c)?'#'+c.slice(3):c||'#555';
+const tpTime=s=>{if(!s)return NaN;const m=s.match(/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d):(\d\d))?/);return m?Date.UTC(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)):NaN};
+/* ---------- work calendars ---------- */
+function tpCal(c){
+  if(!c||!Array.isArray(c.spans0)||c.spans0.length!==7)return null;
+  const week=c.spans0.map(d=>(d||[]).filter(s=>s&&s.length===2).map(([a,b])=>[a*1000,b*1000]));
+  const once=[],yearly=[];
+  for(let i=1;c['type'+i]!==undefined;i++){
+    if(c['type'+i]!==2||(c['workTimeSpans'+i]||[]).length)continue;
+    const b=tpTime(c['begin'+i]),e=tpTime(c['end'+i]);if(!isFinite(b))continue;
+    const r=c['repeat'+i];
+    if(r===0||r==null)once.push([b,isFinite(e)?e:b+DAY_MS]);
+    else if(r===4)yearly.push({m:+c['yearlyMonth'+i]-1,d:+c['day'+i],b,e:isFinite(e)?e:Infinity,name:c['name'+i]});
+  }
+  const off=day=>{if(once.some(([b,e])=>day>=b&&day<e))return true;
+    if(yearly.length){const D=new Date(day),m=D.getUTCMonth(),d=D.getUTCDate();if(yearly.some(y=>y.m===m&&y.d===d&&day>=y.b&&day<=y.e))return true}return false};
+  const spans=day=>off(day)?[]:week[new Date(day).getUTCDay()];
+  // working intervals clipped to [t0,t1]
+  const work=(t0,t1)=>{const out=[];if(!(t1>t0))return out;let day=Math.floor(t0/DAY_MS)*DAY_MS;let n=0;
+    for(;day<t1&&n<40000;day+=DAY_MS,n++)for(const [a,b] of spans(day)){const s=Math.max(t0,day+a),e=Math.min(t1,day+b);if(e>s){const L=out.at(-1);if(L&&L[1]===s)L[1]=e;else out.push([s,e])}}
+    return out};
+  const holidays=(t0,t1)=>{const out=once.filter(([b,e])=>e>t0&&b<t1).map(r=>r.slice());
+    if(yearly.length)for(let day=Math.floor(t0/DAY_MS)*DAY_MS;day<t1;day+=DAY_MS)if(off(day)&&!out.some(([b,e])=>day>=b&&day<e))out.push([day,day+DAY_MS]);
+    out.sort((p,q)=>p[0]-q[0]);const m=[];out.forEach(r=>{const L=m.at(-1);if(L&&r[0]<=L[1])L[1]=Math.max(L[1],r[1]);else m.push(r)});return m};
+  return {work,holidays,name:c.name};
+}
+const DAY_MS=864e5;
+/* ---------- saved filters ---------- */
+function tpFilters(A){
+  const all=[...A.by.values()];
+  const list=all.filter(o=>o._cls==='presentation__Filter'&&o.name).map(o=>({id:o._id,name:o.name})).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
+  const tl=all.find(o=>o._cls==='presentation__TimeLocationViewSettings');
+  return {list,active:list.some(f=>f.id===tl?.activeFilter)?tl.activeFilter:''};
+}
+// returns task => bool, plus notes about parts that could only be approximated
+function tpFilterFn(A,fid){
+  const get=id=>A.by.get(id),f=get(fid);
+  if(!f)return {fn:()=>true,notes:[]};
+  const notes=[];const NIL='00000000-0000-0000-0000-000000000000';
+  const ancestors=(id,max=20)=>{const out=[];let o=get(id);while(o&&max--){out.push(o._id);o=get(o.parent)}return out};
+  const prop=(t,path)=>{let cur=t;for(const p of path.split('.')){if(!cur)return undefined;
+      if(p==='taskParent')cur=get(cur.parent)?._cls==='domain__Task'?get(cur.parent):null;
+      else if(p==='material'||p==='location'||p==='calendar')cur=get(cur[p]);
+      else if(p==='quantity'||p==='unhauledQuantity'){cur=(cur.intervals||[]).reduce((s,v)=>s+v[2]*Math.abs(v[1]-v[0]),0);if(p==='unhauledQuantity'&&!notes.includes(p))notes.push(p)}
+      else cur=cur[p]}
+    return cur&&typeof cur==='object'?cur._id:cur};
+  const crit=(c,t)=>{
+    const kids=(c.children||[]).map(get).filter(k=>k?._cls==='presentation__Criterion');
+    if(!c.property){if(!kids.length)return true;return c.op===1?kids.some(k=>crit(k,t)):kids.every(k=>crit(k,t))}
+    const v=prop(t,c.property),want=Array.isArray(c.value)?c.value[1]:c.value;
+    const s=String(v??'').toLowerCase(),w=String(want??'').toLowerCase(),n=+v,m=+want;
+    switch(c.op){
+      // operator codes as seen in DynaRoad's Advanced Filter (5 equals, 9 greater than and 11 contains confirmed)
+      case 5:return v===want||s===w||(isFinite(n)&&n===m);
+      case 6:return !(v===want||s===w||(isFinite(n)&&n===m));
+      case 7:return n<m; case 8:return n<=m; case 9:return n>m; case 10:return n>=m;
+      case 11:return s.includes(w); case 12:return !s.includes(w);
+      default:if(!notes.includes('op'+c.op))notes.push('op'+c.op);return true}};
+  const obj=id=>id&&id!==NIL?get(id):null;
+  const parts=[['task',obj(f.taskFilter)],['material',obj(f.materialFilter)],['location',obj(f.locationFilter)]].filter(p=>p[1]);
+  const test=(of,ids,t)=>{const ch=new Map((of.cherries||[]).map(([id,on])=>[id,on]));
+    for(const id of ids)if(ch.has(id))return ch.get(id);
+    const roots=(of.children||[]).map(get).filter(k=>k?._cls==='presentation__Criterion');
+    if(!roots.length)return ch.size===0;
+    return roots.every(r=>crit(r,t))};
+  const fn=t=>parts.every(([k,of])=>k==='task'?test(of,ancestors(t._id),t):k==='material'?test(of,ancestors(t.material),t):test(of,ancestors(t.location),t));
+  return {fn,notes};
+}
+function tpLayouts(A){
+  const out=[];for(const o of A.by.values())if(o._cls==='presentation__LocationLayout'&&A.by.get(o.parent)?._cls!=='presentation__LocationLayout')out.push(o);
+  out.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const tl=[...A.by.values()].find(o=>o._cls==='presentation__TimeLocationViewSettings');
+  const locs=[...A.by.values()].filter(o=>o._cls==='domain__Location'&&((o.centerline||[]).length>1||(o.children||[]).some(c=>A.by.get(c)?._cls==='domain__Location')||[...A.by.values()].some(t=>t._cls==='domain__Task'&&t.location===o._id)))
+    .map(o=>{const root=A.by.get(o.parent)?._cls!=='domain__Location'&&(o.children||[]).some(c=>A.by.get(c)?._cls==='domain__Location');return {id:'loc:'+o._id,name:o.name||(root?'Alle locations':'(uten navn)'),root}})
+    .sort((a,b)=>(b.root-a.root)||a.name.localeCompare(b.name,'nb',{numeric:true}));
+  return {list:out.map(o=>({id:o._id,name:o.name||'(uten navn)'})),locs,active:tl?.activeLocation};
+}
+function tpBuild(A,layoutId,filterId,opt={}){
+  const FL=tpFilterFn(A,filterId);
+  const by=A.by,get=id=>by.get(id);
+  const all=[...by.values()];
+  const tasks=all.filter(o=>o._cls==='domain__Task');
+  const isTask=id=>get(id)?._cls==='domain__Task';
+  // station range per location
+  const range=new Map();
+  const locRange=id=>{if(range.has(id))return range.get(id);const L=get(id);let a=Infinity,b=-Infinity;
+    const cl=L?.centerline||[];cl.forEach(p=>{if(Array.isArray(p)&&typeof p[0]==='number'){a=Math.min(a,p[0]);b=Math.max(b,p[0])}});
+    if(!isFinite(a))tasks.forEach(t=>{if(t.location===id)(t.intervals||[]).forEach(v=>{a=Math.min(a,v[0]);b=Math.max(b,v[1])})});
+    if(!isFinite(a)||b-a<1e-6){a=0;b=Math.max(b,10)}
+    const r=[a,b];range.set(id,r);return r};
+  // lay out columns
+  const sections=[],maps=new Map(),locName=new Map();let X=0;
+  const kidsOf=o=>(o.children||[]).map(get).filter(k=>k&&k._cls==='presentation__LocationLayout').sort((a,b)=>a.childIndex-b.childIndex);
+  function place(ly,parentMap){
+    const L=get(ly.location);const sc=ly.scale||1;
+    const [a,b]=locRange(ly.location);
+    if(L)locName.set(L._id,L.name||'(uten navn)');
+    const kids=kidsOf(ly);
+    if(parentMap){ // stacked onto parent's axis
+      const ss=ly.stackStation||0,sp=ly.stationParent||0;
+      maps.set(ly.location,s=>parentMap(sp+(s-ss)*sc));
+      {const mp=maps.get(ly.location);sections.push({from:mp(a),to:mp(b),s0:a,s1:b,name:L?.name||'',color:tpColor(L?.__dynamic?.color),id:ly.location,stacked:true})}
+      kids.forEach(k=>place(k,maps.get(ly.location)));return}
+    const ins=kids.filter(k=>k.stackStation==null).sort((p,q)=>p.stationParent-q.stationParent);
+    const stk=kids.filter(k=>k.stackStation!=null);
+    const cuts=[a,...ins.map(k=>Math.min(b,Math.max(a,k.stationParent))),b];
+    const pieces=[];
+    for(let i=0;i<cuts.length-1;i++){
+      const s0=cuts[i],s1=cuts[i+1];
+      if(s1>s0||(i===0&&cuts.length===2)){const p={s0,s1,x0:X,sc};pieces.push(p);X+=Math.max(s1-s0,1e-3)*sc;
+        sections.push({from:p.x0,to:X,s0,s1,name:L?.name||'',color:tpColor(L?.__dynamic?.color),id:ly.location})}
+      if(i<ins.length)place(ins[i],null);
+    }
+    const map=s=>{let p=pieces.find(p=>s>=p.s0&&s<=p.s1)||(s<a?pieces[0]:pieces.at(-1));return p.x0+(s-p.s0)*p.sc};
+    if(ly.location)maps.set(ly.location,map);
+    stk.forEach(k=>place(k,map));
+  }
+  const lid=String(layoutId||'').startsWith('loc:')?layoutId.slice(4):null;
+  const synth=[];
+  if(lid){const L0=get(lid);if(!L0)throw new Error('Fant ikke locationen');
+    const kids=(L0.children||[]).map(get).filter(o=>o&&o._cls==='domain__Location').sort((a,b)=>(a.childIndex??0)-(b.childIndex??0));
+    const own=(L0.centerline||[]).length>1||tasks.some(t=>t.location===lid);
+    [...(own?[L0]:[]),...kids].forEach((L,i)=>{const id='__single'+i;synth.push(id);by.set(id,{_cls:'presentation__LocationLayout',_id:id,location:L._id,scale:1,children:[],childIndex:i})})}
+  const root=lid?{name:get(lid)?.name||'Location',children:synth}:get(layoutId);if(!root)throw new Error('Fant ikke visningen');
+  kidsOf(root).forEach(k=>place(k,null));
+  // tasks
+  const calC=new Map();const calOf=id=>{if(!calC.has(id))calC.set(id,tpCal(get(id)));return calC.get(id)};
+  const acts=[],drawn=new Set();
+  const matName=t=>{const m=get(t.material);return m?.name};
+  for(const t of tasks){
+    if((t.children||[]).some(isTask))continue; // sum task
+    if(!FL.fn(t))continue;
+    const map=maps.get(t.location)||(opt.all?(s=>s):null);if(!map)continue;
+    const iv=(t.intervals||[]).filter(v=>v&&v.length>=2).map(v=>[+v[0],+v[1],+(v[2]||0)]).sort((p,q)=>p[0]-q[0]);
+    const t0=tpTime(t.startTime),t1=tpTime(t.finishTime);if(!iv.length||!isFinite(t0)||!isFinite(t1))continue;
+    const dyn=t.__dynamic||{};
+    const base=t.name||(matName(t)?matName(t)+' '+t.materialBasedId:'Task '+(t.materialBasedId||t.id));
+    // label template: missing = [name]; empty = no label in the file's own setting
+    const hasT=Object.prototype.hasOwnProperty.call(dyn,'TimeLocationView/label'),tmpl=hasT?(dyn['TimeLocationView/label']||''):'[name]';
+    const d2=v=>{const x=tpTime(v);if(!isFinite(x))return '';const D=new Date(x);return String(D.getUTCDate()).padStart(2,'0')+'.'+String(D.getUTCMonth()+1).padStart(2,'0')+'.'+String(D.getUTCFullYear()).slice(2)};
+    const tok=k=>{const K=k.toLowerCase();if(K==='name')return base;if(/time$|start$|finish$|date$/i.test(k)&&typeof t[k]==='string')return d2(t[k]);
+      if(K==='material')return matName(t)||'';if(K==='location')return locName.get(t.location)||'';if(K==='id')return String(t.id);
+      const v=t[k];return v==null||typeof v==='object'?'':String(v)};
+    const fill=s=>s.replace(/\[([^\]]+)\]/g,(_,k)=>tok(k)).trim();
+    const lblFile=fill(tmpl),lblAll=tmpl.trim()?fill(tmpl)||base:base;
+    const label=base;
+    const s0=iv[0][0],s1=iv.at(-1)[1],qty=iv.reduce((s,v)=>s+v[2]*Math.abs(v[1]-v[0]),0); // interval value is quantity per metre
+    const info={loc:locName.get(t.location)||'',s0,s1,material:matName(t),qty,t0,t1,order:t.order};
+    // DynaRoad colours a task by its material; tasks without a (named) material use their own colour
+    const mt=get(t.material),md=mt&&mt.name?mt.__dynamic||{}:{};
+    const color=tpColor(md.color||dyn.color),lw=dyn.lineWidth??md.lineWidth,w=lw?Math.max(1.5,+lw):2.5;
+    const a={id:t._id,loc:t.location,inLayout:maps.has(t.location),name:label,lbl:{file:lblFile,all:lblAll},color,w,info,lp:dyn['TimeLocationView/labelPosition']};
+    const dv=k=>dyn[k]??md[k];
+    if(dv('lineMarkerSymbol'))a.marker={sym:String(dv('lineMarkerSymbol')),size:+(dv('lineMarkerSize')??10),dist:+(dv('lineMarkerDistance')??50),off:+(dv('lineMarkerOffset')??0)};
+    if(dv('lineStyle')!=null)a.style=+dv('lineStyle');
+    const mat=get(t.material),cal=get(t.calendar),par=get(t.parent);
+    const hrs=(String(t.duration||'').match(/^(-?\d+):(\d+):(\d+)/)||[]).slice(1).map(Number);
+    const durH=hrs.length?hrs[0]+hrs[1]/60+hrs[2]/3600:NaN;
+    const nm=id=>{const o=get(id);return o?(o.name||(get(o.material)?.name?get(o.material).name+' '+o.materialBasedId:'Task '+(o.materialBasedId||o.id))):''};
+    const DIR=['Low station to high station','High station to low station','Non-linear'];
+    const pd=v=>{const x=tpTime(v);return isFinite(x)?x:null};
+    a.props=[
+      ['General',[['ID',t.id],['Name',label],['Comment',t.comment],['Parent',par&&par._cls==='domain__Task'&&par.name?par.name:'(None)']]],
+      ['Location',[['Location',locName.get(t.location)||''],['Start station',{m:s0}],['End station',{m:s1}],['Offset',{m:t.offset||0}],['Direction of work',t.mustHaul===false?'Non-linear':DIR[t.order]??t.order]]],
+      ['Quantity',[['Material',mat?.name],['Must be hauled',t.mustHaul?'Ja':'Nei'],['Quantity',qty?{q:qty,u:mat?.unit||''}:null]]],
+      ['Schedule',[['Calendar',cal?.name],['Start',{d:pd(t.startTime)}],['Finish',{d:pd(t.finishTime)}],['Duration',isFinite(durH)&&cal?.hoursPerWorkDay?{days:durH/cal.hoursPerWorkDay}:null],
+        ['Predecessors',(t.predecessors||[]).map(nm).filter(Boolean).join(', ')],['Successors',(t.successors||[]).map(nm).filter(Boolean).join(', ')],
+        ['Early start',{d:pd(t.earlyStart)}],['Late start',{d:pd(t.lateStart)}],['Constraint date',{d:pd(t.constraintDate)}]]],
+      ['Resources',[['Resource units',(t.resourceUnits||[]).map(([r,u])=>(get(r)?.name||'?')+': '+u).join(', ')],['Priority',t.priority]]],
+      ['Actuals',[['Actual start',{d:pd(t.actualStartTime)}],['Actual finish',{d:pd(t.actualFinishTime)}],['Completion',Math.round((t.completion||0)*100)+'%']]]
+    ];
+    // order 2 = non-linear; DynaRoad also draws tasks with 'Must be hauled' off as boxes
+    if(t.order===2||t.mustHaul===false){a.kind='block';a.ch=[map(s0),map(s1)];a.s=[s0,s1];a.t=[t0,t1];a.fill=.2}
+    else{
+      let seq=t.order===1?iv.slice().reverse():iv;
+      // trim empty ends
+      if(qty>0){let i=0,j=seq.length-1;while(i<j&&!(seq[i][2]>0))i++;while(j>i&&!(seq[j][2]>0))j--;seq=seq.slice(i,j+1)}
+      const wt=v=>qty>0?Math.max(v[2],0)*Math.abs(v[1]-v[0]):Math.abs(v[1]-v[0]);
+      const tot=seq.reduce((s,v)=>s+wt(v),0)||1;
+      const fwd=t.order!==1;
+      // stations at cumulative work fractions
+      const fr=[0],st=[fwd?seq[0][0]:seq[0][1]];let acc=0;
+      seq.forEach(v=>{acc+=wt(v);fr.push(acc/tot);st.push(fwd?v[1]:v[0])});
+      const stAt=f=>{for(let i=1;i<fr.length;i++)if(f<=fr[i]){const d=fr[i]-fr[i-1];return st[i-1]+(st[i]-st[i-1])*(d?(f-fr[i-1])/d:1)}return st.at(-1)};
+      // time at work fraction, following the task's work calendar
+      const cal=calOf(t.calendar);const wk=cal?cal.work(t0,t1):[];const W=wk.reduce((s,[a,b])=>s+b-a,0);
+      let timeAt=f=>t0+(t1-t0)*f;const ev=[];
+      if(W>0){const cum=[0];wk.forEach(([a,b])=>cum.push(cum.at(-1)+b-a));
+        timeAt=f=>{const w=f*W;let i=1;while(i<cum.length-1&&cum[i]<w)i++;const [a]=wk[i-1];return Math.min(t1,a+(w-cum[i-1]))};
+        for(let i=1;i<wk.length;i++)if(wk[i][0]-wk[i-1][1]>=2.9*DAY_MS)ev.push([cum[i]/W,wk[i-1][1],wk[i][0]]);}
+      const pts=[];
+      const all=fr.map((f,i)=>({f,k:0,i}));ev.forEach(e=>all.push({f:e[0],k:1,e}));all.sort((p,q)=>p.f-q.f||p.k-q.k);
+      all.forEach(o=>{if(o.k===0)pts.push([map(st[o.i]),o.i===0?t0:o.i===fr.length-1?t1:timeAt(o.f),st[o.i]]);else{const sv=stAt(o.f),x=map(sv);pts.push([x,o.e[1],sv],[x,o.e[2],sv])}});
+      pts.sort((p,q)=>p[1]-q[1]);
+      // drop collinear points to keep drawing light
+      const P=[pts[0]];for(let i=1;i<pts.length-1;i++){const p=P.at(-1),q=pts[i],r=pts[i+1];const cr=(q[0]-p[0])*(r[1]-p[1])/(t1-t0||1)-(q[1]-p[1])/(t1-t0||1)*(r[0]-p[0]);if(Math.abs(cr)>1e-4)P.push(q)}P.push(pts.at(-1));
+      a.kind='line';a.pts=P;a.ptsS=pts.map(p=>[p[2],p[1]]);
+    }
+    acts.push(a);drawn.add(t._id);
+  }
+  // dependencies
+  const KIND=['ff','sf','fs','ss'];
+  const deps=all.filter(o=>o._cls==='domain__Dependency'&&drawn.has(o.parent)&&drawn.has(o.successor)&&o.__dynamic?.['TimeLocationView/visible']!==false)
+    .map(o=>({from:o.parent,to:o.successor,type:o.hard===false?'soft':'hard',rel:KIND[o.type]||'fs',delay:o.delay}));
+  // text boxes placed on the time-location view (x/y are fractions of the view)
+  const tl=all.find(o=>o._cls==='presentation__TimeLocationViewSettings');
+  const marks=(tl?.graphicsObjects||[]).map(get).filter(o=>o&&o._cls==='presentation__TextBox'&&o.visible!==false).map(o=>{
+    const d=new DOMParser().parseFromString(o.text||'','text/html');const txt=(d.body.innerText||d.body.textContent||o.name||'').trim().split(/\n+/)[0];
+    const fs=(o.text||'').match(/font-size:(\d+)pt/g);const size=fs?Math.max(...fs.map(s=>+s.match(/\d+/)[0])):10;
+    return {fx:o.x,fy:o.y,text:txt||o.name||'',size:Math.min(28,size*1.35)}}).filter(m=>m.text);
+  const project=all.find(o=>o._cls==='domain__Project');
+  const vcal=calOf(tl?.calendar)||calOf(project?.defaultCalendar);
+  let tmin=Infinity,tmax=-Infinity;acts.forEach(a=>{const ts=a.kind==='block'?a.t:a.pts.map(p=>p[1]);ts.forEach(v=>{tmin=Math.min(tmin,v);tmax=Math.max(tmax,v)})});
+  const bands=vcal&&isFinite(tmin)?vcal.holidays(tmin-400*DAY_MS,tmax+400*DAY_MS):[];
+  synth.forEach(id=>by.delete(id));
+  return {name:root.name,marks:lid?[]:marks,sections,activities:acts,deps,bands,xspan:[0,X],filterNotes:FL.notes};
+}
+
+/* ---------- map view data ---------- */
+function tpMap(A){
+  const all=[...A.by.values()],get=id=>A.by.get(id);
+  const proj=all.find(o=>o._cls==='domain__Project');
+  const mv=all.find(o=>o._cls==='presentation__MapViewSettings');
+  const num=v=>+v;
+  const locs=all.filter(o=>o._cls==='domain__Location').map(L=>({id:L._id,name:L.name||'',color:tpColor(L.__dynamic?.color),width:L.width,
+    cl:(L.centerline||[]).filter(p=>Array.isArray(p)&&Array.isArray(p[1])).map(p=>[num(p[0]),num(p[1][0]),num(p[1][1])]).sort((a,b)=>a[0]-b[0]),
+    poly:(L.polygon||[]).filter(p=>Array.isArray(p)&&p.length>=2).map(p=>[num(p[0]),num(p[1])])})).filter(l=>l.cl.length>1||l.poly.length>2);
+  const ids=new Set(mv?.graphicsObjects||[]);all.forEach(o=>{if(mv&&o.parent===mv._id)ids.add(o._id)});
+  const gfx=[...ids].map(get).filter(Boolean);
+  const polys=[],images=[];let tile=null;
+  for(const o of gfx){
+    if(o._cls==='presentation__Polygon'&&Array.isArray(o.points)&&o.points.length>1)
+      polys.push({id:o._id,name:String(o.name||'').trim(),color:tpColor(o.color),op:o.opacity??1,stroke:/^#00/.test(o.strokeColor||'#00')?null:tpColor(o.strokeColor),sw:o.strokeWidth||0,visible:o.visible!==false,pts:o.points.map(p=>[num(p[0]),num(p[1])])});
+    else if(o._cls==='presentation__Image'&&o.data){const b=String(o.data).replace(/\s+/g,'');
+      const mime=b.startsWith('/9j/')?'image/jpeg':b.startsWith('R0lG')?'image/gif':'image/png';
+      images.push({id:o._id,name:o.name||'',src:`data:${mime};base64,${b}`,visible:o.visible!==false,op:o.opacity??1,
+        i:[o.imageX1,o.imageY1,o.imageX2,o.imageY2].map(num),w:[o.worldX1,o.worldY1,o.worldX2,o.worldY2].map(num),invX:!!o.invertX,invY:!!o.invertY,keep:o.maintainAspectRatio!==false})}
+    else if(o._cls==='presentation__TileMap')tile={name:o.name,url:o.url,op:o.opacity??1,visible:o.visible!==false}
+  }
+  return {crs:proj?.coordinateSystem||'',locs,polys,images,tile};
+}
+/* projected coordinates (EPSG) <-> WGS84, transverse Mercator on GRS80 (NTM 5105-5130, UTM 25832-25835) */
+function tpCrs(code){
+  const n=+String(code||'').replace(/\D+/g,'');let lon0,k0,x0,y0,lat0=0;
+  if(n>=5105&&n<=5130){lon0=n-5100+.5;lat0=58;k0=1;x0=1e5;y0=1e6}
+  else if(n>=25828&&n<=25838){lon0=(n-25800)*6-183;k0=.9996;x0=5e5;y0=0}
+  else if(n>=32628&&n<=32638){lon0=(n-32600)*6-183;k0=.9996;x0=5e5;y0=0}
+  else return null;
+  const a=6378137,f=1/298.257222101,e2=f*(2-f),ep2=e2/(1-e2),R=Math.PI/180;
+  const Mf=phi=>a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*phi-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*phi)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*phi)-(35*e2**3/3072)*Math.sin(6*phi));
+  const M0=Mf(lat0*R);
+  const fwd=(lat,lon)=>{const p=lat*R,l=(lon-lon0)*R,s=Math.sin(p),c=Math.cos(p),t=Math.tan(p),N=a/Math.sqrt(1-e2*s*s),T=t*t,C=ep2*c*c,A_=l*c;
+    const x=x0+k0*N*(A_+(1-T+C)*A_**3/6+(5-18*T+T*T+72*C-58*ep2)*A_**5/120);
+    const y=y0+k0*(Mf(p)-M0+N*t*(A_*A_/2+(5-T+9*C+4*C*C)*A_**4/24+(61-58*T+T*T+600*C-330*ep2)*A_**6/720));return [x,y]};
+  const inv=(x,y)=>{const e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2)),M=M0+(y-y0)/k0,mu=M/(a*(1-e2/4-3*e2*e2/64-5*e2**3/256));
+    const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+    const s=Math.sin(p1),c=Math.cos(p1),t=Math.tan(p1),N=a/Math.sqrt(1-e2*s*s),Rr=a*(1-e2)/(1-e2*s*s)**1.5,T=t*t,C=ep2*c*c,D=(x-x0)/(N*k0);
+    const lat=p1-(N*t/Rr)*(D*D/2-(5+3*T+10*C-4*C*C-9*ep2)*D**4/24+(61+90*T+298*C+45*T*T-252*ep2-3*C*C)*D**6/720);
+    const lon=(D-(1+2*T+C)*D**3/6+(5-2*C+28*T-3*C*C+8*ep2+24*T*T)*D**5/120)/c;return [lat/R,lon0+lon/R]};
+  return {fwd,inv,name:'EPSG:'+n};
+}

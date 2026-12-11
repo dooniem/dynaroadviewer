@@ -1,0 +1,5 @@
+# project plans stay out of the repository
+*.tpp
+*.drproj
+plan*.xml
+.DS_Store

@@ -1,0 +1,1274 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Skråstreksplan viewer</title>
+<meta name="claude:search" content="A viewer for time-location plans (skråstreksplan, line-of-balance) like those made in DynaRoad or Topcon Project. Chainage runs left to right under coloured section bands, time runs downward, and activities show as sloped lines and blocks with dependency links. You can open a DynaRoad .drproj file, a Topcon Project .tpp file or an .xml export, pick a location layout, zoom, pan and search activities, or load a plan from JSON or CSV.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@300;500&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0d0e18);--ink:light-dark(#14110f,#ecebf2);--mute:light-dark(#6b6f7a,#9a9db0);--line:light-dark(#dcdfe6,#2a2c3d);--panel:light-dark(#f4f5f8,#151726);--acc:light-dark(#1d2bd8,#8f9bff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-ui,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+#appbar{display:flex;align-items:center;gap:12px;height:48px;padding:0 12px 0 16px;border-bottom:1px solid var(--line)}
+.brand{display:flex;align-items:center;gap:8px;font:600 15px/1 Inter,sans-serif;letter-spacing:-.01em;white-space:nowrap}
+.logo{width:20px;height:20px;fill:none;stroke:var(--acc);stroke-width:1.75;stroke-linecap:round}
+#sub{color:var(--mute);font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:12px;border-left:1px solid var(--line)}
+.acts{display:flex;gap:6px;align-items:center}
+#toolbar{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 8px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+.sep{width:1px;height:22px;background:var(--line);margin:0 4px}.grow{flex:1}
+.grp{display:flex}.grp .btn{border-radius:0}.grp .btn:first-child{border-radius:6px 0 0 6px}.grp .btn:last-child{border-radius:0 6px 6px 0;margin-left:-1px}
+.ic{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.btn,.file{position:relative;font:500 13.5px Inter,sans-serif;height:32px;padding:0 10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:6px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:background-color .15s,border-color .15s,color .15s}
+.btn.ib{width:32px;padding:0;justify-content:center}
+.btn:hover{border-color:color-mix(in srgb,var(--ink) 30%,var(--line))}
+.btn.primary{background:var(--acc);border-color:var(--acc);color:#fff}.btn.primary:hover{background:color-mix(in srgb,var(--acc) 88%,#000)}
+.btn[aria-pressed=true],.btn.on{background:color-mix(in srgb,var(--acc) 12%,var(--bg));border-color:color-mix(in srgb,var(--acc) 45%,var(--line));color:var(--acc)}
+button{font:inherit;color:inherit;cursor:pointer}
+button:focus-visible,.file:focus-within,input:focus-visible,select:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+select{font:500 13.5px Inter,sans-serif;height:32px;padding:0 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);max-width:220px}
+.search{position:relative;display:flex;align-items:center}.search .ic{position:absolute;left:8px;color:var(--mute);width:16px;height:16px;pointer-events:none}
+input[type=search]{font:14px Inter,sans-serif;height:32px;width:190px;padding:0 8px 0 30px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+input[type=search]::placeholder{color:var(--mute)}
+#vmenu{margin:0;inset:auto;position:fixed;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;min-width:250px}
+#vmenu:popover-open{display:grid;gap:2px}
+.mi{display:flex;align-items:center;gap:8px;height:34px;padding:0 10px;border:0;border-radius:5px;background:none;text-align:left;font-size:13.5px}
+.mi:hover{background:var(--panel)}.mi .ic{color:var(--acc);visibility:hidden}.mi.on .ic{visibility:visible}
+.mi.sel{justify-content:space-between;border-top:1px solid var(--line);border-radius:0;margin-top:4px;padding-top:6px;height:auto;padding-bottom:4px;color:var(--mute)}
+.mi.sel:hover{background:none}
+::selection{background:color-mix(in srgb,var(--acc) 25%,transparent)}
+.file input{position:absolute;width:1px;height:1px;opacity:0}
+main{flex:1;display:flex;min-height:0}
+#wrap{position:relative;flex:1;min-height:300px}
+aside{position:relative;width:var(--pw,340px);max-width:85vw;border-left:1px solid var(--line);background:var(--bg);overflow:auto;font-size:12.5px}
+aside{container-type:inline-size}
+#pbody{font-size:clamp(11px,calc(2.4cqi + 4px),14px)}
+aside[hidden]{display:none}
+#grip{position:absolute;left:0;top:0;bottom:0;width:7px;cursor:col-resize;z-index:2}
+#grip:hover{background:color-mix(in srgb,var(--acc) 30%,transparent)}
+.ph{position:sticky;top:0;display:flex;align-items:center;justify-content:space-between;padding:6px 8px 6px 14px;background:var(--panel);border-bottom:1px solid var(--line);z-index:1}
+.ph button{height:32px;width:32px;padding:0;justify-content:center}
+.ph{gap:4px;height:45px}.ph b{font-size:13.5px}.ph .btn{background:none;border-color:transparent}.ph .btn:hover{background:var(--bg);border-color:var(--line)}
+.pt{padding:12px 12px 10px 14px;border-bottom:1px solid var(--line)}
+.pn{font-weight:600;font-size:1.12em;line-height:1.3;overflow-wrap:anywhere}.psub{color:var(--mute);margin-top:2px}
+.pg{border-bottom:1px solid var(--line)}
+.pg summary{display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;font-weight:600;font-size:1em;cursor:pointer;list-style:none;user-select:none}
+.pg summary::-webkit-details-marker{display:none}
+.pg summary:hover{background:var(--panel)}
+.pg summary .ic{width:14px;height:14px;color:var(--mute);transition:transform .15s}
+.pg[open] summary .ic{transform:rotate(90deg)}
+.pg summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.pg dl{display:grid;grid-template-columns:40% 1fr;gap:5px 14px;margin:0;padding:2px 12px 10px 28px}
+.pg dt{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pg dd{margin:0;overflow-wrap:break-word;font-variant-numeric:tabular-nums}.pg dd.nil{color:color-mix(in srgb,var(--mute) 60%,transparent)}
+.pe{color:var(--mute);padding:16px}
+.pmulti{margin-top:8px;padding:6px 8px;border-radius:6px;background:color-mix(in srgb,var(--acc) 10%,var(--bg));color:var(--ink)}
+#selsum{color:var(--ink);font-variant-numeric:tabular-nums}#selsum b{font-weight:600}
+dialog label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
+canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
+canvas.drag{cursor:grabbing}
+#tip{position:absolute;pointer-events:none;background:var(--bg);color:var(--ink);font-size:13px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px -8px #0003,0 2px 6px -2px #0002;min-width:200px;max-width:320px;display:none;z-index:4;line-height:1.35}
+#tip .tt-h{font-weight:600;font-size:13.5px}
+#tip .tt-s{color:var(--mute);font-size:12px;margin-top:1px}
+#tip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}
+#tip dt{color:var(--mute)}#tip dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+#tip .tt-a{margin-top:8px;padding-top:7px;border-top:1px solid var(--line)}
+#tip .tt-a span{display:block;color:var(--mute);margin-bottom:2px}#tip .tt-m{color:var(--mute)}
+#lnote{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;max-width:min(680px,calc(100% - 24px));padding:10px 10px 10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px -8px #0003;font-size:13.5px}
+#lnote .lt{flex:1}
+#drop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 18%,transparent);border:3px dashed var(--acc);font:500 20px Inter;z-index:3}
+footer{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:6px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
+.lg{display:inline-flex;align-items:center;gap:6px}
+.lg i{display:inline-block;width:26px;border-top:2px solid}
+#msg{margin-left:auto}
+dialog{border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);max-width:720px;width:calc(100% - 32px);padding:20px 22px}
+dialog::backdrop{background:#0006}
+dialog h2{font:500 22px/1.1 "Inter Tight",sans-serif;margin:0 0 10px}
+dialog h3{font-size:15px;margin:18px 0 6px}
+pre{overflow-x:auto;background:var(--panel);padding:10px;border-radius:6px;font-size:12.5px}
+dialog p,dialog li{font-size:14.5px}
+#tabs{display:flex;gap:2px;padding:3px;border-radius:8px;background:color-mix(in srgb,var(--ink) 7%,var(--panel))}
+.tab{height:28px;border:0;border-radius:6px;background:none;color:var(--mute);padding:0 12px;font:500 13.5px Inter,sans-serif;transition:background-color .15s,color .15s}
+.tab:hover{color:var(--ink)}
+.tab[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px #0002,0 0 0 1px var(--line)}
+#mbar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 10px;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-radius:8px;font-size:13px;z-index:2}
+#mbar[hidden]{display:none}
+#mbar{box-shadow:0 6px 20px -8px #0003}
+input[type=range],input[type=checkbox]{accent-color:var(--acc)}
+footer{font-size:12.5px}
+#mbar input[type=range]{flex:1 1 220px}
+#mdl{font-weight:600;min-width:88px;font-variant-numeric:tabular-nums}
+#mact{color:var(--mute)}
+#mnote{flex-basis:100%;color:var(--mute)}#mnote:empty{display:none}
+.zon canvas{cursor:crosshair}
+@media(max-width:700px){input[type=search]{width:130px}#sub{display:none}.btn span{display:none}.btn.file,.btn#pdf,#vbtn{width:32px;padding:0;justify-content:center}#vbtn .ic+.ic{display:none}}
+</style>
+</head>
+<body>
+<header id="appbar">
+  <div class="brand"><svg class="logo" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14h14"/><path d="M6 6l4.5 8M9 5l5 9"/></svg><span class="bname">Skråstreksplan</span></div>
+  <span id="sub" title="">Eksempeldata. Åpne en .drproj-, .tpp- eller .xml-fil for å se en ekte plan.</span>
+  <div class="acts">
+    <label class="btn primary file"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/></svg><span>Åpne fil</span><input id="f" type="file" accept=".drproj,.tpp,.xml,.json,.csv,.txt"></label>
+    <button id="openlink" class="btn ib" aria-label="Åpne fra lenke" title="Åpne fra lenke (f.eks. SharePoint) og lag en delbar adresse"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></button>
+    <button id="pdf" class="btn" title="Lag PDF av det du ser"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 7.5V3h9v4.5M5.5 14H4a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 4 7.5h12A1.5 1.5 0 0 1 17.5 9v3.5A1.5 1.5 0 0 1 16 14h-1.5"/><path d="M5.5 11.5h9V17h-9z"/></svg><span>PDF</span></button>
+    <button id="tprop" class="btn ib" aria-pressed="false" aria-label="Egenskaper" title="Egenskaper (vis/skjul panelet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg></button>
+  </div>
+</header>
+<div id="toolbar">
+  <nav id="tabs" role="tablist" aria-label="Visning"><button role="tab" class="tab" id="tabTL" aria-selected="true">Time-location</button><button role="tab" class="tab" id="tabMap" aria-selected="false">Kart</button></nav>
+  <span class="sep"></span>
+  <select id="layout" aria-label="Location layout" title="Location layout" hidden></select>
+  <select id="filter" aria-label="Filter" title="Filter lagret i filen" hidden></select>
+  <div class="search"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="m12.75 12.75 4 4"/></svg><input id="q" type="search" placeholder="Søk aktivitet" aria-label="Søk aktivitet"></div>
+  <span class="grow"></span>
+  <div class="grp" role="group" aria-label="Zoom">
+    <button id="fit" class="btn ib" aria-label="Vis alt" title="Vis alt (dobbeltklikk i diagrammet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button>
+    <button id="zbox" class="btn ib" aria-pressed="false" aria-label="Zoom til rute" title="Zoom til rute: dra et rektangel som skal fylle skjermen (eller Shift + dra)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6V3h3M9 3h2M14 3h3v3M17 9v2M3 9v2M3 14v3h3M9 17h1"/><circle cx="14" cy="14" r="2.75"/><path d="m16 16 2 2"/></svg></button>
+  </div>
+  <button id="vbtn" class="btn" popovertarget="vmenu" aria-haspopup="true" title="Hva som vises i diagrammet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M14.5 5.5H17M3 10h3M9.5 10H17M3 14.5h7M13.5 14.5H17"/><circle cx="12.75" cy="5.5" r="1.75"/><circle cx="7.75" cy="10" r="1.75"/><circle cx="11.75" cy="14.5" r="1.75"/></svg><span>Vis</span><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="width:14px;height:14px"><path d="m6 8 4 4 4-4"/></svg></button>
+  <div id="vmenu" popover>
+    <button id="tdep" class="mi on" aria-pressed="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Avhengigheter</button>
+    <button id="tnames" class="mi on" aria-pressed="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Locationnavn under linjalen</button>
+    <button id="ttoday" class="mi" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>«I dag»-strek</button>
+    <label class="mi sel">Etiketter på strekene<select id="tlab"><option value="file">Som i filen</option><option value="all">Vis alle</option><option value="none">Skjul alle</option></select></label>
+  </div>
+</div>
+<main id="main">
+<div id="wrap">
+  <canvas id="c" aria-label="Tid-sted-diagram"></canvas>
+  <canvas id="mc" aria-label="Kart" hidden></canvas>
+  <div id="mbar" hidden>
+    <button id="mplay" class="btn ib" title="Spill av framdriften" aria-label="Spill av"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg></button>
+    <input type="range" id="mdate" aria-label="Dato" min="0" max="1" value="0">
+    <span id="mdl"></span>
+    <button id="mtoday" class="btn" title="Gå til dagens dato">I dag</button>
+    <span id="mact"></span>
+    <select id="mbg" aria-label="Bakgrunnskart"><option value="none">Bakgrunn: ingen</option><option value="topo">Bakgrunn: Kartverket topo</option><option value="topograatone">Bakgrunn: Kartverket gråtone</option></select>
+    <label><input type="checkbox" id="mimg" checked> Bilder</label>
+    <span id="mnote" role="status"></span>
+  </div>
+  <div id="tip"></div>
+  <div id="lnote" hidden role="status"><span class="lt"></span><button class="btn act" type="button"></button><button class="btn ib x" type="button" aria-label="Lukk" title="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+  <div id="drop">Slipp filen for å åpne den</div>
+</div>
+<aside id="props" hidden aria-label="Egenskaper">
+  <div id="grip" title="Dra for å endre bredde"></div>
+  <div class="ph"><b>Egenskaper</b><span class="grow"></span><button id="pfold" class="btn ib" aria-label="Lukk alle grupper" title="Lukk alle grupper" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 4 4 4-4M6 16l4-4 4 4"/></svg></button><button id="pclose" class="btn ib" aria-label="Lukk egenskaper" title="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+  <div id="pbody"><p class="pe">Klikk på en oppgave i diagrammet for å se egenskapene.</p></div>
+</aside>
+</main>
+<footer>
+  <span class="lg"><i style="border-color:#b3122e"></i>Hard avhengighet</span>
+  <span class="lg"><i style="border-color:#d61f9a;border-top-style:dashed"></i>Materialavhengighet</span>
+  <span class="lg"><i style="border-color:#f08aa8;border-top-style:dotted"></i>Myk avhengighet</span>
+  <span id="selsum" hidden></span>
+  <span id="msg">Hjul: zoom · Shift+hjul: zoom tid · Alt+hjul: zoom profil · Dra: panorer</span>
+</footer>
+
+<dialog id="ldlg">
+  <h2>Åpne fra lenke</h2>
+  <form id="lform" style="display:grid;gap:12px">
+    <p class="pe" style="padding:0">Lim inn adressen til en .drproj-, .tpp- eller .xml-fil. Du får en adresse til vieweren som åpner fila direkte, og som du kan dele.</p>
+    <input id="lurl" type="url" required placeholder="https://firma.sharepoint.com/sites/…/plan.drproj" aria-label="Adresse til fila" style="font:14px Inter,sans-serif;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)">
+    <div id="lshare" hidden style="display:grid;gap:6px"><label style="color:var(--mute);font-size:13px" for="lsharev">Delbar adresse</label><div style="display:flex;gap:6px"><input id="lsharev" readonly style="flex:1;font:13px Inter,sans-serif;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)"><button type="button" id="lcopy" class="btn">Kopier</button></div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="lcancel" class="btn">Lukk</button><button type="submit" class="btn primary">Åpne</button></div>
+  </form>
+</dialog>
+<dialog id="pdlg">
+  <h2>Lag PDF</h2>
+  <form id="pform" method="dialog" style="display:grid;gap:12px">
+    <label>Papir <select id="ppaper"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>
+    <label>Retning <select id="porient"><option value="l" selected>Liggende</option><option value="p">Stående</option></select></label>
+    <label>Utsnitt <select id="parea"><option value="view" selected>Det du ser nå</option><option value="all">Hele planen</option></select></label>
+    <label><input type="checkbox" id="ptitle" checked> Tittel og dato øverst</label>
+    <p id="pmsg" class="pe" role="status"></p>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="pcancel" class="btn">Avbryt</button><button type="submit" id="pgo" class="btn primary">Lag PDF</button></div>
+  </form>
+</dialog>
+<dialog id="dlg">
+  <h2>Filformat</h2>
+  <p>Åpne en <b>.drproj</b>-fil fra DynaRoad, en <b>.tpp</b>-fil fra Topcon Project eller en <b>.xml</b>-eksport direkte. Vieweren leser locations, location-layouts (velg visning i nedtrekksmenyen), oppgaver, avhengigheter og tekstbokser. Ingenting sendes noe sted: filen leses bare i nettleseren din.</p><p>I tillegg kan du lage egne data i CSV eller JSON:</p>
+  <h3>CSV (semikolon eller komma)</h3>
+  <pre id="csvT"></pre>
+  <ul>
+    <li><b>type</b>: <code>linje</code> (skråstrek fra start til slutt) eller <code>blokk</code> (rektangel).</li>
+    <li><b>avhengig_av</b>: id-er til forgjengere, med valgfri type: <code>A12:hard|A13:material|A14:myk</code>.</li>
+    <li>Seksjoner: rader med type <code>seksjon</code> (bruker start_pel, slutt_pel, navn, farge).</li>
+  </ul>
+  <h3>JSON</h3>
+  <pre id="jsonT"></pre>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+    <button id="copyCsv" class="btn">Kopier CSV-mal</button>
+    <button id="close" class="btn">Lukk</button>
+  </div>
+</dialog>
+
+<script>
+/* ---------- Topcon Project / DynaRoad archive (.tpp = gzip XML, .xml) ---------- */
+function tpVal(e){
+  const t=e.getAttribute('type'),x=e.textContent;
+  if(t==='container'){const k=[...e.children];
+    if(e.tagName==='__dynamic'&&k.every(c=>c.tagName==='__dynamic'&&c.children.length===2)){const o={};k.forEach(c=>o[tpVal(c.children[0])]=tpVal(c.children[1]));return o}
+    return k.map(tpVal)}
+  if(t==='double'||t==='int32'||t==='int64')return x===''?null:+x;
+  if(t==='bool')return x==='true';
+  return x===''?null:x}
+function tpParse(text){
+  const doc=new DOMParser().parseFromString(text,'application/xml');
+  const root=doc.documentElement;
+  if(!root||root.tagName!=='Archive')throw new Error('Fant ikke et DynaRoad/Topcon Project-arkiv i filen');
+  const by=new Map();
+  for(const e of root.children){const o={_cls:e.tagName.replace(/^dr__/,''),_id:e.getAttribute('objectId')};for(const f of e.children)o[f.tagName]=tpVal(f);by.set(o._id,o)}
+  return {by,app:root.getAttribute('applicationName')+' '+(root.getAttribute('applicationVersion')||'').split('+')[0]};
+}
+const tpColor=c=>c&&/^#[0-9a-f]{8}$/i.test(c)?'#'+c.slice(3):c||'#555';
+const tpTime=s=>{if(!s)return NaN;const m=s.match(/^(\d{4})-(\d\d)-(\d\d)(?:T(\d\d):(\d\d):(\d\d))?/);return m?Date.UTC(+m[1],m[2]-1,+m[3],+(m[4]||0),+(m[5]||0),+(m[6]||0)):NaN};
+/* ---------- work calendars ---------- */
+function tpCal(c){
+  if(!c||!Array.isArray(c.spans0)||c.spans0.length!==7)return null;
+  const week=c.spans0.map(d=>(d||[]).filter(s=>s&&s.length===2).map(([a,b])=>[a*1000,b*1000]));
+  const once=[],yearly=[];
+  for(let i=1;c['type'+i]!==undefined;i++){
+    if(c['type'+i]!==2||(c['workTimeSpans'+i]||[]).length)continue;
+    const b=tpTime(c['begin'+i]),e=tpTime(c['end'+i]);if(!isFinite(b))continue;
+    const r=c['repeat'+i];
+    if(r===0||r==null)once.push([b,isFinite(e)?e:b+DAY_MS]);
+    else if(r===4)yearly.push({m:+c['yearlyMonth'+i]-1,d:+c['day'+i],b,e:isFinite(e)?e:Infinity,name:c['name'+i]});
+  }
+  const off=day=>{if(once.some(([b,e])=>day>=b&&day<e))return true;
+    if(yearly.length){const D=new Date(day),m=D.getUTCMonth(),d=D.getUTCDate();if(yearly.some(y=>y.m===m&&y.d===d&&day>=y.b&&day<=y.e))return true}return false};
+  const spans=day=>off(day)?[]:week[new Date(day).getUTCDay()];
+  // working intervals clipped to [t0,t1]
+  const work=(t0,t1)=>{const out=[];if(!(t1>t0))return out;let day=Math.floor(t0/DAY_MS)*DAY_MS;let n=0;
+    for(;day<t1&&n<40000;day+=DAY_MS,n++)for(const [a,b] of spans(day)){const s=Math.max(t0,day+a),e=Math.min(t1,day+b);if(e>s){const L=out.at(-1);if(L&&L[1]===s)L[1]=e;else out.push([s,e])}}
+    return out};
+  const holidays=(t0,t1)=>{const out=once.filter(([b,e])=>e>t0&&b<t1).map(r=>r.slice());
+    if(yearly.length)for(let day=Math.floor(t0/DAY_MS)*DAY_MS;day<t1;day+=DAY_MS)if(off(day)&&!out.some(([b,e])=>day>=b&&day<e))out.push([day,day+DAY_MS]);
+    out.sort((p,q)=>p[0]-q[0]);const m=[];out.forEach(r=>{const L=m.at(-1);if(L&&r[0]<=L[1])L[1]=Math.max(L[1],r[1]);else m.push(r)});return m};
+  return {work,holidays,name:c.name};
+}
+const DAY_MS=864e5;
+/* ---------- saved filters ---------- */
+function tpFilters(A){
+  const all=[...A.by.values()];
+  const list=all.filter(o=>o._cls==='presentation__Filter'&&o.name).map(o=>({id:o._id,name:o.name})).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
+  const tl=all.find(o=>o._cls==='presentation__TimeLocationViewSettings');
+  return {list,active:list.some(f=>f.id===tl?.activeFilter)?tl.activeFilter:''};
+}
+// returns task => bool, plus notes about parts that could only be approximated
+function tpFilterFn(A,fid){
+  const get=id=>A.by.get(id),f=get(fid);
+  if(!f)return {fn:()=>true,notes:[]};
+  const notes=[];const NIL='00000000-0000-0000-0000-000000000000';
+  const ancestors=(id,max=20)=>{const out=[];let o=get(id);while(o&&max--){out.push(o._id);o=get(o.parent)}return out};
+  const prop=(t,path)=>{let cur=t;for(const p of path.split('.')){if(!cur)return undefined;
+      if(p==='taskParent')cur=get(cur.parent)?._cls==='domain__Task'?get(cur.parent):null;
+      else if(p==='material'||p==='location'||p==='calendar')cur=get(cur[p]);
+      else if(p==='quantity'||p==='unhauledQuantity'){cur=(cur.intervals||[]).reduce((s,v)=>s+v[2]*Math.abs(v[1]-v[0]),0);if(p==='unhauledQuantity'&&!notes.includes(p))notes.push(p)}
+      else cur=cur[p]}
+    return cur&&typeof cur==='object'?cur._id:cur};
+  const crit=(c,t)=>{
+    const kids=(c.children||[]).map(get).filter(k=>k?._cls==='presentation__Criterion');
+    if(!c.property){if(!kids.length)return true;return c.op===1?kids.some(k=>crit(k,t)):kids.every(k=>crit(k,t))}
+    const v=prop(t,c.property),want=Array.isArray(c.value)?c.value[1]:c.value;
+    const s=String(v??'').toLowerCase(),w=String(want??'').toLowerCase(),n=+v,m=+want;
+    switch(c.op){
+      // operator codes as seen in DynaRoad's Advanced Filter (5 equals, 9 greater than and 11 contains confirmed)
+      case 5:return v===want||s===w||(isFinite(n)&&n===m);
+      case 6:return !(v===want||s===w||(isFinite(n)&&n===m));
+      case 7:return n<m; case 8:return n<=m; case 9:return n>m; case 10:return n>=m;
+      case 11:return s.includes(w); case 12:return !s.includes(w);
+      default:if(!notes.includes('op'+c.op))notes.push('op'+c.op);return true}};
+  const obj=id=>id&&id!==NIL?get(id):null;
+  const parts=[['task',obj(f.taskFilter)],['material',obj(f.materialFilter)],['location',obj(f.locationFilter)]].filter(p=>p[1]);
+  const test=(of,ids,t)=>{const ch=new Map((of.cherries||[]).map(([id,on])=>[id,on]));
+    for(const id of ids)if(ch.has(id))return ch.get(id);
+    const roots=(of.children||[]).map(get).filter(k=>k?._cls==='presentation__Criterion');
+    if(!roots.length)return ch.size===0;
+    return roots.every(r=>crit(r,t))};
+  const fn=t=>parts.every(([k,of])=>k==='task'?test(of,ancestors(t._id),t):k==='material'?test(of,ancestors(t.material),t):test(of,ancestors(t.location),t));
+  return {fn,notes};
+}
+function tpLayouts(A){
+  const out=[];for(const o of A.by.values())if(o._cls==='presentation__LocationLayout'&&A.by.get(o.parent)?._cls!=='presentation__LocationLayout')out.push(o);
+  out.sort((a,b)=>String(a.name).localeCompare(String(b.name)));
+  const tl=[...A.by.values()].find(o=>o._cls==='presentation__TimeLocationViewSettings');
+  const locs=[...A.by.values()].filter(o=>o._cls==='domain__Location'&&((o.centerline||[]).length>1||(o.children||[]).some(c=>A.by.get(c)?._cls==='domain__Location')||[...A.by.values()].some(t=>t._cls==='domain__Task'&&t.location===o._id)))
+    .map(o=>{const root=A.by.get(o.parent)?._cls!=='domain__Location'&&(o.children||[]).some(c=>A.by.get(c)?._cls==='domain__Location');return {id:'loc:'+o._id,name:o.name||(root?'Alle locations':'(uten navn)'),root}})
+    .sort((a,b)=>(b.root-a.root)||a.name.localeCompare(b.name,'nb',{numeric:true}));
+  return {list:out.map(o=>({id:o._id,name:o.name||'(uten navn)'})),locs,active:tl?.activeLocation};
+}
+function tpBuild(A,layoutId,filterId,opt={}){
+  const FL=tpFilterFn(A,filterId);
+  const by=A.by,get=id=>by.get(id);
+  const all=[...by.values()];
+  const tasks=all.filter(o=>o._cls==='domain__Task');
+  const isTask=id=>get(id)?._cls==='domain__Task';
+  // station range per location
+  const range=new Map();
+  const locRange=id=>{if(range.has(id))return range.get(id);const L=get(id);let a=Infinity,b=-Infinity;
+    const cl=L?.centerline||[];cl.forEach(p=>{if(Array.isArray(p)&&typeof p[0]==='number'){a=Math.min(a,p[0]);b=Math.max(b,p[0])}});
+    if(!isFinite(a))tasks.forEach(t=>{if(t.location===id)(t.intervals||[]).forEach(v=>{a=Math.min(a,v[0]);b=Math.max(b,v[1])})});
+    if(!isFinite(a)||b-a<1e-6){a=0;b=Math.max(b,10)}
+    const r=[a,b];range.set(id,r);return r};
+  // lay out columns
+  const sections=[],maps=new Map(),locName=new Map();let X=0;
+  const kidsOf=o=>(o.children||[]).map(get).filter(k=>k&&k._cls==='presentation__LocationLayout').sort((a,b)=>a.childIndex-b.childIndex);
+  function place(ly,parentMap){
+    const L=get(ly.location);const sc=ly.scale||1;
+    const [a,b]=locRange(ly.location);
+    if(L)locName.set(L._id,L.name||'(uten navn)');
+    const kids=kidsOf(ly);
+    if(parentMap){ // stacked onto parent's axis
+      const ss=ly.stackStation||0,sp=ly.stationParent||0;
+      maps.set(ly.location,s=>parentMap(sp+(s-ss)*sc));
+      {const mp=maps.get(ly.location);sections.push({from:mp(a),to:mp(b),s0:a,s1:b,name:L?.name||'',color:tpColor(L?.__dynamic?.color),id:ly.location,stacked:true})}
+      kids.forEach(k=>place(k,maps.get(ly.location)));return}
+    const ins=kids.filter(k=>k.stackStation==null).sort((p,q)=>p.stationParent-q.stationParent);
+    const stk=kids.filter(k=>k.stackStation!=null);
+    const cuts=[a,...ins.map(k=>Math.min(b,Math.max(a,k.stationParent))),b];
+    const pieces=[];
+    for(let i=0;i<cuts.length-1;i++){
+      const s0=cuts[i],s1=cuts[i+1];
+      if(s1>s0||(i===0&&cuts.length===2)){const p={s0,s1,x0:X,sc};pieces.push(p);X+=Math.max(s1-s0,1e-3)*sc;
+        sections.push({from:p.x0,to:X,s0,s1,name:L?.name||'',color:tpColor(L?.__dynamic?.color),id:ly.location})}
+      if(i<ins.length)place(ins[i],null);
+    }
+    const map=s=>{let p=pieces.find(p=>s>=p.s0&&s<=p.s1)||(s<a?pieces[0]:pieces.at(-1));return p.x0+(s-p.s0)*p.sc};
+    if(ly.location)maps.set(ly.location,map);
+    stk.forEach(k=>place(k,map));
+  }
+  const lid=String(layoutId||'').startsWith('loc:')?layoutId.slice(4):null;
+  const synth=[];
+  if(lid){const L0=get(lid);if(!L0)throw new Error('Fant ikke locationen');
+    const kids=(L0.children||[]).map(get).filter(o=>o&&o._cls==='domain__Location').sort((a,b)=>(a.childIndex??0)-(b.childIndex??0));
+    const own=(L0.centerline||[]).length>1||tasks.some(t=>t.location===lid);
+    [...(own?[L0]:[]),...kids].forEach((L,i)=>{const id='__single'+i;synth.push(id);by.set(id,{_cls:'presentation__LocationLayout',_id:id,location:L._id,scale:1,children:[],childIndex:i})})}
+  const root=lid?{name:get(lid)?.name||'Location',children:synth}:get(layoutId);if(!root)throw new Error('Fant ikke visningen');
+  kidsOf(root).forEach(k=>place(k,null));
+  // tasks
+  const calC=new Map();const calOf=id=>{if(!calC.has(id))calC.set(id,tpCal(get(id)));return calC.get(id)};
+  const acts=[],drawn=new Set();
+  const matName=t=>{const m=get(t.material);return m?.name};
+  for(const t of tasks){
+    if((t.children||[]).some(isTask))continue; // sum task
+    if(!FL.fn(t))continue;
+    const map=maps.get(t.location)||(opt.all?(s=>s):null);if(!map)continue;
+    const iv=(t.intervals||[]).filter(v=>v&&v.length>=2).map(v=>[+v[0],+v[1],+(v[2]||0)]).sort((p,q)=>p[0]-q[0]);
+    const t0=tpTime(t.startTime),t1=tpTime(t.finishTime);if(!iv.length||!isFinite(t0)||!isFinite(t1))continue;
+    const dyn=t.__dynamic||{};
+    const base=t.name||(matName(t)?matName(t)+' '+t.materialBasedId:'Task '+(t.materialBasedId||t.id));
+    // label template: missing = [name]; empty = no label in the file's own setting
+    const hasT=Object.prototype.hasOwnProperty.call(dyn,'TimeLocationView/label'),tmpl=hasT?(dyn['TimeLocationView/label']||''):'[name]';
+    const d2=v=>{const x=tpTime(v);if(!isFinite(x))return '';const D=new Date(x);return String(D.getUTCDate()).padStart(2,'0')+'.'+String(D.getUTCMonth()+1).padStart(2,'0')+'.'+String(D.getUTCFullYear()).slice(2)};
+    const tok=k=>{const K=k.toLowerCase();if(K==='name')return base;if(/time$|start$|finish$|date$/i.test(k)&&typeof t[k]==='string')return d2(t[k]);
+      if(K==='material')return matName(t)||'';if(K==='location')return locName.get(t.location)||'';if(K==='id')return String(t.id);
+      const v=t[k];return v==null||typeof v==='object'?'':String(v)};
+    const fill=s=>s.replace(/\[([^\]]+)\]/g,(_,k)=>tok(k)).trim();
+    const lblFile=fill(tmpl),lblAll=tmpl.trim()?fill(tmpl)||base:base;
+    const label=base;
+    const s0=iv[0][0],s1=iv.at(-1)[1],qty=iv.reduce((s,v)=>s+v[2]*Math.abs(v[1]-v[0]),0); // interval value is quantity per metre
+    const info={loc:locName.get(t.location)||'',s0,s1,material:matName(t),qty,t0,t1,order:t.order};
+    // DynaRoad colours a task by its material; tasks without a (named) material use their own colour
+    const mt=get(t.material),md=mt&&mt.name?mt.__dynamic||{}:{};
+    const color=tpColor(md.color||dyn.color),lw=dyn.lineWidth??md.lineWidth,w=lw?Math.max(1.5,+lw):2.5;
+    const a={id:t._id,loc:t.location,inLayout:maps.has(t.location),name:label,lbl:{file:lblFile,all:lblAll},color,w,info,lp:dyn['TimeLocationView/labelPosition']};
+    const dv=k=>dyn[k]??md[k];
+    if(dv('lineMarkerSymbol'))a.marker={sym:String(dv('lineMarkerSymbol')),size:+(dv('lineMarkerSize')??10),dist:+(dv('lineMarkerDistance')??50),off:+(dv('lineMarkerOffset')??0)};
+    if(dv('lineStyle')!=null)a.style=+dv('lineStyle');
+    const mat=get(t.material),cal=get(t.calendar),par=get(t.parent);
+    const hrs=(String(t.duration||'').match(/^(-?\d+):(\d+):(\d+)/)||[]).slice(1).map(Number);
+    const durH=hrs.length?hrs[0]+hrs[1]/60+hrs[2]/3600:NaN;
+    const nm=id=>{const o=get(id);return o?(o.name||(get(o.material)?.name?get(o.material).name+' '+o.materialBasedId:'Task '+(o.materialBasedId||o.id))):''};
+    const DIR=['Low station to high station','High station to low station','Non-linear'];
+    const pd=v=>{const x=tpTime(v);return isFinite(x)?x:null};
+    a.props=[
+      ['General',[['ID',t.id],['Name',label],['Comment',t.comment],['Parent',par&&par._cls==='domain__Task'&&par.name?par.name:'(None)']]],
+      ['Location',[['Location',locName.get(t.location)||''],['Start station',{m:s0}],['End station',{m:s1}],['Offset',{m:t.offset||0}],['Direction of work',t.mustHaul===false?'Non-linear':DIR[t.order]??t.order]]],
+      ['Quantity',[['Material',mat?.name],['Must be hauled',t.mustHaul?'Ja':'Nei'],['Quantity',qty?{q:qty,u:mat?.unit||''}:null]]],
+      ['Schedule',[['Calendar',cal?.name],['Start',{d:pd(t.startTime)}],['Finish',{d:pd(t.finishTime)}],['Duration',isFinite(durH)&&cal?.hoursPerWorkDay?{days:durH/cal.hoursPerWorkDay}:null],
+        ['Predecessors',(t.predecessors||[]).map(nm).filter(Boolean).join(', ')],['Successors',(t.successors||[]).map(nm).filter(Boolean).join(', ')],
+        ['Early start',{d:pd(t.earlyStart)}],['Late start',{d:pd(t.lateStart)}],['Constraint date',{d:pd(t.constraintDate)}]]],
+      ['Resources',[['Resource units',(t.resourceUnits||[]).map(([r,u])=>(get(r)?.name||'?')+': '+u).join(', ')],['Priority',t.priority]]],
+      ['Actuals',[['Actual start',{d:pd(t.actualStartTime)}],['Actual finish',{d:pd(t.actualFinishTime)}],['Completion',Math.round((t.completion||0)*100)+'%']]]
+    ];
+    // order 2 = non-linear; DynaRoad also draws tasks with 'Must be hauled' off as boxes
+    if(t.order===2||t.mustHaul===false){a.kind='block';a.ch=[map(s0),map(s1)];a.s=[s0,s1];a.t=[t0,t1];a.fill=.2}
+    else{
+      let seq=t.order===1?iv.slice().reverse():iv;
+      // trim empty ends
+      if(qty>0){let i=0,j=seq.length-1;while(i<j&&!(seq[i][2]>0))i++;while(j>i&&!(seq[j][2]>0))j--;seq=seq.slice(i,j+1)}
+      const wt=v=>qty>0?Math.max(v[2],0)*Math.abs(v[1]-v[0]):Math.abs(v[1]-v[0]);
+      const tot=seq.reduce((s,v)=>s+wt(v),0)||1;
+      const fwd=t.order!==1;
+      // stations at cumulative work fractions
+      const fr=[0],st=[fwd?seq[0][0]:seq[0][1]];let acc=0;
+      seq.forEach(v=>{acc+=wt(v);fr.push(acc/tot);st.push(fwd?v[1]:v[0])});
+      const stAt=f=>{for(let i=1;i<fr.length;i++)if(f<=fr[i]){const d=fr[i]-fr[i-1];return st[i-1]+(st[i]-st[i-1])*(d?(f-fr[i-1])/d:1)}return st.at(-1)};
+      // time at work fraction, following the task's work calendar
+      const cal=calOf(t.calendar);const wk=cal?cal.work(t0,t1):[];const W=wk.reduce((s,[a,b])=>s+b-a,0);
+      let timeAt=f=>t0+(t1-t0)*f;const ev=[];
+      if(W>0){const cum=[0];wk.forEach(([a,b])=>cum.push(cum.at(-1)+b-a));
+        timeAt=f=>{const w=f*W;let i=1;while(i<cum.length-1&&cum[i]<w)i++;const [a]=wk[i-1];return Math.min(t1,a+(w-cum[i-1]))};
+        for(let i=1;i<wk.length;i++)if(wk[i][0]-wk[i-1][1]>=2.9*DAY_MS)ev.push([cum[i]/W,wk[i-1][1],wk[i][0]]);}
+      const pts=[];
+      const all=fr.map((f,i)=>({f,k:0,i}));ev.forEach(e=>all.push({f:e[0],k:1,e}));all.sort((p,q)=>p.f-q.f||p.k-q.k);
+      all.forEach(o=>{if(o.k===0)pts.push([map(st[o.i]),o.i===0?t0:o.i===fr.length-1?t1:timeAt(o.f),st[o.i]]);else{const sv=stAt(o.f),x=map(sv);pts.push([x,o.e[1],sv],[x,o.e[2],sv])}});
+      pts.sort((p,q)=>p[1]-q[1]);
+      // drop collinear points to keep drawing light
+      const P=[pts[0]];for(let i=1;i<pts.length-1;i++){const p=P.at(-1),q=pts[i],r=pts[i+1];const cr=(q[0]-p[0])*(r[1]-p[1])/(t1-t0||1)-(q[1]-p[1])/(t1-t0||1)*(r[0]-p[0]);if(Math.abs(cr)>1e-4)P.push(q)}P.push(pts.at(-1));
+      a.kind='line';a.pts=P;a.ptsS=pts.map(p=>[p[2],p[1]]);
+    }
+    acts.push(a);drawn.add(t._id);
+  }
+  // dependencies
+  const KIND=['ff','sf','fs','ss'];
+  const deps=all.filter(o=>o._cls==='domain__Dependency'&&drawn.has(o.parent)&&drawn.has(o.successor)&&o.__dynamic?.['TimeLocationView/visible']!==false)
+    .map(o=>({from:o.parent,to:o.successor,type:o.hard===false?'soft':'hard',rel:KIND[o.type]||'fs',delay:o.delay}));
+  // text boxes placed on the time-location view (x/y are fractions of the view)
+  const tl=all.find(o=>o._cls==='presentation__TimeLocationViewSettings');
+  const marks=(tl?.graphicsObjects||[]).map(get).filter(o=>o&&o._cls==='presentation__TextBox'&&o.visible!==false).map(o=>{
+    const d=new DOMParser().parseFromString(o.text||'','text/html');const txt=(d.body.innerText||d.body.textContent||o.name||'').trim().split(/\n+/)[0];
+    const fs=(o.text||'').match(/font-size:(\d+)pt/g);const size=fs?Math.max(...fs.map(s=>+s.match(/\d+/)[0])):10;
+    return {fx:o.x,fy:o.y,text:txt||o.name||'',size:Math.min(28,size*1.35)}}).filter(m=>m.text);
+  const project=all.find(o=>o._cls==='domain__Project');
+  const vcal=calOf(tl?.calendar)||calOf(project?.defaultCalendar);
+  let tmin=Infinity,tmax=-Infinity;acts.forEach(a=>{const ts=a.kind==='block'?a.t:a.pts.map(p=>p[1]);ts.forEach(v=>{tmin=Math.min(tmin,v);tmax=Math.max(tmax,v)})});
+  const bands=vcal&&isFinite(tmin)?vcal.holidays(tmin-400*DAY_MS,tmax+400*DAY_MS):[];
+  synth.forEach(id=>by.delete(id));
+  return {name:root.name,marks:lid?[]:marks,sections,activities:acts,deps,bands,xspan:[0,X],filterNotes:FL.notes};
+}
+
+/* ---------- map view data ---------- */
+function tpMap(A){
+  const all=[...A.by.values()],get=id=>A.by.get(id);
+  const proj=all.find(o=>o._cls==='domain__Project');
+  const mv=all.find(o=>o._cls==='presentation__MapViewSettings');
+  const num=v=>+v;
+  const locs=all.filter(o=>o._cls==='domain__Location').map(L=>({id:L._id,name:L.name||'',color:tpColor(L.__dynamic?.color),width:L.width,
+    cl:(L.centerline||[]).filter(p=>Array.isArray(p)&&Array.isArray(p[1])).map(p=>[num(p[0]),num(p[1][0]),num(p[1][1])]).sort((a,b)=>a[0]-b[0]),
+    poly:(L.polygon||[]).filter(p=>Array.isArray(p)&&p.length>=2).map(p=>[num(p[0]),num(p[1])])})).filter(l=>l.cl.length>1||l.poly.length>2);
+  const ids=new Set(mv?.graphicsObjects||[]);all.forEach(o=>{if(mv&&o.parent===mv._id)ids.add(o._id)});
+  const gfx=[...ids].map(get).filter(Boolean);
+  const polys=[],images=[];let tile=null;
+  for(const o of gfx){
+    if(o._cls==='presentation__Polygon'&&Array.isArray(o.points)&&o.points.length>1)
+      polys.push({id:o._id,name:String(o.name||'').trim(),color:tpColor(o.color),op:o.opacity??1,stroke:/^#00/.test(o.strokeColor||'#00')?null:tpColor(o.strokeColor),sw:o.strokeWidth||0,visible:o.visible!==false,pts:o.points.map(p=>[num(p[0]),num(p[1])])});
+    else if(o._cls==='presentation__Image'&&o.data){const b=String(o.data).replace(/\s+/g,'');
+      const mime=b.startsWith('/9j/')?'image/jpeg':b.startsWith('R0lG')?'image/gif':'image/png';
+      images.push({id:o._id,name:o.name||'',src:`data:${mime};base64,${b}`,visible:o.visible!==false,op:o.opacity??1,
+        i:[o.imageX1,o.imageY1,o.imageX2,o.imageY2].map(num),w:[o.worldX1,o.worldY1,o.worldX2,o.worldY2].map(num),invX:!!o.invertX,invY:!!o.invertY,keep:o.maintainAspectRatio!==false})}
+    else if(o._cls==='presentation__TileMap')tile={name:o.name,url:o.url,op:o.opacity??1,visible:o.visible!==false}
+  }
+  return {crs:proj?.coordinateSystem||'',locs,polys,images,tile};
+}
+/* projected coordinates (EPSG) <-> WGS84, transverse Mercator on GRS80 (NTM 5105-5130, UTM 25832-25835) */
+function tpCrs(code){
+  const n=+String(code||'').replace(/\D+/g,'');let lon0,k0,x0,y0,lat0=0;
+  if(n>=5105&&n<=5130){lon0=n-5100+.5;lat0=58;k0=1;x0=1e5;y0=1e6}
+  else if(n>=25828&&n<=25838){lon0=(n-25800)*6-183;k0=.9996;x0=5e5;y0=0}
+  else if(n>=32628&&n<=32638){lon0=(n-32600)*6-183;k0=.9996;x0=5e5;y0=0}
+  else return null;
+  const a=6378137,f=1/298.257222101,e2=f*(2-f),ep2=e2/(1-e2),R=Math.PI/180;
+  const Mf=phi=>a*((1-e2/4-3*e2*e2/64-5*e2**3/256)*phi-(3*e2/8+3*e2*e2/32+45*e2**3/1024)*Math.sin(2*phi)+(15*e2*e2/256+45*e2**3/1024)*Math.sin(4*phi)-(35*e2**3/3072)*Math.sin(6*phi));
+  const M0=Mf(lat0*R);
+  const fwd=(lat,lon)=>{const p=lat*R,l=(lon-lon0)*R,s=Math.sin(p),c=Math.cos(p),t=Math.tan(p),N=a/Math.sqrt(1-e2*s*s),T=t*t,C=ep2*c*c,A_=l*c;
+    const x=x0+k0*N*(A_+(1-T+C)*A_**3/6+(5-18*T+T*T+72*C-58*ep2)*A_**5/120);
+    const y=y0+k0*(Mf(p)-M0+N*t*(A_*A_/2+(5-T+9*C+4*C*C)*A_**4/24+(61-58*T+T*T+600*C-330*ep2)*A_**6/720));return [x,y]};
+  const inv=(x,y)=>{const e1=(1-Math.sqrt(1-e2))/(1+Math.sqrt(1-e2)),M=M0+(y-y0)/k0,mu=M/(a*(1-e2/4-3*e2*e2/64-5*e2**3/256));
+    const p1=mu+(3*e1/2-27*e1**3/32)*Math.sin(2*mu)+(21*e1*e1/16-55*e1**4/32)*Math.sin(4*mu)+(151*e1**3/96)*Math.sin(6*mu)+(1097*e1**4/512)*Math.sin(8*mu);
+    const s=Math.sin(p1),c=Math.cos(p1),t=Math.tan(p1),N=a/Math.sqrt(1-e2*s*s),Rr=a*(1-e2)/(1-e2*s*s)**1.5,T=t*t,C=ep2*c*c,D=(x-x0)/(N*k0);
+    const lat=p1-(N*t/Rr)*(D*D/2-(5+3*T+10*C-4*C*C-9*ep2)*D**4/24+(61+90*T+298*C+45*T*T-252*ep2-3*C*C)*D**6/720);
+    const lon=(D-(1+2*T+C)*D**3/6+(5-2*C+28*T-3*C*C+8*ep2+24*T*T)*D**5/120)/c;return [lat/R,lon0+lon/R]};
+  return {fwd,inv,name:'EPSG:'+n};
+}
+
+/* ---------- built-in example plan (fictional project, same archive shape as a DynaRoad file) ---------- */
+function sampleArchive(){
+  const by=new Map();let n=0;
+  const add=(cls,o)=>{o._cls=cls;o._id=o._id||'ex-'+(++n);o.id=o.id??n;by.set(o._id,o);return o};
+  const p2=v=>String(v).padStart(2,'0');
+  const T=(y,m,d,h=7)=>`${y}-${p2(m)}-${p2(d)}T${p2(h)}:00:00`;
+  const col=hex=>'#ff'+hex.replace('#','');
+  // calendars: Mon–Fri, holidays, summer and Christmas breaks
+  const H=h=>h*3600;
+  function cal(name,span,hpd){const c=add('domain__Calendar',{name,hoursPerWorkDay:hpd,spans0:[[],[span],[span],[span],[span],[span],[]]});let i=1;
+    [[1,1,'Nyttårsdag'],[5,1,'Arbeidernes dag'],[5,17,'Grunnlovsdag'],[12,25,'1. juledag'],[12,26,'2. juledag']].forEach(([m,d,nm])=>{Object.assign(c,{['type'+i]:2,['workTimeSpans'+i]:[],['begin'+i]:T(2020,m,d,0),['repeat'+i]:4,['yearlyMonth'+i]:m,['day'+i]:d,['name'+i]:nm});i++});
+    [[T(2027,3,25,0),T(2027,3,30,0),'Påske'],[T(2027,7,5,0),T(2027,7,26,0),'Fellesferie'],[T(2027,12,22,0),T(2028,1,3,0),'Juleferie'],[T(2028,4,13,0),T(2028,4,18,0),'Påske'],
+     [T(2028,7,3,0),T(2028,7,24,0),'Fellesferie'],[T(2028,12,22,0),T(2029,1,2,0),'Juleferie'],[T(2029,3,29,0),T(2029,4,3,0),'Påske'],[T(2029,7,2,0),T(2029,7,23,0),'Fellesferie']]
+      .forEach(([b,e,nm])=>{Object.assign(c,{['type'+i]:2,['workTimeSpans'+i]:[],['begin'+i]:b,['end'+i]:e,['repeat'+i]:0,['name'+i]:nm});i++});
+    return c}
+  const cDay=cal('Dagskift 07–15',[H(7),H(15)],8),cTun=cal('Tunnel 2-skift 06–22',[H(6),H(22)],16);
+  const project=add('domain__Project',{name:'Fv. 998 Nordvik–Sørvik (eksempel)',coordinateSystem:'EPSG:5105',defaultCalendar:cDay._id,__dynamic:{}});
+  // geometry: main road as a smooth curve, side roads branching off
+  const X0=144000,Y0=1426600;
+  function walk(x,y,h,len,turn,step=20){const pts=[];let s=0;pts.push([0,x,y]);while(s<len-1e-6){const d=Math.min(step,len-s);h+=turn(s)*d;x+=Math.cos(h)*d;y+=Math.sin(h)*d;s+=d;pts.push([s,x,y])}return pts}
+  const main=walk(X0,Y0,.25,5200,s=>.00055*Math.cos(s/700)-(s>2600&&s<3400?.0004:0));
+  const at=s=>{for(let i=1;i<main.length;i++)if(main[i][0]>=s){const a=main[i-1],b=main[i],f=(s-a[0])/((b[0]-a[0])||1);return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f,Math.atan2(b[2]-a[2],b[1]-a[1])]}return main.at(-1).slice(1).concat(0)};
+  const cut=(a,b)=>{const o=main.filter(p=>p[0]>a&&p[0]<b).map(p=>[p[0],[p[1],p[2]]]);const A=at(a),B=at(b);return [[a,[A[0],A[1]]],...o,[b,[B[0],B[1]]]]};
+  const buffer=(cl,w)=>{const L=[],R=[];cl.forEach((p,i)=>{const a=cl[Math.max(0,i-1)][1],b=cl[Math.min(cl.length-1,i+1)][1];const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1,nx=-dy/l*w/2,ny=dx/l*w/2;L.push([p[1][0]+nx,p[1][1]+ny]);R.push([p[1][0]-nx,p[1][1]-ny])});return [...L,...R.reverse()]};
+  const blob=(cx,cy,r,k=9)=>Array.from({length:k},(_,i)=>{const a=i/k*Math.PI*2,q=r*(1+.22*Math.sin(i*2.3));return [cx+Math.cos(a)*q*1.3,cy+Math.sin(a)*q]});
+  const root=add('domain__Location',{name:'Fv. 998 Nordvik–Sørvik',children:[],centerline:[],polygon:[],__dynamic:{}});
+  const L={};
+  const loc=(key,name,color,cl,width,extra={})=>{const o=add('domain__Location',{name,parent:root._id,childIndex:root.children.length,centerline:cl,width,polygon:cl.length>1?buffer(cl,width):[],children:[],__dynamic:{color:col(color)},...extra});root.children.push(o._id);L[key]=o;return o};
+  loc('rigg','Riggområde Nordvik','b0bec5',[],0,{polygon:blob(at(1380)[0]-60,at(1380)[1]+130,55)});
+  loc('a','Veg A Nordvik','f4b183',cut(0,1500),12);
+  const kb=at(900),kc=walk(kb[0],kb[1],kb[2]+1.45,350,s=>-.0012).map(p=>[p[0],[p[1],p[2]]]);
+  loc('k','Kryss Nordvik','ffd966',kc,9);
+  loc('t','Tunnel Hestnakken','c9a37a',cut(1500,2700),11);
+  loc('b','Veg B Elvadalen','a9d18e',cut(2700,3300),12);
+  loc('bru','Bru over Elva','9dc3e6',cut(3300,3520),14);
+  loc('c','Veg C Sørvik','f8cbad',cut(3520,5200),12);
+  const sb=at(4400),sc=walk(sb[0],sb[1],sb[2]-1.35,600,s=>.0009).map(p=>[p[0],[p[1],p[2]]]);
+  loc('s','Sideveg Sørvikstranda','b4a7d6',sc,7);
+  loc('dep','Deponi Hestnakken','d5c4a1',[],0,{polygon:blob(at(2200)[0]+80,at(2200)[1]-330,120,11)});
+  // materials
+  const M={};
+  const mat=(key,name,color,unit,dyn={})=>M[key]=add('domain__Material',{name,unit,__dynamic:{color:col(color),...dyn}});
+  mat('hogst','Hogst','4e7d2a','m2');mat('veg','Vegetasjon','9acd32','m2');
+  mat('jord','Jord','8b5a2b','pfm3');mat('fjell','Fjell','6d7b8d','pfm3');mat('fyll','Fylling','e69138','pfm3');
+  mat('frost','Vann og frost','17becf','m',{lineMarkerSymbol:'■',lineMarkerSize:9,lineMarkerDistance:70});
+  mat('fors','Forsterkningslag','3d85c6','pfm3');mat('baer','Bærelag','cc0000','pfm3');mat('asf','Asfalt','222222','m2',{lineWidth:4});
+  mat('rekk','Rekkverk','8e8e8e','m',{lineStyle:2});
+  mat('driv','Tunneldriving','c2185b','pfm3',{lineWidth:4});mat('sikr','Sikring','7b1fa2','m',{lineStyle:2});
+  mat('tvf','Vann og frost tunnel','0097a7','m',{lineMarkerSymbol:'◆',lineMarkerSize:10,lineMarkerDistance:60});
+  mat('el','Elektro og styring','f1c232','m',{lineStyle:4});mat('bru','Bruarbeider','5c6bc0','stk');
+  mat('rigg','Rigg og drift','90a4ae','stk');mat('test','Test og prøvedrift','8bc34a','stk');
+  // tasks
+  const tasks=[],idx={};let mb={};
+  function task(key,locK,matK,s0,s1,start,finish,o={}){const m=M[matK],l=L[locK];mb[matK]=(mb[matK]||0)+1;
+    const t=add('domain__Task',{name:o.name??null,location:l._id,material:m._id,materialBasedId:mb[matK],startTime:T(...start),finishTime:T(...finish,15),
+      intervals:[[Math.min(s0,s1),Math.max(s0,s1),o.q??1]],order:o.order??(s1<s0?1:0),mustHaul:o.mustHaul??true,calendar:(o.cal||cDay)._id,
+      comment:o.comment??null,predecessors:[],successors:[],children:[],resourceUnits:[],priority:o.prio??0,completion:o.done??0,offset:0,__dynamic:{...(o.dyn||{})}});
+    const c=tpCal(o.cal||cDay),w=c.work(tpTime(t.startTime),tpTime(t.finishTime)).reduce((s,[a,b])=>s+b-a,0)/36e5;
+    t.duration=`${Math.floor(w)}:${p2(Math.round((w%1)*60))}:00`;
+    t.earlyStart=t.startTime;t.lateStart=t.startTime;
+    tasks.push(t);idx[key]=t;return t}
+  const dep=(a,b,type=2,hard=true)=>{const A=idx[a],B=idx[b];add('domain__Dependency',{parent:A._id,successor:B._id,type,hard,delay:'0:00:00',__dynamic:{}});A.successors.push(B._id);B.predecessors.push(A._id)};
+  // rigg
+  task('rigg1','rigg','rigg',0,100,[2027,3,1],[2027,3,24],{order:2,name:'Etablering rigg',q:.05});
+  // Veg A (0–1500)
+  task('a1','a','hogst',0,1500,[2027,4,5],[2027,4,30],{q:30});
+  task('a2','a','veg',0,1500,[2027,5,3],[2027,5,28],{q:28,dyn:{'TimeLocationView/label':''}});
+  task('a3','a','jord',0,1500,[2027,6,1],[2027,9,24],{q:18});
+  task('a4','a','fjell',1500,0,[2027,8,16],[2028,3,10],{q:26});
+  task('a5','a','fyll',0,1500,[2027,10,4],[2028,5,26],{q:31});
+  task('a6','a','frost',0,1500,[2028,4,24],[2028,6,23],{q:1});
+  task('a7','a','fors',0,1500,[2028,8,7],[2028,10,27],{q:7});
+  task('a8','a','baer',0,1500,[2028,11,1],[2028,12,15],{q:3});
+  task('a9','a','asf',0,1500,[2029,5,7],[2029,6,1],{q:9});
+  task('a10','a','rekk',0,1500,[2029,6,4],[2029,6,29],{q:1});
+  ['a1','a2','a3','a5','a7','a8'].reduce((p,c)=>(dep(p,c),c));dep('a3','a4',3);dep('a4','a5',0);dep('a5','a6',0);dep('a6','a7');dep('a8','a9',2,false);dep('a9','a10');
+  // Kryss Nordvik
+  task('k1','k','jord',0,350,[2027,9,27],[2027,11,5],{q:12});task('k2','k','fyll',0,350,[2028,1,10],[2028,3,3],{q:16});
+  task('k3','k','baer',0,350,[2028,9,4],[2028,9,29],{q:2.4});task('k4','k','asf',350,0,[2029,4,16],[2029,4,27],{q:7});
+  dep('a3','k1');dep('k1','k2');dep('k2','k3');dep('k3','k4',2,false);
+  // Tunnel Hestnakken (1500–2700): driving from both portals
+  task('t1','t','fjell',1500,1560,[2027,4,12],[2027,6,25],{order:2,name:'Forskjæring vest',q:80});
+  task('t2','t','fjell',2640,2700,[2027,5,3],[2027,7,2],{order:2,name:'Forskjæring øst',q:80});
+  task('t3','t','driv',1560,2120,[2027,8,2],[2028,5,12],{name:'Driving fra vest',cal:cTun,q:78,dyn:{'TimeLocationView/label':'[name]'}});
+  task('t4','t','driv',2640,2120,[2027,8,23],[2028,5,12],{name:'Driving fra øst',cal:cTun,q:78});
+  task('t5','t','sikr',1560,2640,[2028,5,22],[2028,11,24],{name:'Permanent sikring',cal:cTun});
+  task('t6','t','tvf',1560,2640,[2028,9,4],[2029,2,23],{name:'Vann- og frostsikring',cal:cTun});
+  task('t7','t','el',1500,2700,[2029,1,8],[2029,6,29],{name:'Elektro og tunnelstyring'});
+  task('t8','t','baer',1500,2700,[2029,3,5],[2029,4,27],{q:2.2});
+  task('t9','t','asf',2700,1500,[2029,5,7],[2029,5,25],{q:8.5});
+  task('t10','t','test',1500,2700,[2029,8,6],[2029,9,21],{order:2,name:'Prøvedrift tunnel',q:.001,dyn:{'TimeLocationView/label':'[name]: [startTime]'}});
+  dep('t1','t3');dep('t2','t4');dep('t3','t5',0);dep('t4','t5',0);dep('t5','t6',3);dep('t6','t7',3);dep('t6','t8');dep('t8','t9');dep('t7','t10');dep('t9','t10');
+  // Veg B
+  task('b1','b','hogst',2700,3300,[2027,4,19],[2027,4,30],{q:30});task('b2','b','jord',2700,3300,[2027,5,10],[2027,8,27],{q:15});
+  task('b3','b','fjell',3300,2700,[2027,8,30],[2027,12,17],{q:22});task('b4','b','fyll',2700,3300,[2028,2,7],[2028,5,5],{q:25});
+  task('b5','b','fors',2700,3300,[2028,8,14],[2028,9,22],{q:7});task('b6','b','baer',2700,3300,[2028,10,2],[2028,10,27],{q:3});
+  task('b7','b','asf',2700,3300,[2029,5,28],[2029,6,8],{q:9});
+  ['b1','b2','b3','b4','b5','b6'].reduce((p,c)=>(dep(p,c),c));dep('b6','b7',2,false);
+  // Bru over Elva: blocks
+  task('br1','bru','bru',3300,3520,[2027,6,7],[2027,10,29],{order:2,name:'Fundamenter og landkar',q:.02});
+  task('br2','bru','bru',3330,3490,[2027,11,8],[2028,3,31],{order:2,name:'Søyler',q:.02});
+  task('br3','bru','bru',3300,3520,[2028,4,3],[2028,10,27],{order:2,name:'Overbygning',q:.01});
+  task('br4','bru','bru',3300,3520,[2028,11,6],[2029,2,2],{order:2,name:'Brudekke og membran',q:.01});
+  task('br5','bru','asf',3300,3520,[2029,6,11],[2029,6,15],{q:9});
+  dep('br1','br2');dep('br2','br3');dep('br3','br4');dep('br4','br5',2,false);
+  // Veg C
+  task('c1','c','hogst',3520,5200,[2027,4,5],[2027,5,7],{q:30});task('c2','c','jord',3520,5200,[2027,5,18],[2027,10,15],{q:17});
+  task('c3','c','fjell',5200,3520,[2027,9,13],[2028,4,28],{q:24});task('c4','c','fyll',3520,5200,[2027,11,1],[2028,6,30],{q:29});
+  task('c5','c','frost',3520,5200,[2028,5,8],[2028,6,30],{q:1});task('c6','c','fors',3520,5200,[2028,8,7],[2028,10,13],{q:7});
+  task('c7','c','baer',3520,5200,[2028,10,16],[2028,12,8],{q:3});task('c8','c','asf',3520,5200,[2029,5,14],[2029,6,15],{q:9});
+  task('c9','c','rekk',3520,5200,[2029,6,18],[2029,8,24],{q:1});
+  ['c1','c2'].reduce((p,c)=>(dep(p,c),c));dep('c2','c3',3);dep('c3','c4',0);dep('c4','c5',0);['c5','c6','c7'].reduce((p,c)=>(dep(p,c),c));dep('c7','c8',2,false);dep('c8','c9');
+  // Sideveg Sørvikstranda
+  task('s1','s','jord',0,600,[2027,10,18],[2027,12,10],{q:11});task('s2','s','fyll',0,600,[2028,1,10],[2028,4,7],{q:14});
+  task('s3','s','baer',600,0,[2028,9,11],[2028,10,6],{q:2.2});task('s4','s','asf',0,600,[2029,6,18],[2029,6,29],{q:7});
+  dep('s1','s2');dep('s2','s3');dep('s3','s4',2,false);
+  // Deponi: masses received, not hauled along the line -> box
+  task('d1','dep','jord',0,200,[2027,6,1],[2028,6,30],{name:'Mottak overskuddsmasser',mustHaul:false,q:260});
+  dep('a3','d1',3,false);
+  // layouts
+  const settings=add('presentation__Settings',{children:[]});
+  const lay=(name,kids)=>{const r=add('presentation__LocationLayout',{name,parent:settings._id,children:[],childIndex:settings.children.length,location:null,scale:1});settings.children.push(r._id);
+    const mk=(par,[k,sc=1,extra={}],i)=>{const o=add('presentation__LocationLayout',{name:null,parent:par._id,location:L[k]._id,scale:sc,children:[],childIndex:i,stackStation:null,stationParent:0,...extra});par.children.push(o._id);(extra.kids||[]).forEach((c,j)=>mk(o,c,j));return o};
+    kids.forEach((k,i)=>mk(r,k,i));return r};
+  const lay1=lay('Hele strekningen',[['rigg',2],['a',1,{kids:[['k',1,{stationParent:900}]]}],['t'],['b'],['bru',3],['c',1,{kids:[['s',1,{stackStation:0,stationParent:4400}]]}],['dep',2]]);
+  lay('Tunnel og bru',[['t'],['b'],['bru',2]]);
+  // filters
+  const of=(cherries,critIds=[])=>add('presentation__ObjectFilter',{cherries,children:critIds});
+  const crit=(o)=>add('presentation__Criterion',{children:[],...o});
+  const flt=(name,o)=>add('presentation__Filter',{name,taskFilter:o.task?._id||null,materialFilter:o.mat?._id||null,locationFilter:o.loc?._id||null});
+  flt('Tunnel og bru',{loc:of([[L.t._id,true],[L.bru._id,true]])});
+  {const c1=crit({property:'material.name',op:11,value:'Jord'}),c2=crit({property:'material.name',op:11,value:'Fjell'}),c3=crit({property:'material.name',op:11,value:'Fylling'});
+   const orC=crit({op:1,children:[c1._id,c2._id,c3._id]});flt('Masseflytting',{task:of([],[orC._id])})}
+  flt('Overbygning',{mat:of([[M.fors._id,true],[M.baer._id,true],[M.asf._id,true]])});
+  flt('Store mengder (> 20 000)',{task:of([],[crit({property:'quantity',op:9,value:20000})._id])});
+  // text boxes are placed as fractions of the full view: compute them from the layout and the time span
+  const tl=add('presentation__TimeLocationViewSettings',{activeLocation:lay1._id,activeFilter:null,calendar:cDay._id,graphicsObjects:[]});
+  const A={by,app:'fiktiv eksempelplan'};
+  const b=tpBuild(A,lay1._id,'');const X=b.xspan[1];
+  let t0=Infinity,t1=-Infinity;b.activities.forEach(a=>{const ts=a.kind==='block'?a.t:a.pts.map(p=>p[1]);ts.forEach(v=>{t0=Math.min(t0,v);t1=Math.max(t1,v)})});
+  const D0=new Date(t0),D1=new Date(t1);t0=Date.UTC(D0.getUTCFullYear(),D0.getUTCMonth()-1,1);t1=Date.UTC(D1.getUTCFullYear(),D1.getUTCMonth()+2,1);
+  const sec=id=>b.sections.find(s=>s.id===id&&!s.stacked);
+  const fx=(k,s)=>{const q=sec(L[k]._id);return (q.from+(s-q.s0)/((q.s1-q.s0)||1)*(q.to-q.from))/X};
+  const box=(text,x,y,pt=14)=>{const o=add('presentation__TextBox',{name:text,x,y,visible:true,text:`<p><span style="font-size:${pt}pt;font-weight:600">${text}</span></p>`,parent:tl._id});tl.graphicsObjects.push(o._id)};
+  box('Gjennomslag',fx('t',2120),(Date.UTC(2028,4,12)-t0)/(t1-t0)-.035,13);
+  box('Åpning for trafikk 01.10.29',fx('b',3000),(Date.UTC(2029,9,1)-t0)/(t1-t0),13);
+  // map view: a corridor polygon (planned area) around the line
+  const mv=add('presentation__MapViewSettings',{graphicsObjects:[]});
+  const corridor=add('presentation__Polygon',{name:'Planområde',color:'#ff6aa84f',opacity:.12,strokeColor:'#ff6aa84f',strokeWidth:1,visible:true,points:buffer(main.map(p=>[p[0],[p[1],p[2]]]),90),parent:mv._id});
+  mv.graphicsObjects.push(corridor._id);
+  return A;
+}
+</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const cv=$('#c'),tip=$('#tip'),wrap=$('#wrap');let ctx=cv.getContext('2d');
+const DAY=864e5;
+const T=s=>{if(typeof s==='number')return s;const iso=String(s).match(/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)/);if(iso)return Date.UTC(+iso[1],iso[2]-1,+iso[3],+iso[4],+iso[5]);const m=String(s).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)||String(s).trim().match(/^(\d{1,2})\.(\d{1,2})\.(\d{4})/);if(!m)return NaN;return m[1].length===4?Date.UTC(+m[1],m[2]-1,+m[3]):Date.UTC(+m[3],m[2]-1,+m[1])};
+const fmtD=t=>{const d=new Date(t);return String(d.getUTCDate()).padStart(2,'0')+'.'+String(d.getUTCMonth()+1).padStart(2,'0')+'.'+d.getUTCFullYear()};
+const fmtCh=c=>{c=Math.round(c);const k=Math.floor(c/1000);return k+'+'+String(Math.abs(c-k*1000)).padStart(3,'0')};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const DEPC={hard:'#b3122e',material:'#d61f9a',soft:'#f08aa8'};
+const DEPN={hard:'Hard',material:'Material',soft:'Myk'};
+
+/* ---------- sample data ---------- */
+
+/* ---------- state ---------- */
+let zb=null,zmode=false;
+let P,ext,view,opts={today:false,deps:true,lab:'file',names:true},q='',hover=null,sel=null;
+function norm(p){
+  p.sections=(p.sections||[]).map(s=>({...s,from:+s.from,to:+s.to,s0:s.s0??+s.from,s1:s.s1??+s.to}));
+  p.activities=(p.activities||[]).map(a=>{
+    const o={...a,kind:a.kind||(a.ch?'block':'line'),color:a.color||'#333',w:+a.w||3};
+    if(o.kind==='block'){o.ch=o.ch.map(Number);o.t=o.t.map(T)}else o.pts=o.pts.map(([c,t])=>[+c,T(t)]);
+    return o});
+  p.deps=p.deps||[];p.marks=p.marks||[];
+  const byId=new Map(p.activities.map(a=>[a.id,a]));p.byId=byId;
+  let x0=Infinity,x1=-Infinity,t0=Infinity,t1=-Infinity;
+  const inc=(c,t)=>{if(isFinite(c)){x0=Math.min(x0,c);x1=Math.max(x1,c)}if(isFinite(t)){t0=Math.min(t0,t);t1=Math.max(t1,t)}};
+  p.sections.forEach(s=>{inc(s.from);inc(s.to)});
+  p.activities.forEach(a=>a.kind==='block'?(inc(a.ch[0],a.t[0]),inc(a.ch[1],a.t[1])):a.pts.forEach(([c,t])=>inc(c,t)));
+  if(!isFinite(x0)){x0=0;x1=1000}if(!isFinite(t0)){t0=Date.now();t1=t0+365*DAY}
+  const y0=new Date(t0).getUTCFullYear(),y1=new Date(t1).getUTCFullYear();
+  t0=Date.UTC(y0,new Date(t0).getUTCMonth()-1,1);t1=Date.UTC(y1,new Date(t1).getUTCMonth()+2,1);if(p.xspan){[x0,x1]=p.xspan}else{const px=(x1-x0)*.01;x0-=px;x1+=px}
+  p.marks=p.marks.map(m=>m.fx!=null?{...m,ch:x0+m.fx*(x1-x0),t:t0+m.fy*(t1-t0)}:{...m,t:T(m.t)});
+  return {p,ext:{x0,x1,t0,t1}};
+}
+function load(p,label){
+  sel=null;selSet.clear();$('#selsum').hidden=true;showProps();
+  const r=norm(p);P=r.p;ext=r.ext;view={...ext};
+  $('#sub').textContent=label||P.name||'';
+  draw();
+}
+
+/* ---------- layout ---------- */
+const M={l:58,t:58,r:10,b:10};
+let W=0,H=0,dpr=1;
+const X=c=>M.l+(c-view.x0)/(view.x1-view.x0)*(W-M.l-M.r);
+const Y=t=>M.t+(t-view.t0)/(view.t1-view.t0)*(H-M.t-M.b);
+const iX=x=>view.x0+(x-M.l)/(W-M.l-M.r)*(view.x1-view.x0);
+const iY=y=>view.t0+(y-M.t)/(H-M.t-M.b)*(view.t1-view.t0);
+const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
+function css(v){probe.style.color=`var(${v})`;return getComputedStyle(probe).color}
+function resize(){const r=wrap.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;const m=document.getElementById('mc');if(m){m.width=W*dpr;m.height=H*dpr}draw();if(typeof mdraw==='function')mdraw()}
+
+function match(a){return !q||a.name.toLowerCase().includes(q)}
+function nice(span,px,minPx){const raw=span/(px/minPx),p=10**Math.floor(Math.log10(raw));return [1,2,5,10].map(m=>m*p).find(s=>s>=raw)}
+
+function draw(){
+  if(!P||!W)return;
+  const bg=css('--bg'),ink=css('--ink'),mute=css('--mute'),ln=css('--line');
+  const dark=(()=>{const m=bg.match(/\d+/g)||[255];return (+m[0]+ +m[1]+ +m[2])<300})();
+  ctx.setTransform(dpr,0,0,dpr,0,0);ctx.fillStyle=bg;ctx.fillRect(0,0,W,H);
+  const cw=W-M.l-M.r,ch=H-M.t-M.b;
+  // location rulers (header)
+  const RH=40;M.t=RH+(opts.names?18:4);
+  ctx.save();ctx.beginPath();ctx.rect(M.l,0,cw,H);ctx.clip();
+  P.sections.forEach(s=>{if(s.stacked)return;const a=X(s.from),b=X(s.to);if(b<M.l||a>W)return;
+    ctx.globalAlpha=dark?.07:.08;ctx.fillStyle=s.color;ctx.fillRect(a,M.t,b-a,H-M.t);ctx.globalAlpha=1;
+    ctx.strokeStyle=dark?'#0005':'#0002';ctx.beginPath();ctx.moveTo(a+.5,RH);ctx.lineTo(a+.5,H);ctx.stroke()});
+  const ruler=(s,y0,h,th=h)=>{const a=Math.min(X(s.from),X(s.to)),b=Math.max(X(s.from),X(s.to));if(b<M.l||a>W||b-a<.5)return;
+    ctx.save();ctx.beginPath();ctx.rect(a,y0,b-a,h);ctx.clip();
+    const RA=dark?.6:.5;ctx.fillStyle=bg;ctx.fillRect(a,y0,b-a,h);ctx.globalAlpha=RA;ctx.fillStyle=s.color;ctx.fillRect(a,y0,b-a,h);ctx.globalAlpha=1;
+    const bgv=dark?13:255;const rgb=(ctx.fillStyle.match(/[0-9a-f]{2}/gi)||['cc','cc','cc']).slice(0,3).map(v=>parseInt(v,16)*RA+bgv*(1-RA));const lum=(.299*rgb[0]+.587*rgb[1]+.114*rgb[2])/255;
+    const tc=lum<.5?'#fff':'#111';ctx.strokeStyle=tc;ctx.fillStyle=tc;ctx.lineWidth=1;
+    const sx=st=>X(s.from)+(st-s.s0)/((s.s1-s.s0)||1)*(X(s.to)-X(s.from));
+    const pxPerM=Math.abs(b-a)/(Math.abs(s.s1-s.s0)||1);
+    const major=nice(Math.abs(s.s1-s.s0)||1,Math.max(b-a,1),60);
+    const div=[10,5,2,1].find(d=>major/d*pxPerM>=6)||1,minor=major/div;
+    const lo=Math.min(s.s0,s.s1),hi=Math.max(s.s0,s.s1),bot=y0+th;
+    ctx.beginPath();
+    for(let k=Math.ceil(lo/minor-1e-9);k*minor<=hi+1e-9;k++){const c=k*minor,x=Math.round(sx(c))+.5;if(x<M.l-2||x>W+2)continue;
+      const isMaj=Math.abs(c/major-Math.round(c/major))<1e-6,isHalf=!isMaj&&div%2===0&&Math.abs((c/major)*2-Math.round((c/major)*2))<1e-6;
+      const L=isMaj?th*.55:isHalf?th*.38:th*.2;ctx.moveTo(x,bot);ctx.lineTo(x,bot-L)}
+    ctx.stroke();
+    ctx.font=`${h>24?11:9}px Inter,sans-serif`;ctx.textAlign='left';ctx.textBaseline='top';let lastEnd=-1e9;
+    for(let k=Math.ceil(lo/major-1e-9);k*major<=hi+1e-9;k++){const c=k*major,x=sx(c),t=String(Math.round(c*100)/100),tw=ctx.measureText(t).width;if(x+2<lastEnd)continue;ctx.fillText(t,x+2,y0+2);lastEnd=x+2+tw+6}
+    ctx.restore();
+    ctx.strokeStyle=dark?'#000a':'#0008';ctx.strokeRect(Math.max(a,M.l-1)+.5,y0+.5,Math.min(b,W)-Math.max(a,M.l-1)-1,h-1)};
+  const stk=P.sections.filter(s=>s.stacked);
+  P.sections.forEach(s=>{if(s.stacked)return;const lo=Math.min(s.from,s.to),hi=Math.max(s.from,s.to);ruler(s,0,RH,stk.some(k=>Math.max(k.from,k.to)>lo&&Math.min(k.from,k.to)<hi)?RH/2:RH)});
+  P.sections.forEach(s=>{if(s.stacked)ruler(s,RH/2,RH/2)});
+  if(opts.names){ctx.font='500 11px Inter,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=ink;
+    P.sections.forEach(s=>{if(s.stacked)return;const a=X(s.from),b=X(s.to);if(b<M.l||a>W||b-a<14)return;ctx.save();ctx.beginPath();ctx.rect(a,RH,b-a,18);ctx.clip();ctx.fillText(s.name,Math.max(a,M.l)+3,RH+9);ctx.restore()})}
+  ctx.restore();
+  // time axis
+  ctx.save();ctx.beginPath();ctx.rect(0,M.t,W,ch);ctx.clip();
+  const pxMonth=ch/((view.t1-view.t0)/(30.44*DAY));
+  const ML='JFMAMJJASOND',MN=['jan','feb','mar','apr','mai','jun','jul','aug','sep','okt','nov','des'];
+  const d0=new Date(view.t0);let y=d0.getUTCFullYear(),m=d0.getUTCMonth();
+  ctx.font='11px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  for(;;m++){const t=Date.UTC(y,m,1);if(t>view.t1)break;const yy=Y(t),yn=Y(Date.UTC(y,m+1,1));const mo=((m%12)+12)%12;
+    ctx.strokeStyle=mo===0?(dark?'#ffffff40':'#00000040'):ln;ctx.lineWidth=mo===0?1.2:1;
+    if(pxMonth>3||mo===0){ctx.beginPath();ctx.moveTo(mo===0?0:M.l-22,Math.round(yy)+.5);ctx.lineTo(W,Math.round(yy)+.5);ctx.stroke()}
+    if(pxMonth>11){ctx.fillStyle=mute;ctx.fillText(pxMonth>34?MN[mo]:ML[mo],M.l-11,(yy+yn)/2)}
+    if(pxMonth>120){ctx.strokeStyle=ln;ctx.setLineDash([2,4]);for(let w=1;w<5;w++){const wy=Y(t+w*7*DAY);if(wy<yn){ctx.beginPath();ctx.moveTo(M.l,wy);ctx.lineTo(W,wy);ctx.stroke()}}ctx.setLineDash([])}
+  }
+  ctx.lineWidth=1;
+  for(let yr=new Date(view.t0).getUTCFullYear();Date.UTC(yr,0,1)<=view.t1;yr++){
+    const a=Math.max(Y(Date.UTC(yr,0,1)),M.t),b=Math.min(Y(Date.UTC(yr+1,0,1)),H);if(b-a<14)continue;
+    ctx.save();ctx.translate(15,(a+b)/2);ctx.rotate(-Math.PI/2);ctx.fillStyle=ink;ctx.font='600 12px Inter,sans-serif';ctx.fillText(yr,0,0);ctx.restore();
+  }
+  ctx.restore();
+  ctx.strokeStyle=ln;ctx.beginPath();ctx.moveTo(M.l+.5,M.t);ctx.lineTo(M.l+.5,H);ctx.moveTo(30.5,M.t);ctx.lineTo(30.5,H);ctx.moveTo(0,M.t+.5);ctx.lineTo(W,M.t+.5);ctx.stroke();
+
+  // plot area
+  ctx.save();ctx.beginPath();ctx.rect(M.l+1,M.t+1,cw,ch);ctx.clip();
+  // non-working periods from the view calendar
+  if(P.bands){ctx.fillStyle=dark?'#ffffff14':'#0000001a';P.bands.forEach(([b,e])=>{const y0=Y(b),y1=Y(e);if(y1>M.t&&y0<H)ctx.fillRect(M.l,y0,cw,Math.max(1,y1-y0))})}
+  // today
+  const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
+  if(opts.today&&today>view.t0&&today<view.t1){const ty=Y(today);ctx.strokeStyle='#e0364d';ctx.setLineDash([6,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(M.l,ty);ctx.lineTo(W,ty);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#e0364d';ctx.font='600 11px Inter';ctx.textAlign='left';ctx.fillText('I dag',M.l+4,ty-7)}
+  // deps
+  if(opts.deps){P.deps.forEach(dp=>{const a=P.byId.get(dp.from),b=P.byId.get(dp.to);if(!a||!b)return;
+    const rel=dp.rel||'fs';const [x1,y1]=(rel[0]==='s'?startPt:endPt)(a),[x2,y2]=(rel[1]==='s'?startPt:endPt)(b);const dim=q&&!(match(a)||match(b));
+    ctx.globalAlpha=dim?.06:.55;ctx.strokeStyle=DEPC[dp.type]||DEPC.hard;ctx.lineWidth=1;
+    ctx.setLineDash(dp.type==='material'?[6,3]:dp.type==='soft'?[2,3]:[]);
+    ctx.beginPath();ctx.moveTo(X(x1),Y(y1));ctx.lineTo(X(x2),Y(y2));ctx.stroke();
+    const ang=Math.atan2(Y(y2)-Y(y1),X(x2)-X(x1));ctx.setLineDash([]);ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(X(x2),Y(y2));ctx.lineTo(X(x2)-7*Math.cos(ang-.4),Y(y2)-7*Math.sin(ang-.4));ctx.lineTo(X(x2)-7*Math.cos(ang+.4),Y(y2)-7*Math.sin(ang+.4));ctx.fill()});
+    ctx.globalAlpha=1;ctx.setLineDash([])}
+  // activities
+  const labels=[];
+  P.activities.forEach(a=>{
+    const on=match(a),hl=hover===a||sel===a||selSet.has(a.id);ctx.globalAlpha=on?1:.12;
+    if(a.kind==='block'){
+      const x=X(a.ch[0]),y=Y(a.t[0]),w=X(a.ch[1])-x,h=Y(a.t[1])-y;
+      ctx.globalAlpha=on?(a.fill??.25):.05;ctx.fillStyle=a.color;ctx.fillRect(x,y,w,h);
+      ctx.globalAlpha=on?1:.12;ctx.strokeStyle=a.color;ctx.lineWidth=hl?a.w+2:a.w;ctx.strokeRect(x,y,w,h);
+      const LT=labText(a);if(LT&&on)labels.push({text:LT,x:x+w/2,y:y+h/2,ang:Math.abs(w)<Math.abs(h)*.6&&Math.abs(w)<90?-Math.PI/2:0,maxw:Math.max(Math.abs(w),Math.abs(h)),box:true});
+    }else{
+      ctx.strokeStyle=a.color;ctx.lineWidth=hl?a.w+3:a.w;ctx.lineJoin='round';ctx.lineCap='round';
+      ctx.setLineDash(dashFor(a.style,a.w));
+      ctx.beginPath();a.pts.forEach(([c,t],i)=>i?ctx.lineTo(X(c),Y(t)):ctx.moveTo(X(c),Y(t)));ctx.stroke();ctx.setLineDash([]);
+      if(a.marker&&on)drawMarkers(a);
+      const LT=labText(a);if(LT&&on){
+        const sp=a.pts.map(([c,t])=>[X(c),Y(t)]);const segs=[];let tot=0;
+        for(let i=1;i<sp.length;i++){const l=Math.hypot(sp[i][0]-sp[i-1][0],sp[i][1]-sp[i-1][1]);segs.push(l);tot+=l}
+        let best=null;
+        if(a.lp!=null&&tot>0){let target=tot*a.lp,acc=0;for(let i=0;i<segs.length;i++){if(acc+segs[i]>=target||i===segs.length-1){const f=segs[i]?(target-acc)/segs[i]:0;const [x1,y1]=sp[i],[x2,y2]=sp[i+1];best={x:x1+(x2-x1)*f,y:y1+(y2-y1)*f,dx:x2-x1,dy:y2-y1};break}acc+=segs[i]}}
+        else{let bl=-1;for(let i=0;i<segs.length;i++)if(segs[i]>bl){bl=segs[i];const [x1,y1]=sp[i],[x2,y2]=sp[i+1];best={x:(x1+x2)/2,y:(y1+y2)/2,dx:x2-x1,dy:y2-y1}}}
+        if(best){let {dx,dy}=best;if(dx<0){dx=-dx;dy=-dy}labels.push({text:LT,x:best.x,y:best.y,ang:Math.atan2(dy,dx),maxw:a.info?1e9:tot*1.6,off:-(a.w/2+4)})}}
+    }
+  });
+  ctx.globalAlpha=1;
+  // labels with simple collision avoidance
+  ctx.font='12px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';const placed=[];
+  labels.forEach(L=>{const tw=ctx.measureText(L.text).width;if(tw>L.maxw&&!L.box)return;
+    const bx={x:L.x-tw/2-2,y:L.y-16,w:tw+4,h:16};if(Math.abs(L.ang)>.6){bx.x=L.x-10;bx.y=L.y-tw/2;bx.w=20;bx.h=tw}
+    if(placed.some(p=>p.x<bx.x+bx.w&&bx.x<p.x+p.w&&p.y<bx.y+bx.h&&bx.y<p.y+p.h))return;placed.push(bx);
+    ctx.save();ctx.translate(L.x,L.y);ctx.rotate(L.ang);
+    if(L.box){ctx.textBaseline='middle';ctx.font='500 12px Inter,sans-serif'}
+    ctx.lineWidth=3;ctx.strokeStyle=bg;ctx.strokeText(L.text,0,L.off||0);ctx.fillStyle=ink;ctx.fillText(L.text,0,L.off||0);ctx.restore()});
+  // marks
+  P.marks.forEach(mk=>{ctx.font=`600 ${mk.size||13}px "Inter Tight",Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(mk.text,X(mk.ch),Y(mk.t));ctx.fillStyle=ink;ctx.fillText(mk.text,X(mk.ch),Y(mk.t))});
+  ctx.restore();
+  drawZB(ctx);
+}
+function drawZB(c){if(!zb)return;const x=Math.min(zb.x0,zb.x1),y=Math.min(zb.y0,zb.y1),w=Math.abs(zb.x1-zb.x0),h=Math.abs(zb.y1-zb.y0);
+  c.save();c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='rgba(29,43,216,.08)';c.fillRect(x,y,w,h);c.setLineDash([5,4]);c.lineWidth=1.5;c.strokeStyle=css('--acc');c.strokeRect(x+.5,y+.5,w,h);c.restore()}
+// Qt pen styles: 1 solid, 2 dash, 3 dot, 4 dash-dot, 5 dash-dot-dot
+const dashFor=(st,w)=>{const u=Math.max(1,w);return st===2?[4*u,2*u]:st===3?[u,2*u]:st===4?[4*u,2*u,u,2*u]:st===5?[4*u,2*u,u,2*u,u,2*u]:[]};
+function drawMarkers(a){const m=a.marker,sp=a.pts.map(([c,t])=>[X(c),Y(t)]);const dist=Math.max(8,m.dist||50);
+  ctx.save();ctx.font=`${Math.max(6,m.size||10)*1.2}px "Segoe UI Symbol","Noto Color Emoji","Apple Color Emoji",sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=a.color;
+  let next=(m.off||0)+dist/2,acc=0,n=0;
+  for(let i=1;i<sp.length&&n<4000;i++){const [x1,y1]=sp[i-1],[x2,y2]=sp[i],L=Math.hypot(x2-x1,y2-y1);
+    while(next<=acc+L&&n<4000){const f=(next-acc)/L,x=x1+(x2-x1)*f,y=y1+(y2-y1)*f;if(x>M.l-20&&x<W+20&&y>M.t-20&&y<H+20)ctx.fillText(m.sym,x,y);next+=dist;n++}
+    acc+=L}
+  ctx.restore()}
+const labText=a=>opts.lab==='none'?'':a.lbl?a.lbl[opts.lab]:a.name;
+const startPt=a=>a.kind==='block'?[(a.ch[0]+a.ch[1])/2,a.t[0]]:a.pts[0][1]<=a.pts.at(-1)[1]?a.pts[0]:a.pts.at(-1);
+const endPt=a=>{if(a.kind==='block')return[(a.ch[0]+a.ch[1])/2,a.t[1]];let b=a.pts[0];a.pts.forEach(p=>{if(p[1]>b[1])b=p});return b};
+
+/* ---------- hit test ---------- */
+function segD(px,py,x1,y1,x2,y2){const dx=x2-x1,dy=y2-y1,l=dx*dx+dy*dy;let t=l?((px-x1)*dx+(py-y1)*dy)/l:0;t=Math.max(0,Math.min(1,t));return Math.hypot(px-x1-t*dx,py-y1-t*dy)}
+function hit(px,py){let best=null,bd=7;
+  for(const a of P.activities){if(!match(a))continue;
+    if(a.kind==='block'){const x=Math.min(X(a.ch[0]),X(a.ch[1])),x2=Math.max(X(a.ch[0]),X(a.ch[1])),y=Y(a.t[0]),y2=Y(a.t[1]);if(px>=x&&px<=x2&&py>=y&&py<=y2&&bd>=6){best=a;bd=6}}
+    else for(let i=1;i<a.pts.length;i++){const d=segD(px,py,X(a.pts[i-1][0]),Y(a.pts[i-1][1]),X(a.pts[i][0]),Y(a.pts[i][1]));if(d<bd){bd=d;best=a}}}
+  return best}
+const nb=(v,d=2)=>v.toLocaleString('nb-NO',{minimumFractionDigits:d,maximumFractionDigits:d});
+function tipCard(title,sub,rows,after){
+  return `<div class="tt-h">${esc(title)}</div>`+(sub?`<div class="tt-s">${esc(sub)}</div>`:'')+
+    `<dl>${rows.filter(r=>r&&r[1]!=null&&r[1]!=='').map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('')}</dl>`+
+    (after&&after.length?`<div class="tt-a"><span>Etter</span>${after.slice(0,5).map(n=>`<div>${esc(n)}</div>`).join('')}${after.length>5?`<div class="tt-m">+ ${after.length-5} til</div>`:''}</div>`:'')}
+function taskRows(a){const i=a.info,g=k=>{for(const [,rows] of a.props||[])for(const [n,v] of rows)if(n===k)return v;return null};
+  const du=g('Duration'),q=g('Quantity');
+  return [['Start',fmtD(i.t0)],['Slutt',fmtD(i.t1)],['Varighet',du?.days!=null?nb(du.days)+' d':Math.max(1,Math.round((i.t1-i.t0)/DAY))+' d'],
+    ['Pel',`${nb(Math.min(i.s0,i.s1),0)} – ${nb(Math.max(i.s0,i.s1),0)}`],['Materiale',i.material||''],['Mengde',q&&q.q?nb(q.q)+' '+q.u:i.qty>0?nb(i.qty):'']]}
+function tipHtml(a){
+  if(a.info){const i=a.info;const pre=P.deps.filter(d=>d.to===a.id).map(d=>P.byId.get(d.from)?.name||'').filter(Boolean);
+    return tipCard(a.name,i.loc,taskRows(a),pre)}
+  let c0,c1,t0,t1;if(a.kind==='block'){[c0,c1]=a.ch;[t0,t1]=a.t}else{const cs=a.pts.map(p=>p[0]),ts=a.pts.map(p=>p[1]);c0=Math.min(...cs);c1=Math.max(...cs);t0=Math.min(...ts);t1=Math.max(...ts)}
+  const pre=P.deps.filter(d=>d.to===a.id).map(d=>`${P.byId.get(d.from)?.name||d.from} (${DEPN[d.type]||d.type})`);
+  return tipCard(a.name,'',[['Start',fmtD(t0)],['Slutt',fmtD(t1)],['Varighet',Math.round((t1-t0)/DAY)+' d'],['Pel',`${nb(c0,0)} – ${nb(c1,0)}`],['Mengde',a.qty||'']],pre)}
+
+/* ---------- interaction ---------- */
+function zoom(cx,cy,f,ax){const c=iX(cx),t=iY(cy);
+  if(ax!=='y'){const nx0=c-(c-view.x0)*f,nx1=c+(view.x1-c)*f;if(nx1-nx0>20)[view.x0,view.x1]=[nx0,nx1]}
+  if(ax!=='x'){const nt0=t-(t-view.t0)*f,nt1=t+(view.t1-t)*f;if(nt1-nt0>2*DAY)[view.t0,view.t1]=[nt0,nt1]}
+  draw()}
+cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();const f=Math.exp((e.deltaY||e.deltaX)*.0015);zoom(e.clientX-r.left,e.clientY-r.top,f,e.shiftKey?'y':e.altKey?'x':e.clientX-r.left<M.l?'y':e.clientY-r.top<M.t?'x':null)},{passive:false});
+const ptrs=new Map();let pinch=null;
+let downAt=null;
+cv.addEventListener('pointerdown',e=>{
+  if((zmode||e.shiftKey)&&e.isPrimary&&!ptrs.size){const r=cv.getBoundingClientRect();zb={x0:e.clientX-r.left,y0:e.clientY-r.top,x1:e.clientX-r.left,y1:e.clientY-r.top};cv.setPointerCapture(e.pointerId);tip.style.display='none';return}
+  downAt={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.classList.add('drag');tip.style.display='none';
+  if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}}});
+cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  if(zb){zb.x1=px;zb.y1=py;draw();return}
+  if(ptrs.has(e.pointerId)){const p=ptrs.get(e.pointerId);
+    if(ptrs.size===1){const dx=e.clientX-p.x,dy=e.clientY-p.y;const sx=(view.x1-view.x0)/(W-M.l-M.r)*dx,sy=(view.t1-view.t0)/(H-M.t-M.b)*dy;view.x0-=sx;view.x1-=sx;view.t0-=sy;view.t1-=sy;p.x=e.clientX;p.y=e.clientY;draw()}
+    else{p.x=e.clientX;p.y=e.clientY;const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&d>0){zoom((a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top,pinch.d/d);pinch.d=d}}
+    return}
+  if(!P)return;const a=hit(px,py);if(a!==hover){hover=a;draw()}
+  let th_=null;if(!a&&px>M.l&&py>M.t&&TP){const c=iX(px),sc=P.sections.find(s=>!s.stacked&&c>=Math.min(s.from,s.to)&&c<=Math.max(s.from,s.to));
+    if(sc){const st=sc.s0+(c-sc.from)/((sc.to-sc.from)||1)*(sc.s1-sc.s0);th_=tipCard(sc.name,'',[['Profil',nb(st,3)],['Dato',fmtD(iY(py))]])}}
+  if(a||th_){tip.innerHTML=a?tipHtml(a):th_;tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,W-tw-6)+'px';tip.style.top=(py+16+th>H?py-th-10:py+16)+'px'}else tip.style.display='none'});
+const up=e=>{if(zb){const b=zb;zb=null;setZ(false);
+    if(e.type==='pointerup'&&Math.abs(b.x1-b.x0)>6&&Math.abs(b.y1-b.y0)>6){
+      const xa=Math.max(M.l,Math.min(b.x0,b.x1)),xb=Math.min(W-M.r,Math.max(b.x0,b.x1)),ya=Math.max(M.t,Math.min(b.y0,b.y1)),yb=Math.min(H-M.b,Math.max(b.y0,b.y1));
+      if(xb-xa>4&&yb-ya>4){const v={x0:iX(xa),x1:iX(xb),t0:iY(ya),t1:iY(yb)};if(v.x1-v.x0<20){const c=(v.x0+v.x1)/2;v.x0=c-10;v.x1=c+10}if(v.t1-v.t0<DAY){const c=(v.t0+v.t1)/2;v.t0=c-DAY/2;v.t1=c+DAY/2}view=v}}
+    draw();return}
+  if(downAt&&e.type==='pointerup'&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<5&&ptrs.size===1){const r=cv.getBoundingClientRect();select(hit(e.clientX-r.left,e.clientY-r.top),e.ctrlKey||e.metaKey)}downAt=null;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)cv.classList.remove('drag')};
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerleave',()=>{if(hover){hover=null;draw()}tip.style.display='none'});
+cv.addEventListener('dblclick',()=>{view={...ext};draw()});
+$('#fit').onclick=()=>{if(mode==='map'){mfit();mdraw()}else{view={...ext};draw()}};
+function setZ(on){zmode=on;const b=$('#zbox');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);wrap.classList.toggle('zon',on)}
+$('#zbox').onclick=()=>setZ(!zmode);
+addEventListener('keydown',e=>{if(e.key==='Escape'&&zmode){setZ(false);if(zb){zb=null;draw();mdraw()}}});
+{const vm=$('#vmenu'),vb=$('#vbtn');vm.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;const r=vb.getBoundingClientRect();vm.style.top=(r.bottom+6)+'px';vm.style.right=Math.max(8,innerWidth-r.right)+'px';vm.style.left='auto'});
+ vm.addEventListener('toggle',e=>vb.setAttribute('aria-expanded',e.newState==='open'))}
+const tog=(id,k)=>{const b=$(id);b.onclick=()=>{opts[k]=!opts[k];b.classList.toggle('on',opts[k]);b.setAttribute('aria-pressed',opts[k]);draw()}};
+tog('#tdep','deps');tog('#ttoday','today');{const b=$('#ttoday');let v=null;try{v=localStorage.getItem('dv-today')}catch{}if(v==='1'){opts.today=true;b.classList.add('on');b.setAttribute('aria-pressed',true)}b.addEventListener('click',()=>{try{localStorage.setItem('dv-today',opts.today?'1':'0')}catch{}})}tog('#tnames','names');{let v=null;try{v=localStorage.getItem('dv-names')}catch{}if(v==='0'){opts.names=false;$('#tnames').classList.remove('on');$('#tnames').setAttribute('aria-pressed',false)}$('#tnames').addEventListener('click',()=>{try{localStorage.setItem('dv-names',opts.names?'1':'0')}catch{}})}
+{const ls=$('#tlab');try{const v=localStorage.getItem('dv-lab');if(v)ls.value=v}catch{}opts.lab=ls.value;ls.onchange=()=>{opts.lab=ls.value;try{localStorage.setItem('dv-lab',ls.value)}catch{}draw()}}
+$('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw()});
+const ro=new ResizeObserver(resize);ro.observe(wrap);
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
+new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+
+/* ---------- properties panel ---------- */
+const aside=$('#props'),pbody=$('#pbody'),tprop=$('#tprop');
+const store={get:k=>{try{return localStorage.getItem(k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem(k,v)}catch{}}};
+const pw=+store.get('dv-pw');if(pw>200)document.documentElement.style.setProperty('--pw',pw+'px');
+function setPanel(open){aside.hidden=!open;tprop.classList.toggle('on',open);tprop.setAttribute('aria-pressed',open);store.set('dv-panel',open?'1':'0')}
+setPanel(store.get('dv-panel')==='1');
+tprop.onclick=()=>setPanel(aside.hidden);$('#pclose').onclick=()=>setPanel(false);
+const fmtV=v=>{if(v==null||v==='')return '';if(typeof v!=='object')return String(v);
+  if('m' in v)return v.m.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0m';
+  if('d' in v)return v.d==null?'':fmtD(v.d);
+  if('q' in v)return v.q.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0'+v.u;
+  if('days' in v)return v.days.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0days';return ''};
+function showProps(){
+  if(!sel){pbody.innerHTML='<p class="pe">Klikk på en oppgave i diagrammet for å se egenskapene. Hold Ctrl (Cmd på Mac) og klikk for å velge flere og summere mengdene.</p>';return}
+  let groups=sel.props;
+  if(!groups){let c0,c1,t0,t1;if(sel.kind==='block'){[c0,c1]=sel.ch;[t0,t1]=sel.t}else{const cs=sel.pts.map(p=>p[0]),ts=sel.pts.map(p=>p[1]);c0=Math.min(...cs);c1=Math.max(...cs);t0=Math.min(...ts);t1=Math.max(...ts)}
+    groups=[['General',[['ID',sel.id],['Name',sel.name]]],['Location',[['Start station',{m:c0}],['End station',{m:c1}]]],['Schedule',[['Start',{d:t0}],['Finish',{d:t1}],['Predecessors',P.deps.filter(d=>d.to===sel.id).map(d=>P.byId.get(d.from)?.name).filter(Boolean).join(', ')]]]]}
+  const shut=pShut();const sub=sel.info?.loc||'';const multi=selSet.size>1?`<div class="pmulti">${selSet.size} oppgaver valgt`+((m=>m?` · sum ${esc(m)}`:'')(selSum()))+`. Viser egenskaper for den sist valgte.</div>`:'';
+  pbody.innerHTML=`<div class="pt"><div class="pn">${esc(sel.name||'')}</div>${sub?`<div class="psub">${esc(sub)}</div>`:''}${multi}</div>`+
+    groups.map(([g,rows])=>`<details class="pg" data-g="${esc(g)}"${shut.includes(g)?'':' open'}><summary><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 5 5 5-5 5"/></svg>${esc(g)}</summary><dl>`+
+      rows.map(([k,v])=>{const t=fmtV(v);return `<dt title="${esc(k)}">${esc(k)}</dt><dd${t===''?' class="nil"':''}>${t===''?'–':esc(t)}</dd>`}).join('')+'</dl></details>').join('');
+  pbody.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{const g=d.dataset.g;let a=pShut().filter(x=>x!==g);if(!d.open)a.push(g);store.set('dv-pshut',JSON.stringify(a));foldBtn()}));
+  foldBtn();
+}
+function pShut(){try{return JSON.parse(store.get('dv-pshut')||'[]')}catch{return []}}
+function foldBtn(){const b=$('#pfold'),ds=[...pbody.querySelectorAll('details')];b.hidden=!ds.length;const any=ds.some(d=>d.open);b.dataset.open=any?'1':'';const l=any?'Lukk alle grupper':'Åpne alle grupper';b.title=l;b.setAttribute('aria-label',l);b.querySelector('path').setAttribute('d',any?'m6 4 4 4 4-4M6 16l4-4 4 4':'m6 8 4-4 4 4M6 12l4 4 4-4')}
+$('#pfold').onclick=()=>{const ds=[...pbody.querySelectorAll('details')];const open=!ds.some(d=>d.open);ds.forEach(d=>d.open=open)};
+const selSet=new Map();
+function qtyOf(a){for(const [,rows] of a.props||[])for(const [n,v] of rows)if(n==='Quantity'&&v&&v.q)return v;if(a.info&&a.info.qty>0)return {q:a.info.qty,u:''};const n=parseFloat(String(a.qty||'').replace(/\s/g,'').replace(',','.'));return isFinite(n)?{q:n,u:String(a.qty).replace(/^[\d\s.,-]+/,'')}:null}
+function selSum(){const by=new Map();selSet.forEach(a=>{const q=qtyOf(a);if(q){const u=q.u||'';by.set(u,(by.get(u)||0)+q.q)}});return [...by].map(([u,v])=>nb(v)+(u?' '+u:'')).join(' · ')}
+function select(a,add){
+  if(add&&a&&!a._loc){if(selSet.has(a.id)){selSet.delete(a.id);sel=[...selSet.values()].at(-1)||null}else{selSet.set(a.id,a);sel=a}}
+  else{selSet.clear();if(a&&!a._loc)selSet.set(a.id,a);sel=a}
+  if(sel&&aside.hidden)setPanel(true);showProps();
+  const el=$('#selsum');if(selSet.size>1){const sm=selSum();el.innerHTML=`<b>Antall: ${selSet.size}</b>`+(sm?` · Sum: ${esc(sm)}`:'');el.hidden=false}else el.hidden=true;
+  draw();if(mode==='map')mdraw()}
+{let drag=null;const g=$('#grip');
+ g.addEventListener('pointerdown',e=>{drag={x:e.clientX,w:aside.getBoundingClientRect().width};g.setPointerCapture(e.pointerId)});
+ g.addEventListener('pointermove',e=>{if(!drag)return;const w=Math.max(220,Math.min(innerWidth*.85,drag.w+drag.x-e.clientX));document.documentElement.style.setProperty('--pw',w+'px')});
+ g.addEventListener('pointerup',()=>{if(drag){store.set('dv-pw',Math.round(aside.getBoundingClientRect().width));drag=null}});}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&sel&&!document.querySelector('dialog[open]'))select(null)});
+
+/* ---------- PDF ---------- */
+const PAPER={A4:[297,210],A3:[420,297],A2:[594,420],A1:[841,594],A0:[1189,841]};
+const pdlg=$('#pdlg'),pmsg=$('#pmsg');
+/* minimal PDF writer: one page, one JPEG image, Helvetica text (no external library) */
+function makePdf(wPt,hPt,jpeg,imgW,imgH,box,texts){
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const push=b=>{if(typeof b==='string'){const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++){const c=b.charCodeAt(i);u[i]=c<256?c:63}b=u}parts.push(b);len+=b.length};
+  const obj=(n,body)=>{offs[n]=len;push(`${n} 0 obj\n`);body();push('\nendobj\n')};
+  const pstr=s=>'('+String(s).replace(/[\\()]/g,m=>'\\'+m).replace(/[\r\n]+/g,' ')+')';
+  let cs=`q ${box.w.toFixed(2)} 0 0 ${box.h.toFixed(2)} ${box.x.toFixed(2)} ${box.y.toFixed(2)} cm /Im0 Do Q\n`;
+  texts.forEach(t=>{const w=t.align==='right'?String(t.str).length*t.size*.5:0;cs+=`BT /F1 ${t.size} Tf ${t.gray??0} g ${(t.x-w).toFixed(2)} ${t.y.toFixed(2)} Td ${pstr(t.str)} Tj ET\n`});
+  push('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');
+  obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
+  obj(2,()=>push('<< /Type /Pages /Kids [3 0 R] /Count 1 >>'));
+  obj(3,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${wPt.toFixed(2)} ${hPt.toFixed(2)}] /Resources << /XObject << /Im0 4 0 R >> /Font << /F1 6 0 R >> >> /Contents 5 0 R >>`));
+  obj(4,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${imgW} /Height ${imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpeg.length} >>\nstream\n`);push(jpeg);push('\nendstream')});
+  obj(5,()=>{push(`<< /Length ${cs.length} >>\nstream\n`);push(cs);push('endstream')});
+  obj(6,()=>push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'));
+  const x=len;let xr=`xref\n0 7\n0000000000 65535 f \n`;for(let i=1;i<=6;i++)xr+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  push(xr+`trailer\n<< /Size 7 /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);
+  return new Blob(parts,{type:'application/pdf'});
+}
+
+let dlP=null;const getDownloads=()=>dlP||(dlP=(window.claude?.use?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null));
+$('#pdf').onclick=()=>{pmsg.textContent='';pdlg.showModal();getDownloads()};
+$('#pcancel').onclick=()=>pdlg.close();
+function renderChart(wCss,hCss,scale,v){
+  const off=document.createElement('canvas');off.width=Math.round(wCss*scale);off.height=Math.round(hCss*scale);
+  const sv={ctx,W,H,dpr,view,hover,sel};ctx=off.getContext('2d');W=wCss;H=hCss;dpr=scale;view=v;hover=null;sel=null;
+  try{draw()}finally{({ctx,W,H,dpr,view,hover,sel}=sv)}
+  return off}
+$('#pform').addEventListener('submit',async e=>{e.preventDefault();
+  const go=$('#pgo');go.disabled=true;pmsg.textContent='Lager PDF …';
+  try{
+    let [pw,ph]=PAPER[$('#ppaper').value];if($('#porient').value==='p')[pw,ph]=[ph,pw];
+    const withTitle=$('#ptitle').checked,m=8,top=withTitle?14:m,cwMm=pw-2*m,chMm=ph-top-m;
+    const px=mm=>mm*96/25.4,pt=mm=>mm*72/25.4;const wCss=px(cwMm),hCss=px(chMm);
+    const scale=Math.min(200/96,Math.sqrt(36e6/(wCss*hCss)));
+    const c=renderChart(wCss,hCss,scale,$('#parea').value==='all'?{...ext}:{...view});
+    const jb=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));const jpeg=new Uint8Array(await jb.arrayBuffer());
+    const texts=[];
+    if(withTitle){const lay=$('#layout');
+      texts.push({x:pt(m),y:pt(ph-m-3),size:13,str:($('#sub').textContent||'Skråstreksplan').slice(0,140)});
+      texts.push({x:pt(pw-m),y:pt(ph-m-3),size:9,gray:.35,align:'right',str:[!lay.hidden&&lay.selectedOptions[0]?lay.selectedOptions[0].textContent:'',!fsel.hidden&&fsel.value?'Filter: '+fsel.selectedOptions[0].textContent:'','Skrevet ut '+fmtD(Date.now())].filter(Boolean).join(' - ')})}
+    const blob=makePdf(pt(pw),pt(ph),jpeg,c.width,c.height,{x:pt(m),y:pt(m),w:pt(cwMm),h:pt(chMm)},texts);
+    const base=($('#sub').textContent.split(' · ')[0]||'skrastreksplan').replace(/\.[^.]+$/,'').replace(/[^\wæøåÆØÅ\- ]+/g,'_');
+    const name=`${base}_${$('#ppaper').value}.pdf`;
+    const dl=await getDownloads();
+    if(!dl){pmsg.textContent='Nedlasting er ikke tilgjengelig i denne visningen.';return}
+    await dl.save({filename:name,data:blob});pmsg.textContent='Lagret '+name;setTimeout(()=>pdlg.close(),900);
+  }catch(err){pmsg.textContent=err?.code==='declined'?'Lagring avbrutt.':err?.message?'Kunne ikke lage PDF: '+err.message:'PDF-en ble ikke lagret.'}
+  finally{go.disabled=false}});
+
+/* ---------- import ---------- */
+const CSV_T=`id;type;navn;start_pel;slutt_pel;start_dato;slutt_dato;farge;avhengig_av
+S1;seksjon;Veg A;0;1200;;;#f5b9b0;
+S2;seksjon;Bru;1200;1500;;;#a8e6df;
+A1;linje;Hogst;0;1200;2027-03-01;2027-03-20;#9ad13b;
+A2;linje;Steinfylling;0;1200;2027-04-01;2027-08-15;#22c3e6;A1:hard
+A3;blokk;Bru – bygging;1250;1450;2027-04-01;2028-02-01;#e8772e;A1:myk
+A4;linje;Bærelag;0;1500;2028-03-01;2028-04-01;#c41e2e;A2:hard|A3:material`;
+$('#csvT').textContent=CSV_T;
+$('#jsonT').textContent=JSON.stringify({name:'Prosjekt',sections:[{from:0,to:1200,name:'Veg A',color:'#f5b9b0'}],activities:[{id:'A1',name:'Hogst',kind:'line',pts:[[0,'2027-03-01'],[1200,'2027-03-20']],color:'#9ad13b',w:3},{id:'A3',name:'Bru',kind:'block',ch:[1250,1450],t:['2027-04-01','2028-02-01'],color:'#e8772e'}],deps:[{from:'A1',to:'A3',type:'soft'}],marks:[{ch:600,t:'2027-01-15',text:'Anleggsstart'}]},null,1);
+function parseCSV(txt){
+  const lines=txt.replace(/^﻿/,'').split(/\r?\n/).filter(l=>l.trim());const sep=(lines[0].match(/;/g)||[]).length>=(lines[0].match(/,/g)||[]).length?';':',';
+  const split=l=>{const o=[];let cur='',qt=false;for(const ch of l){if(ch==='"'){qt=!qt;continue}if(ch===sep&&!qt){o.push(cur);cur=''}else cur+=ch}o.push(cur);return o.map(s=>s.trim())};
+  const h=split(lines[0]).map(s=>s.toLowerCase());const col=(...n)=>h.findIndex(x=>n.includes(x));
+  const ci={id:col('id'),type:col('type','kind'),navn:col('navn','name','aktivitet'),a:col('start_pel','from','start_ch','fra_pel'),b:col('slutt_pel','to','end_ch','til_pel'),t0:col('start_dato','start','fra_dato'),t1:col('slutt_dato','finish','end','til_dato'),c:col('farge','color'),dep:col('avhengig_av','predecessors','forgjengere')};
+  if(ci.navn<0||ci.a<0||ci.t0<0)throw new Error('Fant ikke kolonnene navn, start_pel og start_dato');
+  const p={name:'',sections:[],activities:[],deps:[]};const num=s=>+String(s).replace(/\s/g,'').replace(',','.').replace(/^(\d+)\+(\d+)$/,(_,a,b)=>a*1000+ +b);
+  lines.slice(1).forEach((l,i)=>{const r=split(l),g=k=>ci[k]>=0?r[ci[k]]:'';const ty=(g('type')||'linje').toLowerCase();const id=g('id')||'R'+(i+1);
+    if(ty.startsWith('seks')||ty==='section'){p.sections.push({from:num(g('a')),to:num(g('b')),name:g('navn'),color:g('c')||'#ddd'});return}
+    const a=num(g('a')),b=ci.b>=0&&g('b')!==''?num(g('b')):a,t0=g('t0'),t1=g('t1')||t0;
+    if(ty.startsWith('blo')||ty==='block')p.activities.push({id,name:g('navn'),kind:'block',ch:[a,b],t:[t0,t1],color:g('c')||'#666',w:2});
+    else p.activities.push({id,name:g('navn'),kind:'line',pts:[[a,t0],[b,t1]],color:g('c')||'#333',w:3});
+    (g('dep')||'').split(/[|,]/).map(s=>s.trim()).filter(Boolean).forEach(s=>{const [f,t]=s.split(':');p.deps.push({from:f,to:id,type:({myk:'soft',soft:'soft',material:'material'})[(t||'').toLowerCase()]||'hard'})})});
+  return p}
+let TP=null;
+const lsel=$('#layout');
+const fsel=$('#filter');
+function showLayout(id){const v=view&&TP.shown?{...view}:null;const m=tpBuild(TP.A,id,fsel.value);load(m,TP.file+' · '+TP.A.app);
+  if(v&&TP.shown===id)view=v,draw();TP.shown=id;
+  $('#msg').textContent=`${m.activities.length} oppgaver, ${m.sections.length} locations, ${m.deps.length} avhengigheter`+(m.filterNotes.length?' · filteret inneholder regler vieweren bare tilnærmer':'')
+  if(MAP&&MAP.src!==TP)MAP=null;if(MAP)mapBuild();if(mode==='map')setMode('map')}
+fsel.addEventListener('change',()=>{try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke bruke filteret: '+err.message}});
+lsel.addEventListener('change',()=>{try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke vise visningen: '+err.message}});
+async function openFile(file){
+  const msg=$('#msg');msg.textContent='Leser '+file.name+' …';
+  try{const buf=new Uint8Array(await file.arrayBuffer());let txt;
+    if(buf[0]===0x1f&&buf[1]===0x8b){txt=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
+    else txt=new TextDecoder().decode(buf);
+    if(/^\s*</.test(txt)){openArchive(tpParse(txt),file.name);return}
+    TP=null;MAP=null;lsel.hidden=true;fsel.hidden=true;mbar.hidden=true;
+    const p=/^\s*[{[]/.test(txt)?JSON.parse(txt):parseCSV(txt);
+    load(p,file.name);msg.textContent=`Lastet ${P.activities.length} aktiviteter, ${P.sections.length} seksjoner`}
+  catch(err){msg.textContent='Kunne ikke lese filen: '+err.message;console.error(err)}}
+function openArchive(A,file){
+      TP={A,file};const L=tpLayouts(A);
+      if(!L.list.length&&!L.locs.length)throw new Error('Fant verken location layouts eller locations i filen');
+      const opt=l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`;lsel.innerHTML=(L.list.length?`<optgroup label="Location layouts">${L.list.map(opt).join('')}</optgroup>`:'')+(L.locs.length?`<optgroup label="Locations">${L.locs.map(opt).join('')}</optgroup>`:'');
+      const all=[...L.list,...L.locs];lsel.value=(all.find(l=>l.id===L.active||l.id==='loc:'+L.active)||L.list[0]||L.locs.find(l=>l.root)||all[0]).id;lsel.hidden=false;
+      const F=tpFilters(A);fsel.innerHTML='<option value="">(Ingen filter)</option>'+F.list.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');fsel.value=F.active;fsel.hidden=false;
+      if(mode==='map')setMode('map');showLayout(lsel.value)}
+/* ---------- open a plan from a link: viewer.html?https://firma.sharepoint.com/.../plan.drproj ---------- */
+// To open SharePoint/OneDrive files directly, register a single-page app in Microsoft Entra ID
+// (redirect URI = the address of this page, delegated permission Files.Read.All) and fill in the id below.
+const DV_CONFIG={msClientId:'',msTenant:'organizations'};
+const isMs=u=>/(^|\.)sharepoint\.com$|(^|\.)onedrive\.live\.com$|^1drv\.ms$|(^|\.)sharepoint\.us$/i.test(u.hostname);
+function linkFromQuery(){
+  const q=location.search.slice(1);if(!q)return null;
+  if(/^(file|url)=/i.test(q)){const v=new URLSearchParams(location.search).get('file')||new URLSearchParams(location.search).get('url');return v||null}
+  if(/^https?(:|%3A)/i.test(q))return /^https?%3A/i.test(q)?decodeURIComponent(q):q;
+  return null}
+const b64url=s=>btoa(unescape(encodeURIComponent(s))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+const nameFromUrl=u=>{try{const p=new URL(u).pathname.split('/').filter(Boolean).pop()||'';return decodeURIComponent(p)}catch{return ''}};
+function showLinkNote(html,btn){const n=$('#lnote');n.querySelector('.lt').innerHTML=html;const b=n.querySelector('button.act');b.hidden=!btn;if(btn){b.textContent=btn.label;b.onclick=btn.run}n.hidden=false}
+$('#lnote .x').onclick=()=>$('#lnote').hidden=true;
+// Microsoft sign-in: authorization code with PKCE in a popup, no external library
+async function msToken(){
+  const c=sessionStorage.getItem('dv-ms');if(c){const t=JSON.parse(c);if(t.exp>Date.now()+60e3)return t.at}
+  const redirect=location.origin+location.pathname;
+  const ver=b64url(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).slice(0,64);
+  const chal=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver))))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+  const state=Math.random().toString(36).slice(2);const base=`https://login.microsoftonline.com/${DV_CONFIG.msTenant}/oauth2/v2.0/`;
+  const scope='https://graph.microsoft.com/Files.Read.All openid offline_access';
+  const w=open(base+'authorize?'+new URLSearchParams({client_id:DV_CONFIG.msClientId,response_type:'code',redirect_uri:redirect,scope,code_challenge:chal,code_challenge_method:'S256',state,prompt:'select_account'}),'dvlogin','width=480,height=640');
+  if(!w)throw new Error('Nettleseren blokkerte innloggingsvinduet. Tillat popup-vinduer for denne siden.');
+  const code=await new Promise((res,rej)=>{const on=e=>{if(e.origin!==location.origin||e.data?.dvAuth!==true)return;removeEventListener('message',on);clearInterval(iv);
+      if(e.data.state!==state)rej(new Error('Innloggingen kunne ikke bekreftes.'));else if(e.data.error)rej(new Error(e.data.error));else res(e.data.code)};
+    addEventListener('message',on);const iv=setInterval(()=>{if(w.closed){clearInterval(iv);removeEventListener('message',on);rej(new Error('Innloggingen ble avbrutt.'))}},500)});
+  const r=await fetch(base+'token',{method:'POST',body:new URLSearchParams({client_id:DV_CONFIG.msClientId,grant_type:'authorization_code',code,redirect_uri:redirect,code_verifier:ver,scope})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error_description||'Innloggingen feilet.');
+  sessionStorage.setItem('dv-ms',JSON.stringify({at:j.access_token,exp:Date.now()+j.expires_in*1000}));return j.access_token}
+// in the login popup: hand the code back to the viewer and close
+if(window.opener&&/[?&](code|error)=/.test(location.search)&&window.name==='dvlogin'){const p=new URLSearchParams(location.search);
+  try{window.opener.postMessage({dvAuth:true,code:p.get('code'),state:p.get('state'),error:p.get('error_description')||p.get('error')},location.origin)}finally{window.close()}}
+async function openFromMs(url){
+  const tok=await msToken();const id='u!'+b64url(url);const h={Authorization:'Bearer '+tok};
+  const meta=await fetch(`https://graph.microsoft.com/v1.0/shares/${id}/driveItem?$select=name`,{headers:h});
+  if(meta.status===401||meta.status===403)throw new Error('Du har ikke tilgang til denne fila med kontoen du logget inn med.');
+  if(meta.status===404)throw new Error('Fant ikke fila. Sjekk at lenken er riktig og at fila ikke er flyttet.');
+  if(!meta.ok)throw new Error('SharePoint svarte med feil '+meta.status+'.');
+  const name=(await meta.json()).name||nameFromUrl(url)||'plan';
+  const r=await fetch(`https://graph.microsoft.com/v1.0/shares/${id}/driveItem/content`,{headers:h});if(!r.ok)throw new Error('Kunne ikke laste ned fila ('+r.status+').');
+  return new File([await r.blob()],name)}
+async function openLink(url){
+  let u;try{u=new URL(url)}catch{showLinkNote('Lenken ser ikke ut som en gyldig adresse.');return}
+  const name=nameFromUrl(url)||'plan';$('#msg').textContent='Henter '+name+' …';
+  if(isMs(u)){
+    if(!DV_CONFIG.msClientId){showLinkNote(`Fila ligger på SharePoint/OneDrive. For å åpne den direkte må vieweren registreres som app i Microsoft Entra ID (se README). Inntil da: last ned fila og dra den inn her.`,{label:'Åpne lenken',run:()=>open(url,'_blank','noopener')});$('#msg').textContent='';return}
+    const go=async()=>{$('#lnote').hidden=true;try{await openFile(await openFromMs(url));history.replaceState(null,'',location.pathname+'?'+url)}catch(e){showLinkNote(esc(e.message),{label:'Prøv igjen',run:go})}};
+    showLinkNote(`Logg inn med Microsoft-kontoen din for å åpne <b>${esc(name)}</b>.`,{label:'Logg inn og åpne',run:go});return}
+  try{const r=await fetch(url,{credentials:'omit'});if(!r.ok)throw new Error(r.status===404?'Fant ikke fila (404).':'Serveren svarte med feil '+r.status+'.');
+    await openFile(new File([await r.blob()],name));history.replaceState(null,'',location.pathname+'?'+url)}
+  catch(e){showLinkNote(`Kunne ikke hente fila: ${esc(e.message==='Failed to fetch'?'nettleseren fikk ikke lov til å hente den (serveren tillater ikke deling til andre nettsider, eller siden kjører i en lukket visning).':e.message)}`,{label:'Åpne lenken',run:()=>open(url,'_blank','noopener')});$('#msg').textContent=''}}
+// "Åpne fra lenke": paste a link, open it, and get a shareable address back
+const ldlg=$('#ldlg');
+$('#openlink').onclick=()=>{$('#lurl').value='';$('#lshare').hidden=true;ldlg.showModal()};
+$('#lcancel').onclick=()=>ldlg.close();
+$('#lform').addEventListener('submit',e=>{e.preventDefault();const v=$('#lurl').value.trim();if(!v)return;
+  const share=location.origin+location.pathname+'?'+v;$('#lshare').hidden=false;$('#lsharev').value=share;openLink(v)});
+$('#lcopy').onclick=async e=>{try{await navigator.clipboard.writeText($('#lsharev').value);e.target.textContent='Kopiert'}catch{$('#lsharev').select();e.target.textContent='Marker og kopier'}};
+
+window.__open=openFile;
+window.__dv={get P(){return P},select};
+$('#f').addEventListener('change',e=>{if(e.target.files[0])openFile(e.target.files[0]);e.target.value=''});
+let dc=0;const drop=$('#drop');
+addEventListener('dragenter',e=>{e.preventDefault();dc++;drop.style.display='flex'});
+addEventListener('dragleave',()=>{if(--dc<=0){dc=0;drop.style.display='none'}});
+addEventListener('dragover',e=>e.preventDefault());
+addEventListener('drop',e=>{e.preventDefault();dc=0;drop.style.display='none';const f=e.dataTransfer.files[0];if(f)openFile(f)});
+const dlg=$('#dlg');$('#close').onclick=()=>dlg.close();
+$('#copyCsv').onclick=async e=>{try{await navigator.clipboard.writeText(CSV_T);e.target.textContent='Kopiert'}catch{e.target.textContent='Kopiering ble blokkert'}};
+
+/* ---------- map view ---------- */
+const mc=$('#mc'),mbar=$('#mbar');let mctx=mc.getContext('2d');
+const PLAYI='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg>',PAUSEI='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5v11M13.5 4.5v11" stroke-width="2.5"/></svg>';
+let mode='tl',MAP=null,mv=null,mDate=Date.now(),mHover=null,mHits=[],mPlay=null,bgBlocked=false;
+const tiles=new Map();
+const MX=x=>W/2+(x-mv.cx)*mv.s,MY=y=>H/2-(y-mv.cy)*mv.s,iMX=x=>mv.cx+(x-W/2)/mv.s,iMY=y=>mv.cy-(y-H/2)/mv.s;
+function clAt(cl,s){if(s<=cl[0][0])return [cl[0][1],cl[0][2]];for(let i=1;i<cl.length;i++)if(s<=cl[i][0]){const a=cl[i-1],b=cl[i],f=(s-a[0])/((b[0]-a[0])||1);return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}const l=cl.at(-1);return [l[1],l[2]]}
+function clSub(cl,a,b){if(a>b)[a,b]=[b,a];const o=[clAt(cl,a)];cl.forEach(p=>{if(p[0]>a&&p[0]<b)o.push([p[1],p[2]])});o.push(clAt(cl,b));return o}
+function offsetPath(sp,d){if(!d||sp.length<2)return sp;return sp.map((p,i)=>{const a=sp[Math.max(0,i-1)],b=sp[Math.min(sp.length-1,i+1)];const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return [p[0]-dy/l*d,p[1]+dx/l*d]})}
+function mapBuild(){
+  if(!TP){MAP=null;return}
+  const m=tpMap(TP.A);m.proj=tpCrs(m.crs);
+  m.acts=tpBuild(TP.A,lsel.value,fsel.value,{all:true}).activities;
+  m.locById=new Map(m.locs.map(l=>[l.id,l]));
+  {const nm=new Map(m.acts.map(x=>[x.id,x.name]));m.preds=new Map();[...TP.A.by.values()].forEach(o=>{if(o._cls==='domain__Dependency'&&nm.has(o.parent)&&nm.has(o.successor)){const k=o.successor;if(!m.preds.has(k))m.preds.set(k,[]);m.preds.get(k).push(nm.get(o.parent))}})}
+  m.locs.forEach(l=>{l.s0=l.cl.length?l.cl[0][0]:0;l.s1=l.cl.length?l.cl.at(-1)[0]:0;l.ntask=m.acts.filter(a=>a.loc===l.id).length});
+  let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;const inc=(x,y)=>{if(isFinite(x)&&isFinite(y)){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}};
+  m.locs.forEach(l=>{l.cl.forEach(p=>inc(p[1],p[2]));l.poly.forEach(p=>inc(p[0],p[1]))});
+  if(!isFinite(x0))m.polys.forEach(p=>p.pts.forEach(q=>inc(q[0],q[1])));
+  m.bbox=isFinite(x0)?[x0,y0,x1,y1]:[0,0,1000,1000];
+  let t0=Infinity,t1=-Infinity;m.acts.forEach(a=>{if(a.info){t0=Math.min(t0,a.info.t0);t1=Math.max(t1,a.info.t1)}});
+  m.t=isFinite(t0)?[t0,t1]:[Date.now(),Date.now()+DAY];
+  m.images.forEach(im=>{im.el=new Image();im.el.onload=()=>mode==='map'&&mdraw();im.el.src=im.src});
+  const keepView=MAP&&MAP.src===TP;m.src=TP;MAP=m;
+  const md=$('#mdate');md.min=Math.floor(m.t[0]/DAY);md.max=Math.ceil(m.t[1]/DAY);
+  if(!keepView){mDate=Math.min(m.t[1],Math.max(m.t[0],Date.now()));mfit()}
+  md.value=Math.round(mDate/DAY);
+}
+function mfit(){if(!MAP||!W)return;const [x0,y0,x1,y1]=MAP.bbox;const pad=40;mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min((W-2*pad)/((x1-x0)||1),(H-2*pad-60)/((y1-y0)||1))};mv.cy-=30/mv.s}
+const tileUrl=(L,z,x,y)=>`https://cache.kartverket.no/v1/wmts/1.0.0/${L}/default/webmercator/${z}/${y}/${x}.png`;
+function drawTiles(c){
+  const L=$('#mbg').value;if(L==='none'||!MAP.proj||bgBlocked)return;
+  const P_=MAP.proj;const cs=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>P_.inv(iMX(x),iMY(y)));
+  const lats=cs.map(c=>c[0]),lons=cs.map(c=>c[1]);const la=(Math.min(...lats)+Math.max(...lats))/2;
+  let z=Math.round(Math.log2(156543.034*Math.cos(la*Math.PI/180)*mv.s));z=Math.max(4,Math.min(18,z));
+  const n=2**z,tx=lon=>(lon+180)/360*n,ty=lat=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};
+  const lon2=x=>x/n*360-180,lat2=y=>{const k=Math.PI-2*Math.PI*y/n;return 180/Math.PI*Math.atan(.5*(Math.exp(k)-Math.exp(-k)))};
+  const xa=Math.floor(tx(Math.min(...lons))),xb=Math.floor(tx(Math.max(...lons))),ya=Math.floor(ty(Math.max(...lats))),yb=Math.floor(ty(Math.min(...lats)));
+  if((xb-xa+1)*(yb-ya+1)>220)return;
+  c.save();c.globalAlpha=.8;
+  for(let x=xa;x<=xb;x++)for(let y=ya;y<=yb;y++){
+    const key=L+'/'+z+'/'+x+'/'+y;let t=tiles.get(key);
+    if(!t){t=new Image();t.onload=()=>{t.ok=true;if(mode==='map')mdraw()};t.onerror=()=>{t.bad=true;if(![...tiles.values()].some(q=>q.ok)){bgBlocked=true;$('#mnote').textContent='Bakgrunnskartet fra Kartverket kunne ikke lastes her. Nettleservinduet i Claude blokkerer eksterne kartbilder. Åpne viewer-fila lokalt i nettleseren for å bruke bakgrunnskart.'}};t.src=tileUrl(L,z,x,y);tiles.set(key,t)}
+    if(!t.ok)continue;
+    const nw=P_.fwd(lat2(y),lon2(x)),ne=P_.fwd(lat2(y),lon2(x+1)),sw=P_.fwd(lat2(y+1),lon2(x));
+    const p0=[MX(nw[0]),MY(nw[1])],p1=[MX(ne[0]),MY(ne[1])],p2=[MX(sw[0]),MY(sw[1])];
+    c.setTransform(dpr*(p1[0]-p0[0])/256,dpr*(p1[1]-p0[1])/256,dpr*(p2[0]-p0[0])/256,dpr*(p2[1]-p0[1])/256,dpr*p0[0],dpr*p0[1]);
+    c.drawImage(t,0,0,256.6,256.6)}
+  c.restore();if(tiles.size>600){const k=[...tiles.keys()].slice(0,200);k.forEach(q=>tiles.delete(q))}
+}
+function drawImg(c,im){const e=im.el;if(!e||!e.complete||!e.naturalWidth)return;const Ww=e.naturalWidth,Hh=e.naturalHeight;
+  const [i0,i1,i2,i3]=im.i,[w0,w1,w2,w3]=im.w;const sx=(w2-w0)/((i2-i0)||1);
+  let sy=im.keep||Math.abs(i3-i1)<1e-9?(im.invY?Math.abs(sx):-Math.abs(sx)):(w3-w1)/(i3-i1);
+  const s=mv.s;let a,e_,d,f;
+  if(im.invX){a=-sx*s;e_=W/2+(w0+(Ww-i0)*sx-mv.cx)*s}else{a=sx*s;e_=W/2+(w0-i0*sx-mv.cx)*s}
+  if(im.invY){d=sy*s;f=H/2-(w1+(Hh-i1)*sy-mv.cy)*s}else{d=-sy*s;f=H/2-(w1-i1*sy-mv.cy)*s}
+  c.save();c.globalAlpha=im.op;c.setTransform(dpr*a,0,0,dpr*d,dpr*e_,dpr*f);c.drawImage(e,0,0);c.restore()}
+function taskSpan(a,D){ // station range done/active at date D
+  const i=a.info;if(!i||D<i.t0||D>i.t1)return null;
+  if(a.kind==='block'||!a.ptsS)return {all:[i.s0,i.s1],done:[i.s0,i.s1],block:true};
+  const P_=a.ptsS;let s=P_[0][0];for(let k=1;k<P_.length;k++){if(D<=P_[k][1]){const p=P_[k-1],q=P_[k],f=(D-p[1])/((q[1]-p[1])||1);s=p[0]+(q[0]-p[0])*f;break}s=P_[k][0]}
+  const st=P_[0][0];return {all:[i.s0,i.s1],done:[st,s],front:s}}
+function mdraw(){
+  if(mode!=='map'||!W)return;if(!MAP)mapBuild();if(!MAP||!mv)return;
+  const c=mctx,bg=css('--bg'),ink=css('--ink'),mute=css('--mute'),ln=css('--line');
+  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=bg;c.fillRect(0,0,W,H);
+  drawTiles(c);
+  // grid + coordinates
+  const step=nice(W/mv.s,W,110);c.lineWidth=1;c.strokeStyle=ln;c.fillStyle=mute;c.font='11px Inter,sans-serif';c.textBaseline='top';
+  for(let x=Math.ceil(iMX(0)/step)*step;x<iMX(W);x+=step){const px=Math.round(MX(x))+.5;c.beginPath();c.moveTo(px,0);c.lineTo(px,H);c.stroke();c.fillText(String(Math.round(x)),px+3,3)}
+  for(let y=Math.ceil(iMY(H)/step)*step;y<iMY(0);y+=step){const py=Math.round(MY(y))+.5;c.beginPath();c.moveTo(0,py);c.lineTo(W,py);c.stroke();c.fillText(String(Math.round(y)),3,py+3)}
+  if($('#mimg').checked)MAP.images.filter(i=>i.visible).forEach(i=>drawImg(c,i));
+  const path=pts=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(MX(p[0]),MY(p[1])):c.moveTo(MX(p[0]),MY(p[1])))};
+  const lab=[];const put=(x,y,t,font,col)=>{c.font=font;const w=c.measureText(t).width,b={x:x-w/2-2,y:y-8,w:w+4,h:16};if(lab.some(p=>p.x<b.x+b.w&&b.x<p.x+p.w&&p.y<b.y+b.h&&b.y<p.y+p.h))return;lab.push(b);c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle=bg;c.strokeText(t,x,y);c.fillStyle=col||ink;c.fillText(t,x,y)};
+  // map polygons
+  MAP.polys.filter(p=>p.visible).forEach(p=>{path(p.pts);c.closePath();c.globalAlpha=p.op;c.fillStyle=p.color;c.fill();c.globalAlpha=1;if(p.stroke&&p.sw){c.lineWidth=Math.max(1,p.sw);c.strokeStyle=p.stroke;c.stroke()}});
+  // location polygons and centerlines
+  const hl=sel&&sel._loc?sel.id:null,hv=mHover&&mHover._loc?mHover.id:null;
+  MAP.locs.forEach(l=>{if(l.poly.length>2){path(l.poly);c.closePath();c.globalAlpha=.45;c.fillStyle=l.color;c.fill();c.globalAlpha=1;c.lineWidth=.8;c.strokeStyle=l.color;c.stroke()}});
+  MAP.locs.forEach(l=>{if(l.cl.length<2)return;path(l.cl.map(p=>[p[1],p[2]]));c.lineWidth=l.id===hl||l.id===hv?3.5:1.4;c.strokeStyle=l.id===hl?css('--acc'):ink;c.stroke()});
+  // station ticks
+  const sStep=nice(1000,1000*mv.s,70);const minor=sStep/5;
+  if(sStep*mv.s>=50)MAP.locs.forEach(l=>{if(l.cl.length<2)return;
+    for(let s=Math.ceil(l.s0/minor)*minor;s<=l.s1+1e-6;s+=minor){const major=Math.abs(s/sStep-Math.round(s/sStep))<1e-6;
+      const a=clAt(l.cl,Math.max(l.s0,s-.5)),b=clAt(l.cl,Math.min(l.s1,s+.5)),p=clAt(l.cl,s);const dx=MX(b[0])-MX(a[0]),dy=MY(b[1])-MY(a[1]),len=Math.hypot(dx,dy)||1;
+      const nx=-dy/len,ny=dx/len,x=MX(p[0]),y=MY(p[1]),k=major?7:3.5;if(x<-20||y<-20||x>W+20||y>H+20)continue;
+      c.beginPath();c.moveTo(x-nx*k,y-ny*k);c.lineTo(x+nx*k,y+ny*k);c.lineWidth=1;c.strokeStyle=ink;c.stroke();
+      if(major){c.font='10px Inter,sans-serif';c.fillStyle=mute;c.textAlign='center';c.textBaseline='middle';c.fillText(String(Math.round(s)),x+nx*15,y+ny*15)}}});
+  // active work at the chosen date
+  mHits=[];const D=mDate,lanes=new Map();let nAct=0;
+  MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const sp=taskSpan(a,D);if(!sp)return;nAct++;
+    const k=lanes.get(l.id)||0;lanes.set(l.id,k+1);const off=(k%2?1:-1)*(5+Math.floor(k/2)*6);
+    const toS=r=>offsetPath(clSub(l.cl,r[0],r[1]).map(p=>[MX(p[0]),MY(p[1])]),off);
+    const all=toS(sp.all),done=toS(sp.done),on=sel&&sel.id===a.id||selSet.has(a.id)||mHover&&mHover.id===a.id;
+    const line=(pts,w,al,dash)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.globalAlpha=al;c.lineWidth=w;c.strokeStyle=a.color;c.setLineDash(dash||[]);c.lineCap='round';c.stroke();c.setLineDash([]);c.globalAlpha=1;c.lineCap='butt'};
+    line(all,on?7:5,.22);line(done,on?7:5,sp.block?.75:.95,sp.block?[8,5]:null);
+    if(sp.front!=null){const f=toS([sp.front,sp.front])[0];c.beginPath();c.arc(f[0],f[1],on?6:4.5,0,7);c.fillStyle=a.color;c.fill();c.lineWidth=1.5;c.strokeStyle=bg;c.stroke()}
+    mHits.push({a,pts:all})});
+  if(mHover&&mHover._loc&&mHover.pt){const l=MAP.locById.get(mHover.id),s0=mHover.st,a=clAt(l.cl,s0-.5),b=clAt(l.cl,s0+.5),dx=MX(b[0])-MX(a[0]),dy=MY(b[1])-MY(a[1]),n=Math.hypot(dx,dy)||1,x=MX(mHover.pt[0]),y=MY(mHover.pt[1]),k=Math.max(10,(l.width||0)/2*mv.s+4);
+    c.beginPath();c.moveTo(x+dy/n*k,y-dx/n*k);c.lineTo(x-dy/n*k,y+dx/n*k);c.lineWidth=2;c.strokeStyle=css('--acc');c.stroke();c.beginPath();c.arc(x,y,3.5,0,7);c.fillStyle=css('--acc');c.fill()}
+  // labels: locations then map polygons
+  MAP.locs.forEach(l=>{if(!l.name||l.cl.length<2&&l.poly.length<3)return;let p;
+    if(l.cl.length>1){p=clAt(l.cl,(l.s0+l.s1)/2)}else{let sx=0,sy=0;l.poly.forEach(q=>{sx+=q[0];sy+=q[1]});p=[sx/l.poly.length,sy/l.poly.length]}
+    const x=MX(p[0]),y=MY(p[1]);if(x>0&&y>0&&x<W&&y<H)put(x,y-12,l.name,'600 12px Inter,sans-serif')});
+  if(mv.s>.15)MAP.polys.filter(p=>p.visible&&p.name).forEach(p=>{let sx=0,sy=0;p.pts.forEach(q=>{sx+=q[0];sy+=q[1]});const x=MX(sx/p.pts.length),y=MY(sy/p.pts.length);if(x>0&&y>0&&x<W&&y<H)put(x,y,p.name,'11px Inter,sans-serif',mute)});
+  // scale bar
+  const sb=nice(120/mv.s,120,120);const sw=sb*mv.s;c.fillStyle=ink;c.fillRect(W-sw-16,H-76,sw,3);c.font='11px Inter,sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText((sb>=1000?sb/1000+' km':sb+' m')+(MAP.proj?' · '+MAP.proj.name:''),W-16,H-80);
+  $('#mdl').textContent=fmtD(D);$('#mact').textContent=nAct+' aktive oppgaver';
+  drawZB(c);
+}
+function mhit(px,py){let best=null,bd=8;
+  mHits.forEach(h=>{for(let i=1;i<h.pts.length;i++){const d=segD(px,py,h.pts[i-1][0],h.pts[i-1][1],h.pts[i][0],h.pts[i][1]);if(d<bd){bd=d;best=h.a}}});
+  if(best)return best;const L=locAt(px,py);if(!L)return null;const bl=L.l;
+  return {_loc:true,id:bl.id,name:bl.name,st:L.s,pt:L.p,props:[['General',[['Name',bl.name],['Station',{m:L.s}],['Start station',{m:bl.s0}],['End station',{m:bl.s1}],['Length',{m:bl.s1-bl.s0}],['Width',bl.width!=null?{m:bl.width}:'']]],['Oppgaver',[['Antall oppgaver',bl.ntask]]]]}}
+function inPoly(x,y,P_){let c=false;for(let i=0,j=P_.length-1;i<P_.length;j=i++){const a=P_[i],b=P_[j];if((a[1]>y)!==(b[1]>y)&&x<(b[0]-a[0])*(y-a[1])/(b[1]-a[1])+a[0])c=!c}return c}
+function locAt(px,py){const x=iMX(px),y=iMY(py);let best=null;
+  MAP.locs.forEach(l=>{if(l.cl.length<2)return;let bd=Infinity,bs=0,bp=null;
+    for(let i=1;i<l.cl.length;i++){const a=l.cl[i-1],b=l.cl[i],dx=b[1]-a[1],dy=b[2]-a[2],L2=dx*dx+dy*dy;let t=L2?((x-a[1])*dx+(y-a[2])*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+      const qx=a[1]+t*dx,qy=a[2]+t*dy,d=Math.hypot(x-qx,y-qy);if(d<bd){bd=d;bs=a[0]+t*(b[0]-a[0]);bp=[qx,qy]}}
+    const near=bd*mv.s<8||(l.poly.length>2&&inPoly(x,y,l.poly));if(near&&(!best||bd<best.d))best={l,d:bd,s:bs,p:bp}});
+  return best}
+function setMode(m){mode=m;const map=m==='map';
+  $('#tabTL').setAttribute('aria-selected',!map);$('#tabMap').setAttribute('aria-selected',map);
+  cv.hidden=map;mc.hidden=!map;mbar.hidden=!map||!TP;
+  ['#vbtn','#layout','#pdf'].forEach(s=>{const e=$(s);if(e.id==='layout'){e.hidden=map||!TP}else e.hidden=map});
+  document.querySelectorAll('footer .lg').forEach(e=>e.hidden=map);
+  tip.style.display='none';
+  if(map){if(!TP){$('#msg').textContent='Åpne en .drproj-, .tpp- eller .xml-fil for å se kartet.';mctx.setTransform(dpr,0,0,dpr,0,0);mctx.fillStyle=css('--bg');mctx.fillRect(0,0,W,H);return}
+    $('#msg').textContent='Hjul: zoom · Dra: panorer · Shift+dra: zoom til rute · Klikk: egenskaper';mdraw()}
+  else{$('#msg').textContent='Hjul: zoom · Shift+hjul: zoom tid · Alt+hjul: zoom profil · Dra: panorer · Shift+dra: zoom til rute';draw()}}
+$('#tabTL').onclick=()=>setMode('tl');$('#tabMap').onclick=()=>setMode('map');
+$('#mdate').addEventListener('input',e=>{mDate=+e.target.value*DAY+12*3600e3;mdraw()});
+$('#mtoday').onclick=()=>{mDate=Date.now();$('#mdate').value=Math.round(mDate/DAY);mdraw()};
+$('#mplay').onclick=()=>{const b=$('#mplay');if(mPlay){clearInterval(mPlay);mPlay=null;b.innerHTML=PLAYI;b.setAttribute('aria-label','Spill av');return}
+  if(!MAP)return;if(mDate>=MAP.t[1]-DAY)mDate=MAP.t[0];b.innerHTML=PAUSEI;b.setAttribute('aria-label','Pause');
+  const st=Math.max(1,Math.round((MAP.t[1]-MAP.t[0])/DAY/300));
+  mPlay=setInterval(()=>{mDate+=st*DAY;if(mDate>=MAP.t[1]){mDate=MAP.t[1];clearInterval(mPlay);mPlay=null;b.innerHTML=PLAYI;b.setAttribute('aria-label','Spill av')}$('#mdate').value=Math.round(mDate/DAY);mdraw()},80)};
+{const v=store.get('dv-bg');if(v)$('#mbg').value=v}
+$('#mbg').onchange=e=>{store.set('dv-bg',e.target.value);bgBlocked=false;$('#mnote').textContent='';tiles.forEach((t,k)=>{if(t.bad)tiles.delete(k)});mdraw()};
+$('#mimg').onchange=mdraw;
+{const mp=new Map();let pin=null,down=null;
+ mc.addEventListener('wheel',e=>{e.preventDefault();if(!mv)return;const r=mc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;const x=iMX(px),y=iMY(py);mv.s*=Math.exp(-(e.deltaY||e.deltaX)*.0015);mv.s=Math.max(1e-4,Math.min(200,mv.s));mv.cx=x-(px-W/2)/mv.s;mv.cy=y+(py-H/2)/mv.s;mdraw()},{passive:false});
+ mc.addEventListener('pointerdown',e=>{const r=mc.getBoundingClientRect();mc.setPointerCapture(e.pointerId);tip.style.display='none';
+   if((zmode||e.shiftKey)&&e.isPrimary&&!mp.size){zb={x0:e.clientX-r.left,y0:e.clientY-r.top,x1:e.clientX-r.left,y1:e.clientY-r.top};return}
+   down={x:e.clientX,y:e.clientY};mp.set(e.pointerId,{x:e.clientX,y:e.clientY});mc.classList.add('drag');if(mp.size===2){const [a,b]=[...mp.values()];pin=Math.hypot(a.x-b.x,a.y-b.y)}});
+ mc.addEventListener('pointermove',e=>{if(!mv)return;const r=mc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+   if(zb){zb.x1=px;zb.y1=py;mdraw();return}
+   if(mp.has(e.pointerId)){const p=mp.get(e.pointerId);
+     if(mp.size===1){mv.cx-=(e.clientX-p.x)/mv.s;mv.cy+=(e.clientY-p.y)/mv.s;p.x=e.clientX;p.y=e.clientY;mdraw()}
+     else{p.x=e.clientX;p.y=e.clientY;const [a,b]=[...mp.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pin&&d>0){mv.s*=d/pin;pin=d;mdraw()}}return}
+   const h=MAP?mhit(px,py):null;if((h&&h.id)!==(mHover&&mHover.id)||h&&h._loc){mHover=h;mdraw()}
+   if(h){const L=h._loc?null:locAt(px,py);tip.innerHTML=h._loc?tipCard(h.name,'',[['Profil',nb(h.st,3)]]):tipCard(h.name,h.info.loc,[...taskRows(h),L?['Profil her',nb(L.s,3)]:null],MAP.preds?.get(h.id));
+     tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,W-tw-6)+'px';tip.style.top=(py+16+th>H?py-th-10:py+16)+'px'}else tip.style.display='none'});
+ const up=e=>{const r=mc.getBoundingClientRect();
+   if(zb){const b=zb;zb=null;setZ(false);if(e.type==='pointerup'&&Math.abs(b.x1-b.x0)>6&&Math.abs(b.y1-b.y0)>6){const x0=iMX(Math.min(b.x0,b.x1)),x1=iMX(Math.max(b.x0,b.x1)),y0=iMY(Math.max(b.y0,b.y1)),y1=iMY(Math.min(b.y0,b.y1));mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min(W/(x1-x0),H/(y1-y0))}}mdraw();return}
+   if(down&&e.type==='pointerup'&&mp.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5&&MAP){const h=mhit(e.clientX-r.left,e.clientY-r.top);select(h,(e.ctrlKey||e.metaKey)&&!(h&&h._loc))}
+   down=null;mp.delete(e.pointerId);if(mp.size<2)pin=null;if(!mp.size)mc.classList.remove('drag')};
+ mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up);
+ mc.addEventListener('pointerleave',()=>{if(mHover){mHover=null;mdraw()}tip.style.display='none'});
+ mc.addEventListener('dblclick',()=>{mfit();mdraw()});}
+window.__map={setMode,get MAP(){return MAP},setDate:d=>{mDate=d;mdraw()},get mv(){return mv},set mv(v){mv=v;mdraw()}};
+
+{const lk=linkFromQuery();if(lk)openLink(lk)}
+try{openArchive(sampleArchive(),'Eksempel: Fv. 998 Nordvik–Sørvik')}catch(err){console.error(err);$('#msg').textContent='Eksempelplanen kunne ikke vises: '+err.message}
+}
+</script>
+</body>
+</html>
