@@ -1242,13 +1242,15 @@ function mdraw(){
       c.beginPath();c.moveTo(x-nx*k,y-ny*k);c.lineTo(x+nx*k,y+ny*k);c.lineWidth=1;c.strokeStyle=ink;c.stroke();
       if(major){c.font='10px Inter,sans-serif';c.fillStyle=mute;c.textAlign='center';c.textBaseline='middle';c.fillText(String(Math.round(s)),x+nx*15,y+ny*15)}}});
   // active work at the chosen date
-  mHits=[];const D=mDate,lanes=new Map();let nAct=0;
-  MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const sp=taskSpan(a,D);if(!sp)return;nAct++;
-    const k=lanes.get(l.id)||0;lanes.set(l.id,k+1);const off=(k%2?1:-1)*(5+Math.floor(k/2)*6);
+  mHits=[];const D=mDate;let nAct=0;
+  // lanes: only tasks whose station ranges overlap on the same location are pushed sideways
+  const act=[];MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const sp=taskSpan(a,D);if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)})});
+  const ends=new Map(),gap=4/mv.s;act.slice().sort((u,v)=>u.lo-v.lo||v.hi-u.hi).forEach(t=>{const e=ends.get(t.l.id)||[];ends.set(t.l.id,e);let k=e.findIndex(x=>x<t.lo-gap);if(k<0){k=e.length;e.push(0)}e[k]=t.hi;t.k=k});
+  act.forEach(({a,l,sp,k})=>{nAct++;const off=(k%2?1:-1)*(4+Math.floor(k/2)*5);
     const toS=r=>offsetPath(clSub(l.cl,r[0],r[1]).map(p=>[MX(p[0]),MY(p[1])]),off);
     const all=toS(sp.all),done=toS(sp.done),on=sel&&sel.id===a.id||selSet.has(a.id)||mHover&&mHover.id===a.id;
     const line=(pts,w,al,dash)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.globalAlpha=al;c.lineWidth=w;c.strokeStyle=a.color;c.setLineDash(dash||[]);c.lineCap='round';c.stroke();c.setLineDash([]);c.globalAlpha=1;c.lineCap='butt'};
-    line(all,on?7:5,.22);line(done,on?7:5,sp.block?.75:.95,sp.block?[8,5]:null);
+    line(all,on?6:4,.22);line(done,on?6:4,sp.block?.75:.95,sp.block?[8,5]:null);
     if(sp.front!=null){const f=toS([sp.front,sp.front])[0];c.beginPath();c.arc(f[0],f[1],on?6:4.5,0,7);c.fillStyle=a.color;c.fill();c.lineWidth=1.5;c.strokeStyle=bg;c.stroke()}
     mHits.push({a,pts:all})});
   if(mHover&&mHover._loc&&mHover.pt){const l=MAP.locById.get(mHover.id),s0=mHover.st,a=clAt(l.cl,s0-.5),b=clAt(l.cl,s0+.5),dx=MX(b[0])-MX(a[0]),dy=MY(b[1])-MY(a[1]),n=Math.hypot(dx,dy)||1,x=MX(mHover.pt[0]),y=MY(mHover.pt[1]),k=Math.max(10,(l.width||0)/2*mv.s+4);
