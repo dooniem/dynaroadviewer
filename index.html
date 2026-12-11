@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
 <title>Skråstreksplan viewer</title>
 <meta name="claude:search" content="A viewer for time-location plans (skråstreksplan, line-of-balance) like those made in DynaRoad or Topcon Project. Chainage runs left to right under coloured section bands, time runs downward, and activities show as sloped lines and blocks with dependency links. You can open a DynaRoad .drproj file, a Topcon Project .tpp file or an .xml export, pick a location layout, zoom, pan and search activities, or load a plan from JSON or CSV.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -1050,6 +1051,9 @@ function openArchive(A,file){
 /* ---------- open a plan from a link: viewer.html?https://firma.sharepoint.com/.../plan.drproj ---------- */
 // To open SharePoint/OneDrive files directly, register a single-page app in Microsoft Entra ID
 // (redirect URI = the address of this page, delegated permission Files.Read.All) and fill in the id below.
+/* SharePoint-lenker: registrer en Single-page application i Microsoft Entra ID med adressen til
+   vieweren som redirect-URI og delegert Microsoft Graph-tillatelse Files.Read.All. Lim inn
+   Application (client) ID under. msTenant kan byttes til organisasjonens tenant-id. */
 const DV_CONFIG={msClientId:'',msTenant:'organizations'};
 const isMs=u=>/(^|\.)sharepoint\.com$|(^|\.)onedrive\.live\.com$|^1drv\.ms$|(^|\.)sharepoint\.us$/i.test(u.hostname);
 function linkFromQuery(){
