@@ -276,3 +276,53 @@ function tpCrs(code){
     const lon=(D-(1+2*T+C)*D**3/6+(5-2*C+28*T-3*C*C+8*ep2+24*T*T)*D**5/120)/c;return [lat/R,lon0+lon/R]};
   return {fwd,inv,name:'EPSG:'+n};
 }
+/* ---------- Gantt: task tree with summary tasks, filtered like the time-location view ---------- */
+function tpGantt(A,filterId){
+  const FL=tpFilterFn(A,filterId),by=A.by,get=id=>by.get(id);
+  const all=[...by.values()],tasks=all.filter(o=>o._cls==='domain__Task');
+  const isT=id=>get(id)?._cls==='domain__Task';
+  const ci=(a,b)=>(a.childIndex??0)-(b.childIndex??0);
+  const kids=t=>(t.children||[]).map(get).filter(o=>o&&o._cls==='domain__Task').sort(ci);
+  let roots=tasks.filter(t=>!isT(t.parent)).sort(ci);
+  // DynaRoad keeps one unnamed project task (id 0) above everything: show its children as the top level
+  while(roots.length===1&&kids(roots[0]).length&&(!roots[0].name||roots[0].id===0))roots=kids(roots[0]);
+  const project=all.find(o=>o._cls==='domain__Project');
+  const tl=all.find(o=>o._cls==='presentation__TimeLocationViewSettings');
+  const calC=new Map();const calOf=id=>{if(!calC.has(id))calC.set(id,tpCal(get(id)));return calC.get(id)};
+  const nm=t=>t.name||(get(t.material)?.name?get(t.material).name+' '+t.materialBasedId:'Task '+(t.materialBasedId??t.id));
+  const hrs=t=>{const m=String(t.duration||'').match(/^(-?\d+):(\d+):(\d+)/);return m?+m[1]+m[2]/60+m[3]/3600:NaN};
+  const rows=[],keep=new Set();
+  const qtyOf=t=>(t.intervals||[]).reduce((s,v)=>s+(+v[2]||0)*Math.abs(v[1]-v[0]),0);
+  function walk(t,depth){
+    const ks=kids(t),sum=ks.length>0;const at=rows.length;
+    const t0=tpTime(t.startTime),t1=tpTime(t.finishTime);
+    const cal=get(t.calendar)||get(project?.defaultCalendar);const h=hrs(t);
+    const mt=get(t.material),md=mt&&mt.name?mt.__dynamic||{}:{};
+    const iv=(t.intervals||[]).filter(v=>v&&v.length>=2);
+    const r={id:t._id,num:t.id,name:nm(t),depth,sum,t0,t1,ms:!!t.milestone||(isFinite(t0)&&t0===t1),
+      days:isFinite(h)&&cal?.hoursPerWorkDay?h/cal.hoursPerWorkDay:null,cal:t.calendar||project?.defaultCalendar,calName:cal?.name||'',
+      loc:get(t.location)?.name||'',mat:sum?'':mt?.name||'',unit:mt?.unit||'',qty:sum?null:qtyOf(t),
+      s0:iv.length?Math.min(...iv.map(v=>+v[0])):null,s1:iv.length?Math.max(...iv.map(v=>+v[1])):null,
+      done:t.completion||0,wbs:t.WBS||'',comment:t.comment||'',color:tpColor(md.color||t.__dynamic?.color),
+      preds:(t.predecessors||[]).filter(isT),parent:null};
+    rows.push(r);
+    let any=false;
+    if(sum){ks.forEach(k=>{const i=rows.length;if(walk(k,depth+1)){any=true;rows[i].parent=at}})}
+    const ok=sum?(any||!filterId):FL.fn(t);
+    if(!ok)rows.length=at;   // drop this row and anything under it
+    return ok}
+  roots.forEach(t=>walk(t,0));
+  rows.forEach((r,i)=>{r.i=i;keep.add(r.id)});
+  const KIND=['ff','sf','fs','ss'];
+  const deps=all.filter(o=>o._cls==='domain__Dependency'&&keep.has(o.parent)&&keep.has(o.successor))
+    .map(o=>({from:o.parent,to:o.successor,type:o.hard===false?'soft':'hard',rel:KIND[o.type]||'fs'}));
+  let tmin=Infinity,tmax=-Infinity;rows.forEach(r=>{if(isFinite(r.t0))tmin=Math.min(tmin,r.t0);if(isFinite(r.t1))tmax=Math.max(tmax,r.t1)});
+  const vcal=calOf(tl?.calendar)||calOf(project?.defaultCalendar);
+  const bands=vcal&&isFinite(tmin)?vcal.holidays(tmin-800*DAY_MS,tmax+800*DAY_MS):[];
+  // non-working stretches of a task's own calendar (>= ~3 days), drawn as gaps in the bar
+  const gapC=new Map();
+  const gaps=r=>{if(gapC.has(r.id))return gapC.get(r.id);let g=[];const c=calOf(r.cal);
+    if(c&&!r.sum&&!r.ms&&isFinite(r.t0)&&r.t1>r.t0){const wk=c.work(r.t0,r.t1);for(let i=1;i<wk.length;i++)if(wk[i][0]-wk[i-1][1]>=2.9*DAY_MS)g.push([wk[i-1][1],wk[i][0]])}
+    gapC.set(r.id,g);return g};
+  return {rows,deps,bands,t:[tmin,tmax],gaps,filterNotes:FL.notes};
+}

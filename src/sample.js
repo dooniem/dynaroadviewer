@@ -117,6 +117,28 @@ function sampleArchive(){
   // Deponi: masses received, not hauled along the line -> box
   task('d1','dep','jord',0,200,[2027,6,1],[2028,6,30],{name:'Mottak overskuddsmasser',mustHaul:false,q:260});
   dep('a3','d1',3,false);
+  // milestone and task tree (summary tasks) for the Gantt view
+  {const ms=add('domain__Task',{name:'Åpning for trafikk',milestone:true,location:L.b._id,startTime:T(2029,10,1),finishTime:T(2029,10,1),duration:'0:00:00',intervals:[],order:0,mustHaul:false,
+     calendar:cDay._id,predecessors:[],successors:[],children:[],resourceUnits:[],completion:0,__dynamic:{}});idx.ms=ms;tasks.push(ms);
+   dep('t10','ms');dep('c9','ms');dep('a10','ms');dep('br5','ms');dep('s4','ms');}
+  {const top=add('domain__Task',{name:null,id:0,children:[],calendar:cDay._id,predecessors:[],successors:[],intervals:[],__dynamic:{}});
+   const grp=(par,name,items)=>{const g=add('domain__Task',{name,parent:par._id,childIndex:par.children.length,children:[],calendar:cDay._id,predecessors:[],successors:[],intervals:[],completion:0,__dynamic:{}});par.children.push(g._id);
+     items.forEach(k=>{if(Array.isArray(k)){grp(g,k[0],k[1]);return}const t=idx[k];t.parent=g._id;t.childIndex=g.children.length;g.children.push(t._id)});return g};
+   const seq=(p,n)=>Array.from({length:n},(_,i)=>p+(i+1));
+   grp(top,'Rigg og drift',['rigg1']);
+   grp(top,'Veg A Nordvik',[...seq('a',10),['Kryss Nordvik',seq('k',4)]]);
+   grp(top,'Tunnel Hestnakken',[['Forskjæringer',['t1','t2']],['Driving',['t3','t4']],['Sikring og installasjoner',['t5','t6','t7']],['Vegbygging i tunnel',['t8','t9']],'t10']);
+   grp(top,'Veg B Elvadalen',seq('b',7));
+   grp(top,'Bru over Elva',seq('br',5));
+   grp(top,'Veg C Sørvik',[...seq('c',9),['Sideveg Sørvikstranda',seq('s',4)]]);
+   grp(top,'Deponi Hestnakken',['d1']);
+   const t=top.children.length;top.childIndex=0;const msT=idx.ms;msT.parent=top._id;msT.childIndex=t;top.children.push(msT._id);
+   // summary dates and work hours from the leaves
+   const fill=g=>{const ks=g.children.map(id=>by.get(id));ks.forEach(k=>{if(k.children.length)fill(k)});
+     const a=Math.min(...ks.map(k=>tpTime(k.startTime))),b=Math.max(...ks.map(k=>tpTime(k.finishTime)));
+     const iso=v=>new Date(v).toISOString().slice(0,19);g.startTime=iso(a);g.finishTime=iso(b);
+     const w=tpCal(cDay).work(a,b).reduce((s,[x,y])=>s+y-x,0)/36e5;g.duration=`${Math.floor(w)}:${p2(Math.round((w%1)*60))}:00`};
+   fill(top);}
   // layouts
   const settings=add('presentation__Settings',{children:[]});
   const lay=(name,kids)=>{const r=add('presentation__LocationLayout',{name,parent:settings._id,children:[],childIndex:settings.children.length,location:null,scale:1});settings.children.push(r._id);
