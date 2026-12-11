@@ -26,6 +26,14 @@ Alt ligger i én fil, `index.html`. Den kan åpnes rett fra disk i nettleseren, 
 - **Zoom**: hjul og dra, «Zoom til rute» (Shift+dra) og «Vis alt».
 - **PDF** i A4–A0, av utsnittet eller hele planen.
 
+## Planmappe (SharePoint uten app-registrering)
+
+Brukeren synkroniserer SharePoint-biblioteket med OneDrive (*Synkroniser* eller *Legg til snarvei i Mine filer* i SharePoint), og trykker **Planmappe** i vieweren. Mappen velges én gang. Etterpå lister vieweren alle `.drproj`-, `.tpp`- og `.xml`-filer i mappen og undermappene, med de nyeste øverst og med søk. Nye filer du legger ut på SharePoint, dukker opp når synkroniseringen har hentet dem.
+
+- Vieweren får ingen tilgang til SharePoint. Den leser bare filer brukeren selv har synkronisert og valgt.
+- Nettleseren husker mappen. Neste gang ber den bare om å bekrefte tilgangen.
+- Planmappe krever Chrome eller Edge. I andre nettlesere virker **Åpne fil** som før, og filvelgeren kan også bla i den synkroniserte mappen.
+
 ## Åpne en plan fra en lenke
 
 Legg adressen til fila bak et spørsmålstegn:

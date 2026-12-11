@@ -79,6 +79,13 @@ canvas.drag{cursor:grabbing}
 #tip .tt-a span{display:block;color:var(--mute);margin-bottom:2px}#tip .tt-m{color:var(--mute)}
 #lnote{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;max-width:min(680px,calc(100% - 24px));padding:10px 10px 10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px -8px #0003;font-size:13.5px}
 #lnote .lt{flex:1}
+.fdlg .search{display:flex}
+#flist{list-style:none;margin:0;padding:0;max-height:min(60vh,520px);overflow:auto;border:1px solid var(--line);border-radius:8px}
+#flist li+li{border-top:1px solid var(--line)}
+#flist button{display:grid;grid-template-columns:1fr auto;gap:0 16px;width:100%;padding:8px 12px;border:0;background:none;text-align:left}
+#flist button:hover{background:var(--panel)}
+#flist .fn{font-weight:500;overflow-wrap:anywhere}#flist .fd{color:var(--mute);font-size:12.5px;font-variant-numeric:tabular-nums;grid-row:1/3;grid-column:2;align-self:center}
+#flist .fp{color:var(--mute);font-size:12px;overflow-wrap:anywhere}#flist .fp:empty{display:none}
 #drop{position:absolute;inset:0;display:none;align-items:center;justify-content:center;background:color-mix(in srgb,var(--acc) 18%,transparent);border:3px dashed var(--acc);font:500 20px Inter;z-index:3}
 footer{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:6px 16px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)}
 .lg{display:inline-flex;align-items:center;gap:6px}
@@ -113,6 +120,7 @@ footer{font-size:12.5px}
   <span id="sub" title="">Eksempeldata. Åpne en .drproj-, .tpp- eller .xml-fil for å se en ekte plan.</span>
   <div class="acts">
     <label class="btn primary file"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/></svg><span>Åpne fil</span><input id="f" type="file" accept=".drproj,.tpp,.xml,.json,.csv,.txt"></label>
+    <button id="opendir" class="btn" title="Velg en mappe med planer (f.eks. en synkronisert SharePoint-mappe) og åpne fra lista" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/><path d="M6 11h8M6 13.5h5"/></svg><span>Planmappe</span></button>
     <button id="openlink" class="btn ib" aria-label="Åpne fra lenke" title="Åpne fra lenke (f.eks. SharePoint) og lag en delbar adresse"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></button>
     <button id="pdf" class="btn" title="Lag PDF av det du ser"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 7.5V3h9v4.5M5.5 14H4a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 4 7.5h12A1.5 1.5 0 0 1 17.5 9v3.5A1.5 1.5 0 0 1 16 14h-1.5"/><path d="M5.5 11.5h9V17h-9z"/></svg><span>PDF</span></button>
     <button id="tprop" class="btn ib" aria-pressed="false" aria-label="Egenskaper" title="Egenskaper (vis/skjul panelet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg></button>
@@ -169,6 +177,12 @@ footer{font-size:12.5px}
   <span id="msg">Hjul: zoom · Shift+hjul: zoom tid · Alt+hjul: zoom profil · Dra: panorer</span>
 </footer>
 
+<dialog id="fdlg" class="fdlg">
+  <h2>Planer i <span id="fname"></span></h2>
+  <div class="search" style="margin:4px 0 10px"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="m12.75 12.75 4 4"/></svg><input id="fq" type="search" placeholder="Søk i filnavn og mapper" aria-label="Søk i planmappen" style="width:100%"></div>
+  <ul id="flist"></ul>
+  <div style="display:flex;gap:8px;justify-content:space-between;margin-top:12px"><button type="button" id="fother" class="btn">Velg en annen mappe</button><button type="button" id="fclose" class="btn">Lukk</button></div>
+</dialog>
 <dialog id="ldlg">
   <h2>Åpne fra lenke</h2>
   <form id="lform" style="display:grid;gap:12px">
@@ -1092,6 +1106,36 @@ $('#lcancel').onclick=()=>ldlg.close();
 $('#lform').addEventListener('submit',e=>{e.preventDefault();const v=$('#lurl').value.trim();if(!v)return;
   const share=location.origin+location.pathname+'?'+v;$('#lshare').hidden=false;$('#lsharev').value=share;openLink(v)});
 $('#lcopy').onclick=async e=>{try{await navigator.clipboard.writeText($('#lsharev').value);e.target.textContent='Kopiert'}catch{$('#lsharev').select();e.target.textContent='Marker og kopier'}};
+
+/* ---------- plan folder: pick a (OneDrive/SharePoint-synced) folder once, then open any plan in it ---------- */
+const FS_OK='showDirectoryPicker' in window;
+const idb=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('dynaroadviewer',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onerror=()=>rej(r.error);r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),st=tx.objectStore('kv');const q=fn(st);tx.oncomplete=()=>res(q?.result);tx.onerror=()=>rej(tx.error)}});
+const dirGet=()=>idb('readonly',st=>st.get('dir')).catch(()=>null);
+const dirSet=h=>idb('readwrite',st=>st.put(h,'dir')).catch(()=>{});
+const fdlg=$('#fdlg');let dirFiles=[];
+async function scanDir(h,path='',depth=0,out=[]){
+  for await(const e of h.values()){
+    if(e.kind==='directory'){if(depth<4&&!e.name.startsWith('.'))await scanDir(e,path+e.name+'/',depth+1,out)}
+    else if(/\.(drproj|tpp|xml)$/i.test(e.name)){try{const f=await e.getFile();out.push({h:e,name:e.name,path,mod:f.lastModified,size:f.size})}catch{}}}
+  return out}
+function renderDir(){const q=$('#fq').value.trim().toLowerCase();const list=$('#flist');
+  const rows=dirFiles.filter(f=>!q||(f.path+f.name).toLowerCase().includes(q));
+  list.innerHTML=rows.length?rows.map((f,i)=>`<li><button type="button" data-i="${dirFiles.indexOf(f)}"><span class="fn">${esc(f.name)}</span><span class="fp">${esc(f.path||'')}</span><span class="fd">${fmtD(f.mod)} ${new Date(f.mod).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</span></button></li>`).join('')
+    :`<li class="pe">${dirFiles.length?'Ingen planer passer søket.':'Fant ingen .drproj-, .tpp- eller .xml-filer i mappen.'}</li>`}
+async function showDir(h){
+  $('#fname').textContent=h.name;$('#flist').innerHTML='<li class="pe">Leser mappen …</li>';$('#fq').value='';if(!fdlg.open)fdlg.showModal();
+  try{dirFiles=(await scanDir(h)).sort((a,b)=>b.mod-a.mod);renderDir()}catch(e){$('#flist').innerHTML=`<li class="pe">Kunne ikke lese mappen: ${esc(e.message)}</li>`}}
+async function pickDir(){try{const h=await showDirectoryPicker({id:'dv-plans',mode:'read'});await dirSet(h);await showDir(h)}catch(e){if(e.name!=='AbortError')$('#msg').textContent='Kunne ikke åpne mappen: '+e.message}}
+$('#opendir').hidden=!FS_OK;
+$('#opendir').onclick=async()=>{const h=await dirGet();
+  if(h){try{if((await h.queryPermission({mode:'read'}))==='granted'||(await h.requestPermission({mode:'read'}))==='granted'){await showDir(h);return}}catch{}}
+  pickDir()};
+$('#fother').onclick=()=>{fdlg.close();pickDir()};
+$('#fclose').onclick=()=>fdlg.close();
+$('#fq').addEventListener('input',renderDir);
+$('#flist').addEventListener('click',async e=>{const b=e.target.closest('button[data-i]');if(!b)return;const f=dirFiles[+b.dataset.i];fdlg.close();
+  try{await openFile(await f.h.getFile())}catch(err){$('#msg').textContent='Kunne ikke åpne '+f.name+': '+err.message}});
 
 window.__open=openFile;
 window.__dv={get P(){return P},select};
