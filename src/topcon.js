@@ -46,8 +46,9 @@ const DAY_MS=864e5;
 function tpFilters(A){
   const all=[...A.by.values()];
   const list=all.filter(o=>o._cls==='presentation__Filter'&&o.name).map(o=>({id:o._id,name:o.name})).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
-  const tl=all.find(o=>o._cls==='presentation__TimeLocationViewSettings');
-  return {list,active:list.some(f=>f.id===tl?.activeFilter)?tl.activeFilter:''};
+  const tl=all.find(o=>o._cls==='presentation__TimeLocationViewSettings'),gv=all.find(o=>o._cls==='presentation__GanttViewSettings');
+  const ok=id=>list.some(f=>f.id===id)?id:'';
+  return {list,active:ok(tl?.activeFilter),gantt:gv?ok(gv.activeFilter):ok(tl?.activeFilter)};
 }
 // returns task => bool, plus notes about parts that could only be approximated
 function tpFilterFn(A,fid){

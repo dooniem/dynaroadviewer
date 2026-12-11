@@ -275,8 +275,9 @@ const DAY_MS=864e5;
 function tpFilters(A){
   const all=[...A.by.values()];
   const list=all.filter(o=>o._cls==='presentation__Filter'&&o.name).map(o=>({id:o._id,name:o.name})).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
-  const tl=all.find(o=>o._cls==='presentation__TimeLocationViewSettings');
-  return {list,active:list.some(f=>f.id===tl?.activeFilter)?tl.activeFilter:''};
+  const tl=all.find(o=>o._cls==='presentation__TimeLocationViewSettings'),gv=all.find(o=>o._cls==='presentation__GanttViewSettings');
+  const ok=id=>list.some(f=>f.id===id)?id:'';
+  return {list,active:ok(tl?.activeFilter),gantt:gv?ok(gv.activeFilter):ok(tl?.activeFilter)};
 }
 // returns task => bool, plus notes about parts that could only be approximated
 function tpFilterFn(A,fid){
@@ -1114,11 +1115,11 @@ function parseCSV(txt){
 let TP=null;
 const lsel=$('#layout');
 const fsel=$('#filter');
-function showLayout(id){const v=view&&TP.shown?{...view}:null;const m=tpBuild(TP.A,id,fsel.value);load(m,TP.file+' · '+TP.A.app);
+function showLayout(id){const v=view&&TP.shown?{...view}:null;const m=tpBuild(TP.A,id,TP.fl.tl);load(m,TP.file+' · '+TP.A.app);
   if(v&&TP.shown===id)view=v,draw();TP.shown=id;
   $('#msg').textContent=`${m.activities.length} oppgaver, ${m.sections.length} locations, ${m.deps.length} avhengigheter`+(m.filterNotes.length?' · filteret inneholder regler vieweren bare tilnærmer':'')
   if(MAP&&MAP.src!==TP)MAP=null;if(MAP)mapBuild();G=null;if(mode==='map'||mode==='gantt')setMode(mode)}
-fsel.addEventListener('change',()=>{try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke bruke filteret: '+err.message}});
+fsel.addEventListener('change',()=>{if(TP&&mode==='gantt'){TP.fl.gantt=fsel.value;G=null;gy=0;gdraw();return}if(TP)TP.fl.tl=fsel.value;try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke bruke filteret: '+err.message}});
 lsel.addEventListener('change',()=>{try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke vise visningen: '+err.message}});
 async function openFile(file){
   const msg=$('#msg');msg.textContent='Leser '+file.name+' …';
@@ -1135,7 +1136,7 @@ function openArchive(A,file){
       if(!L.list.length&&!L.locs.length)throw new Error('Fant verken location layouts eller locations i filen');
       const opt=l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`;lsel.innerHTML=(L.list.length?`<optgroup label="Location layouts">${L.list.map(opt).join('')}</optgroup>`:'')+(L.locs.length?`<optgroup label="Locations">${L.locs.map(opt).join('')}</optgroup>`:'');
       const all=[...L.list,...L.locs];lsel.value=(all.find(l=>l.id===L.active||l.id==='loc:'+L.active)||L.list[0]||L.locs.find(l=>l.root)||all[0]).id;lsel.hidden=false;
-      const F=tpFilters(A);fsel.innerHTML='<option value="">(Ingen filter)</option>'+F.list.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');fsel.value=F.active;fsel.hidden=false;
+      const F=tpFilters(A);fsel.innerHTML='<option value="">(Ingen filter)</option>'+F.list.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');TP.fl={tl:F.active,gantt:F.gantt};fsel.value=mode==='gantt'?F.gantt:F.active;fsel.hidden=false;
       if(mode==='map')setMode('map');showLayout(lsel.value)}
 /* ---------- open a plan from a link: viewer.html?https://firma.sharepoint.com/.../plan.drproj ---------- */
 // To open SharePoint/OneDrive files directly, register a single-page app in Microsoft Entra ID
@@ -1253,7 +1254,7 @@ function offsetPath(sp,d){if(!d||sp.length<2)return sp;return sp.map((p,i)=>{con
 function mapBuild(){
   if(!TP){MAP=null;return}
   const m=tpMap(TP.A);m.proj=tpCrs(m.crs);
-  m.acts=tpBuild(TP.A,lsel.value,fsel.value,{all:true}).activities;
+  m.acts=tpBuild(TP.A,lsel.value,TP.fl.tl,{all:true}).activities;
   m.locById=new Map(m.locs.map(l=>[l.id,l]));
   {const nm=new Map(m.acts.map(x=>[x.id,x.name]));m.preds=new Map();[...TP.A.by.values()].forEach(o=>{if(o._cls==='domain__Dependency'&&nm.has(o.parent)&&nm.has(o.successor)){const k=o.successor;if(!m.preds.has(k))m.preds.set(k,[]);m.preds.get(k).push(nm.get(o.parent))}})}
   m.locs.forEach(l=>{l.s0=l.cl.length?l.cl[0][0]:0;l.s1=l.cl.length?l.cl.at(-1)[0]:0;l.ntask=m.acts.filter(a=>a.loc===l.id).length});
@@ -1364,7 +1365,7 @@ function locAt(px,py){const x=iMX(px),y=iMY(py);let best=null;
       const qx=a[1]+t*dx,qy=a[2]+t*dy,d=Math.hypot(x-qx,y-qy);if(d<bd){bd=d;bs=a[0]+t*(b[0]-a[0]);bp=[qx,qy]}}
     const near=bd*mv.s<8||(l.poly.length>2&&inPoly(x,y,l.poly));if(near&&(!best||bd<best.d))best={l,d:bd,s:bs,p:bp}});
   return best}
-function setMode(m){mode=m;const map=m==='map',gan=m==='gantt';
+function setMode(m){mode=m;const map=m==='map',gan=m==='gantt';if(TP&&TP.fl)fsel.value=gan?TP.fl.gantt:TP.fl.tl;
   $('#tabTL').setAttribute('aria-selected',m==='tl');$('#tabGantt').setAttribute('aria-selected',gan);$('#tabMap').setAttribute('aria-selected',map);
   cv.hidden=m!=='tl';mc.hidden=!map;gc.hidden=!gan;mbar.hidden=!map||!TP;
   $('#layout').hidden=m!=='tl'||!TP;$('#vbtn').hidden=map;$('#pdf').hidden=map;$('#zbox').hidden=gan;$('#gcols').hidden=!gan;
@@ -1434,8 +1435,8 @@ const gTW=()=>Math.min(Math.max(120,W*.75),gCols().reduce((s,c)=>s+c.w,0)+1);
 const GX=t=>gTW()+(t-gv.t0)/DAY*gv.ppd, iGX=x=>gv.t0+(x-gTW())/gv.ppd*DAY;
 
 function gBuild(){
-  if(TP){G=tpGantt(TP.A,fsel.value);
-    let acts=[];try{acts=tpBuild(TP.A,lsel.value,fsel.value,{all:true}).activities}catch(e){console.warn(e)}
+  if(TP){G=tpGantt(TP.A,TP.fl.gantt);
+    let acts=[];try{acts=tpBuild(TP.A,lsel.value,TP.fl.gantt,{all:true}).activities}catch(e){console.warn(e)}
     G.acts=new Map(acts.map(a=>[a.id,a]))}
   else if(P){const rows=P.activities.map((a,i)=>{let t0,t1,c0,c1;if(a.kind==='block'){[t0,t1]=a.t;[c0,c1]=a.ch}else{const ts=a.pts.map(p=>p[1]),cs=a.pts.map(p=>p[0]);t0=Math.min(...ts);t1=Math.max(...ts);c0=Math.min(...cs);c1=Math.max(...cs)}
       return {id:a.id,num:a.id,name:a.name,depth:0,sum:false,t0,t1,ms:false,days:null,loc:'',mat:'',unit:'',qty:null,s0:c0,s1:c1,done:0,wbs:'',comment:'',calName:'',color:a.color,preds:P.deps.filter(d=>d.to===a.id).map(d=>d.from),parent:null,i}});
