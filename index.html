@@ -1140,7 +1140,14 @@ tog('#tdep','deps');
 {const b=$('#tdummy');let on=true;try{on=localStorage.getItem('dv-dummy')!=='0'}catch{}const set_=()=>{opts.dummy=on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)};set_();
  b.onclick=()=>{on=!on;try{localStorage.setItem('dv-dummy',on?'1':'0')}catch{}set_();draw();if(MAP)mdraw()}}tog('#ttoday','today');{const b=$('#ttoday');let v=null;try{v=localStorage.getItem('dv-today')}catch{}if(v==='1'){opts.today=true;b.classList.add('on');b.setAttribute('aria-pressed',true)}b.addEventListener('click',()=>{try{localStorage.setItem('dv-today',opts.today?'1':'0')}catch{}})}tog('#tnames','names');{let v=null;try{v=localStorage.getItem('dv-names')}catch{}if(v==='0'){opts.names=false;$('#tnames').classList.remove('on');$('#tnames').setAttribute('aria-pressed',false)}$('#tnames').addEventListener('click',()=>{try{localStorage.setItem('dv-names',opts.names?'1':'0')}catch{}})}
 {const ls=$('#tlab');try{const v=localStorage.getItem('dv-lab');if(v)ls.value=v}catch{}opts.lab=ls.value;ls.onchange=()=>{opts.lab=ls.value;try{localStorage.setItem('dv-lab',ls.value)}catch{}draw()}}
-$('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw();if(mode==='gantt'){gy=0;gdraw()}});
+$('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw();if(mode==='gantt'){gy=0;gdraw()}if(mode==='map'){mdraw();clearTimeout(qT);qT=setTimeout(mapFitQuery,450)}});
+$('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&mode==='map'){clearTimeout(qT);mapFitQuery()}});
+let qT=0;
+// map search: zoom to everything that matches, whatever the date
+function mapFitQuery(){if(!q||!MAP||mode!=='map')return;let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
+  MAP.acts.forEach(a=>{if(!a.name.toLowerCase().includes(q)||!a.info)return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;
+    clSub(l.cl,Math.min(a.info.s0,a.info.s1),Math.max(a.info.s0,a.info.s1)).forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)})});
+  if(!isFinite(x0))return;const pad=60,w=Math.max(x1-x0,60),h=Math.max(y1-y0,60);mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min((MW-2*pad)/w,(MH-2*pad-80)/h,40),r:mv?.r||0};mv.cy-=40/mv.s;mdraw()}
 const ro=new ResizeObserver(resize);ro.observe(wrap);
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change',draw);
 new MutationObserver(draw).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
@@ -1655,7 +1662,7 @@ function mdraw(){
   // active work at the chosen date
   mHits=[];const mLab=[];const mAll=mSpan==='all',D=mAll?MAP.t[0]-DAY:mDate,D1=mAll?MAP.t[1]+DAY:mDate+mSpan*DAY;let nAct=0,nDone=0;
   // lanes: only tasks whose station ranges overlap on the same location are pushed sideways
-  const onlySel=pip&&(!pipLive||!pipNear);const act=[];MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const nr=pip&&!onlySel&&pipNear.has(a.id);if(pip&&!onlySel&&!nr&&!(selSet.has(a.id)||sel&&sel.id===a.id))return;let sp=onlySel?null:taskSpan(a,D,D1);if(!sp&&nr&&a.info){const i=a.info;sp={all:[i.s0,i.s1],done:[],win:[i.s0,i.s1]}}if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)});else if(a.info&&(selSet.has(a.id)||sel&&sel.id===a.id)){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],whole:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}
+  const onlySel=pip&&(!pipLive||!pipNear);const act=[];const qm=!pip&&!!q;let nQ=0;MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const nr=pip&&!onlySel&&pipNear.has(a.id);if(pip&&!onlySel&&!nr&&!(selSet.has(a.id)||sel&&sel.id===a.id))return;let sp=onlySel?null:taskSpan(a,D,D1);if(!sp&&nr&&a.info){const i=a.info;sp={all:[i.s0,i.s1],done:[],win:[i.s0,i.s1]}}if(qm){nQ++;if(!sp&&a.info){const i=a.info;sp={all:[i.s0,i.s1],done:[],win:[i.s0,i.s1]}}}if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)});else if(a.info&&(selSet.has(a.id)||sel&&sel.id===a.id)){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],whole:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}
     else if(!onlySel&&mDone&&a.info&&a.info.t1<D){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],fin:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}});
   const lanes=new Map(),gap=4/mv.s;act.slice().sort((u,v)=>(u.sp.fin?1:0)-(v.sp.fin?1:0)||u.lo-v.lo||v.hi-u.hi).forEach(t=>{const L_=lanes.get(t.l.id)||[];lanes.set(t.l.id,L_);let k=L_.findIndex(iv=>iv.every(([lo,hi])=>t.hi<lo-gap||t.lo>hi+gap));if(k<0){k=L_.length;L_.push([])}L_[k].push([t.lo,t.hi]);t.k=k});
   act.forEach(({a,l,sp,k})=>{if(sp.fin)nDone++;else nAct++;const off=(k%2?1:-1)*(4+Math.floor(k/2)*5);
@@ -1692,7 +1699,7 @@ function mdraw(){
   if(mv.s>.15)MAP.polys.filter(p=>p.visible&&p.name).forEach(p=>{let sx=0,sy=0;p.pts.forEach(q=>{sx+=q[0];sy+=q[1]});const x=MX(sx/p.pts.length),y=MY(sy/p.pts.length);if(x>0&&y>0&&x<MW&&y<MH)put(x,y,p.name,'11px Inter,sans-serif',mute)});
   // scale bar
   const sb=nice(120/mv.s,120,120);const sw=sb*mv.s;c.fillStyle=ink;const sbY=pip?MH-14:MH-76;c.fillRect(MW-sw-16,sbY,sw,3);c.font='11px Inter,sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText((sb>=1000?sb/1000+' km':sb+' m')+(MAP.proj&&!pip?' · '+MAP.proj.name:''),MW-16,sbY-4);
-  $('#mdl').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);$('#mact').textContent=mAll?nAct+' aktiviteter':(mSpan?nAct+' aktive i perioden':nAct+' aktive oppgaver')+(mDone?` · ${nDone} ferdige`:'');
+  $('#mdl').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);$('#mact').textContent=qm?`${nQ} treff på «${q}» (vises uansett dato)`:mAll?nAct+' aktiviteter':(mSpan?nAct+' aktive i perioden':nAct+' aktive oppgaver')+(mDone?` · ${nDone} ferdige`:'');
   for(const id of ['#mdate','#mplay','#mtoday','#mdone'])$(id).disabled=mAll;
   if(!pip)drawDemo(c,0,0,MW,MH-80);drawZB(c);if(pip)$('#pipdate').hidden=!pipLive;drawNorth(c,R_);if(pip)$('#pipdate').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);
 }
