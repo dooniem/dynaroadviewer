@@ -46,6 +46,11 @@ const DAY_MS=864e5;
 // DynaRoad task name: with «Auto-name» on, the name is always material name + material-based number (the stored name can be stale)
 function tpTaskName(t,get){const m=get(t.material);if(t.autoname&&m?.name)return m.name+' '+t.materialBasedId;
   return t.name||(m?.name?m.name+' '+t.materialBasedId:'Task '+(t.materialBasedId??t.id))}
+// DynaRoad «Mass usage» is not stored; derived from the material's suitabilities:
+// facility = a source is refined into other materials («Add refined»: crusher, depot, stockpile), cut = may deliver (destinations), fill = may receive (sources), else none
+function tpMassUsage(m){if(!m)return 'None';const S=m.sources||[];
+  if(S.some(e=>Array.isArray(e)&&Array.isArray(e[1])&&Array.isArray(e[1][1])&&e[1][1].some(r=>Array.isArray(r)&&r[0]!==e[0])))return 'Facility';
+  if((m.destinations||[]).length)return 'Cut';if(S.length)return 'Fill';return 'None'}
 function tpFilters(A){
   const all=[...A.by.values()];
   const list=all.filter(o=>o._cls==='presentation__Filter'&&o.name).map(o=>({id:o._id,name:o.name})).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
@@ -194,7 +199,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
     a.props=[
       ['General',[['ID',t.id],['Name',label],['Comment',t.comment],['Parent',par&&par._cls==='domain__Task'&&par.name?par.name:'(None)']]],
       ['Location',[['Location',locName.get(t.location)||''],['Start station',{m:s0}],['End station',{m:s1}],['Offset',{m:t.offset||0}],['Direction of work',t.mustHaul===false?'Non-linear':DIR[t.order]??t.order]]],
-      ['Quantity',[['Material',mat?.name],['Must be hauled',t.mustHaul?'Ja':'Nei'],['Quantity',qty?{q:qty,u:mat?.unit||''}:null]]],
+      ['Quantity',[['Material',mat?.name],['Mass usage',mat?tpMassUsage(mat):''],['Must be hauled',t.mustHaul?'Ja':'Nei'],['Quantity',qty?{q:qty,u:mat?.unit||''}:null]]],
       ['Schedule',[['Calendar',cal?.name],['Start',{d:pd(t.startTime)}],['Finish',{d:pd(t.finishTime)}],['Duration',isFinite(durH)&&cal?.hoursPerWorkDay?{days:durH/cal.hoursPerWorkDay}:null],
         ['Predecessors',(t.predecessors||[]).map(nm).filter(Boolean).join(', ')],['Successors',(t.successors||[]).map(nm).filter(Boolean).join(', ')],
         ['Early start',{d:pd(t.earlyStart)}],['Late start',{d:pd(t.lateStart)}],['Constraint date',{d:pd(t.constraintDate)}]]],
@@ -396,17 +401,19 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   // Topcon's own choice: a task that delivers masses is shown as source first, a task that only receives as destination first
   // material decides cut/fill: a cut material lists destinations it may deliver to, a fill material lists sources it may receive from
   const cut=(mat?.destinations||[]).length>0,fill=(mat?.sources||[]).length>0;
-  const kind=cut&&!fill?'cut':fill&&!cut?'fill':hs.some(h=>h.parent===id)?'cut':'fill';const auto=kind==='cut'?'sd':'ds';
+  const mu=tpMassUsage(mat);const kind=mu==='Cut'?'cut':mu==='Fill'?'fill':hs.some(h=>h.parent===id)&&!hs.some(h=>h.destination===id)?'cut':hs.length?'fill':cut?'cut':'fill';const auto=kind==='cut'?'sd':'ds';
   tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,auto,kind,views:{sd:{cols:cols('Source/Destination'),rows:tree(false)},ds:{cols:cols('Destination/Source'),rows:tree(true)}},
     cols:cols('Source/Destination'),rows:tree(false),empty:'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
   // Allowed hauls: the material's allowed sources (with conversion factor) and destinations, plus task exceptions
-  const src=(mat?.sources||[]).map(e=>[get(e[0])?.name||'?',N(Array.isArray(e[1])?e[1][0]:e[1],3)]);
+  const U=k=>get(k)?.unit||'';const src=[];(mat?.sources||[]).forEach(e=>{const f=Array.isArray(e[1])?e[1][0]:e[1],ref=Array.isArray(e[1])&&Array.isArray(e[1][1])?e[1][1]:[];
+    src.push([get(e[0])?.name||'?',N(f,3),U(e[0])&&unit?U(e[0])+' → '+unit:'']);
+    ref.filter(r=>Array.isArray(r)&&r[0]!==e[0]).forEach(r=>src.push(['    ↳ '+(get(r[0])?.name||'?'),N(r[1],3),U(e[0])&&U(r[0])?U(e[0])+' → '+U(r[0]):'']))});
   const dst=(mat?.destinations||[]).map(e=>[get(Array.isArray(e)?e[0]:e)?.name||'?',N(Array.isArray(e)&&Array.isArray(e[1])?e[1][0]:null,3)]);
   tabs.push({id:'a',label:'Allowed hauls',parts:[
-    {title:'Kan motta masser fra (kilder for '+(mat?.name||'materialet')+')',cols:[['Material'],['Conversion factor']],rows:src,empty:'Ingen kilder.'},
-    {title:'Kan levere masser til',cols:[['Material'],['Conversion factor']],rows:dst,empty:'Ingen mottakere.'},
+    {title:'Hauls possible from (kilder for '+(mat?.name||'materialet')+'; ↳ = refined)',cols:[['Material'],['Coefficient'],['Units']],rows:src,empty:'Ingen kilder.'},
+    {title:'Hauls possible to',cols:[['Material'],['Conversion factor']],rows:dst,empty:'Ingen mottakere.'},
     {title:'Unntak for denne aktiviteten',cols:[['Aktivitet']],rows:(t.haulExceptions||[]).map(e=>[nm(Array.isArray(e)?e[0]:e)]),empty:'Ingen unntak.'}],
-    kv:[['Maksimal transportavstand',t.maximumHaulDistance!=null?N(t.maximumHaulDistance,0):(mat?.maximumHaulDistance!=null?N(mat.maximumHaulDistance,0):'Ingen grense')]]});
+    kv:[['Mass usage',tpMassUsage(mat)],['Maksimal transportavstand',t.maximumHaulDistance!=null?N(t.maximumHaulDistance,0):(mat?.maximumHaulDistance!=null?N(mat.maximumHaulDistance,0):'Ingen grense')]]});
   // Resources: production rate is per second in the file; show per hour
   tabs.push({id:'r',label:'Resources',cols:[['Resource'],['Units'],['Description'],['Production rate',unit?unit+'/h':'/h']],
     rows:(t.resourceUnits||[]).map(([r,u])=>{const R=get(r);const pr=(R?.productionRates||[]).find(p=>p[0]===t.material);return [R?.name||'?',N(u,2),R?.__dynamic?.['custom/Description']||'',pr?N(pr[1]*3600,2):'']}),
