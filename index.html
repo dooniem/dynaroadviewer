@@ -20,6 +20,14 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 .brand{display:flex;align-items:center;gap:8px;font:600 15px/1 Inter,sans-serif;letter-spacing:-.01em;white-space:nowrap}
 .logo{width:20px;height:20px;fill:none;stroke:var(--acc);stroke-width:1.75;stroke-linecap:round}
 #demotag{flex:none;margin-left:4px;padding:2px 7px;border-radius:4px;background:#e8a317;color:#1d1400;font:700 11px/1.4 Inter,sans-serif;letter-spacing:.06em}
+#wrap.pip #mc{height:var(--pipH);bottom:auto}#wrap.pip #c{top:calc(var(--pipH) + 8px);height:calc(100% - var(--pipH) - 8px)}
+#pipgrip{position:absolute;left:0;right:0;top:var(--pipH);height:8px;z-index:3;display:grid;place-items:center;cursor:row-resize;background:var(--panel);border-block:1px solid var(--line);touch-action:none}#pipgrip[hidden]{display:none}#pipgrip i{width:40px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 25%,transparent)}#pipgrip:hover i,#pipgrip.drag i{background:var(--acc)}
+#pipbar{position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:6px;align-items:center}#pipbar[hidden]{display:none}#pipbar .btn{height:28px;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 2px 6px -2px #0002}#pipbar .btn.ib{width:28px}
+#pipdate{padding:4px 8px;border-radius:6px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--line);font:500 12px/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px -2px #0002}#pipdate:empty{display:none}
+#mlmenu{margin:0;inset:auto;position:fixed;width:320px;max-height:min(70vh,520px);padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002}#mlmenu:popover-open{display:flex;flex-direction:column}
+#mlmenu .mlh{display:grid;gap:3px;padding:12px 14px 10px;border-bottom:1px solid var(--line);font-size:13.5px}#mlmenu .mlh span{color:var(--mute);font-size:12.5px;line-height:1.4}
+#mllist{overflow:auto;padding:6px}#mllist label{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-height:32px;padding:0 8px;border-radius:5px;font-size:13px;cursor:pointer}#mllist label:hover{background:var(--panel)}#mllist small{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}#mllist input{accent-color:var(--acc);margin:0}#mllist .mlsep{height:1px;background:var(--line);margin:4px 6px}
+#mlmenu .mlf{display:flex;justify-content:flex-end;padding:8px 10px;border-top:1px solid var(--line)}
 #cmenu{position:fixed;z-index:1001;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;display:grid;gap:2px}#cmenu[hidden]{display:none}#cmenu .ch{padding:4px 10px 6px;font:600 12px Inter,sans-serif;color:var(--mute);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line);margin-bottom:2px}#cmenu .mi .ic{visibility:visible}#cmenu .mi:disabled{opacity:.5;cursor:default}#cmenu .cn{font-size:12px;color:var(--mute);padding:2px 10px}#cmenu .cn:empty{display:none}
 #ohint{position:fixed;z-index:1000;display:grid;gap:2px;padding:9px 30px 9px 12px;border-radius:8px;background:#e8a317;color:#1d1400;font:600 13px/1.3 Inter,sans-serif;box-shadow:0 6px 18px -4px #0004;animation:hintbob 1.6s ease-in-out infinite}#ohint[hidden]{display:none}#ohint small{font-weight:500;font-size:12px;opacity:.85}#ohint i.arr{position:absolute;top:-13px;right:var(--ax,40px);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:14px solid #e8a317}#ohint .x{position:absolute;top:4px;right:6px;border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer}
 @keyframes hintbob{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){#ohint{animation:none}}
@@ -147,8 +155,10 @@ footer{font-size:12.5px}
     <button id="zbox" class="btn ib" aria-pressed="false" aria-label="Zoom til rute" title="Zoom til rute: dra et rektangel som skal fylle skjermen (eller Shift + dra)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6V3h3M9 3h2M14 3h3v3M17 9v2M3 9v2M3 14v3h3M9 17h1"/><circle cx="14" cy="14" r="2.75"/><path d="m16 16 2 2"/></svg></button>
   </div>
   <button id="vbtn" class="btn" popovertarget="vmenu" aria-haspopup="true" title="Hva som vises i diagrammet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M14.5 5.5H17M3 10h3M9.5 10H17M3 14.5h7M13.5 14.5H17"/><circle cx="12.75" cy="5.5" r="1.75"/><circle cx="7.75" cy="10" r="1.75"/><circle cx="11.75" cy="14.5" r="1.75"/></svg><span>Vis</span><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="width:14px;height:14px"><path d="m6 8 4 4 4-4"/></svg></button>
+  <button id="tpip" class="btn" aria-pressed="false" title="Vis kartet over Time-location" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 9.5h15"/><path d="m5.5 7 2-1.5 2 1 3-1.5 2 1"/></svg><span>Kart</span></button>
   <button id="gcols" class="btn" popovertarget="gcmenu" aria-haspopup="true" title="Velg kolonner i Gantt-tabellen" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M7.5 3.5v13M12.5 3.5v13"/></svg><span>Kolonner</span><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="width:14px;height:14px"><path d="m6 8 4 4 4-4"/></svg></button>
   <div id="gcmenu" popover></div>
+  <div id="mlmenu" popover><div class="mlh"><b>Hovedlinje</b><span>Når ingen aktivitet er valgt, roteres og zoomes kartet etter disse locationene.</span></div><div id="mllist"></div><div class="mlf"><button id="mlauto" class="btn" type="button">Finn automatisk</button></div></div>
   <div id="vmenu" popover>
     <button id="tdep" class="mi on" aria-pressed="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Avhengigheter</button>
     <button id="tnames" class="mi on" aria-pressed="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Locationnavn under linjalen</button>
@@ -163,6 +173,8 @@ footer{font-size:12.5px}
 <div id="wrap">
   <canvas id="c" aria-label="Tid-sted-diagram"></canvas>
   <canvas id="gc" aria-label="Gantt" hidden></canvas>
+  <div id="pipgrip" hidden title="Dra for å endre høyden på kartet" role="separator" aria-orientation="horizontal"><i></i></div>
+  <div id="pipbar" hidden><button id="pipmain" class="btn" popovertarget="mlmenu" title="Velg hvilke locations som er hovedlinjen kartet retter seg etter"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5c3-1 4.5-6 7.5-6s3.5 3 6.5 2"/><circle cx="3" cy="13.5" r="1.25"/><circle cx="17" cy="9.5" r="1.25"/></svg><span>Hovedlinje</span></button><button id="pipfit" class="btn ib" aria-label="Tilpass kartet" title="Tilpass kartet til valgt aktivitet eller hovedlinjen (dobbeltklikk i kartet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button><span id="pipdate"></span></div>
   <canvas id="mc" aria-label="Kart" hidden></canvas>
   <div id="mbar" hidden>
     <button id="mplay" class="btn ib" title="Spill av framdriften" aria-label="Spill av"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg></button>
@@ -760,7 +772,9 @@ const DEPN={hard:'Hard',material:'Material',soft:'Myk'};
 /* ---------- sample data ---------- */
 
 /* ---------- state ---------- */
-let zb=null,zmode=false,DEMO=false;
+let zb=null,zmode=false,DEMO=false,pipOn=false,pipH=260,pipFocused=false,pipNoFocus=false;
+{try{pipOn=localStorage.getItem('dv-pip')==='1';pipH=+localStorage.getItem('dv-piph')||260}catch{}}
+function pipActive(){return pipOn&&mode==='tl'&&!!TP}
 let P,ext,view,opts={today:false,deps:true,lab:'file',names:true},q='',hover=null,sel=null;
 function norm(p){
   p.sections=(p.sections||[]).map(s=>({...s,from:+s.from,to:+s.to,s0:s.s0??+s.from,s1:s.s1??+s.to}));
@@ -796,7 +810,8 @@ const iX=x=>view.x0+(x-M.l)/(W-M.l-M.r)*(view.x1-view.x0);
 const iY=y=>view.t0+(y-M.t)/(H-M.t-M.b)*(view.t1-view.t0);
 const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
 function css(v){probe.style.color=`var(${v})`;return getComputedStyle(probe).color}
-function resize(){const r=wrap.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;const m=document.getElementById('mc');if(m){m.width=W*dpr;m.height=H*dpr}const g_=document.getElementById('gc');if(g_){g_.width=W*dpr;g_.height=H*dpr}draw();if(typeof gdraw==='function'&&mode==='gantt')gdraw();if(typeof mdraw==='function')mdraw()}
+function resize(){const r=wrap.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;const pip=pipActive();const ph=pip?Math.round(Math.max(120,Math.min(r.height-180,pipH))):0;wrap.style.setProperty('--pipH',ph+'px');
+  H=pip?r.height-ph-8:r.height;MW=W;MH=pip?ph:H;cv.width=W*dpr;cv.height=H*dpr;const m=document.getElementById('mc');if(m){m.width=MW*dpr;m.height=MH*dpr}const g_=document.getElementById('gc');if(g_){g_.width=W*dpr;g_.height=H*dpr}draw();if(typeof gdraw==='function'&&mode==='gantt')gdraw();if(typeof mdraw==='function')mdraw()}
 
 function match(a){return !q||a.name.toLowerCase().includes(q)}
 function nice(span,px,minPx){const raw=span/(px/minPx),p=10**Math.floor(Math.log10(raw));return [1,2,5,10].map(m=>m*p).find(s=>s>=raw)}
@@ -971,7 +986,8 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),px=e.cl
   if(!P)return;const a=hit(px,py);if(a!==hover){hover=a;draw()}
   let th_=null;if(!a&&px>M.l&&py>M.t&&TP){const c=iX(px),sc=P.sections.find(s=>!s.stacked&&c>=Math.min(s.from,s.to)&&c<=Math.max(s.from,s.to));
     if(sc){const st=sc.s0+(c-sc.from)/((sc.to-sc.from)||1)*(sc.s1-sc.s0);th_=tipCard(sc.name,'',[['Profil',nb(st,3)],['Dato',fmtD(iY(py))]])}}
-  if(a||th_){tip.innerHTML=a?tipHtml(a):th_;tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,W-tw-6)+'px';tip.style.top=(py+16+th>H?py-th-10:py+16)+'px'}else tip.style.display='none'});
+  if(pipActive())pipHover(px,py,a);
+  if(a||th_){tip.innerHTML=a?tipHtml(a):th_;tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight,ot=pipActive()?MH+8:0;tip.style.left=Math.min(px+14,W-tw-6)+'px';tip.style.top=ot+(py+16+th>H?py-th-10:py+16)+'px'}else tip.style.display='none'});
 const up=e=>{if(zb){const b=zb;zb=null;setZ(false);
     if(e.type==='pointerup'&&Math.abs(b.x1-b.x0)>6&&Math.abs(b.y1-b.y0)>6){
       const xa=Math.max(M.l,Math.min(b.x0,b.x1)),xb=Math.min(W-M.r,Math.max(b.x0,b.x1)),ya=Math.max(M.t,Math.min(b.y0,b.y1)),yb=Math.min(H-M.b,Math.max(b.y0,b.y1));
@@ -1030,7 +1046,7 @@ function select(a,add){
   else{selSet.clear();if(a&&!a._loc)selSet.set(a.id,a);sel=a}
   if(sel&&aside.hidden)setPanel(true);showProps();
   const el=$('#selsum');if(selSet.size>1){const sm=selSum();el.innerHTML=`<b>Antall: ${selSet.size}</b>`+(sm?` · Sum: ${esc(sm)}`:'');el.hidden=false}else el.hidden=true;
-  draw();if(mode==='map')mdraw();if(mode==='gantt')gdraw()}
+  draw();if(pipActive()&&!pipNoFocus)pipFocus(true);if(mode==='map'||pipActive())mdraw();if(mode==='gantt')gdraw()}
 {let drag=null;const g=$('#grip');
  g.addEventListener('pointerdown',e=>{drag={x:e.clientX,w:aside.getBoundingClientRect().width};g.setPointerCapture(e.pointerId)});
  g.addEventListener('pointermove',e=>{if(!drag)return;const w=Math.max(220,Math.min(innerWidth*.85,drag.w+drag.x-e.clientX));document.documentElement.style.setProperty('--pw',w+'px')});
@@ -1133,7 +1149,7 @@ const fsel=$('#filter');
 function showLayout(id){const v=view&&TP.shown?{...view}:null;const m=tpBuild(TP.A,id,TP.fl.tl);load(m,TP.file+' · '+TP.A.app);
   if(v&&TP.shown===id)view=v,draw();TP.shown=id;
   $('#msg').textContent=`${m.activities.length} oppgaver, ${m.sections.length} locations, ${m.deps.length} avhengigheter`+(m.filterNotes.length?' · filteret inneholder regler vieweren bare tilnærmer':'')
-  if(MAP&&MAP.src!==TP)MAP=null;if(MAP)mapBuild();G=null;if(mode==='map'||mode==='gantt')setMode(mode)}
+  if(MAP&&MAP.src!==TP)MAP=null;if(MAP)mapBuild();G=null;setMode(mode)}
 fsel.addEventListener('change',()=>{if(TP&&mode==='gantt'){TP.fl.gantt=fsel.value;G=null;gy=0;gdraw();return}if(TP)TP.fl.tl=fsel.value;try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke bruke filteret: '+err.message}});
 lsel.addEventListener('change',()=>{try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke vise visningen: '+err.message}});
 async function openFile(file){
@@ -1268,7 +1284,10 @@ const mc=$('#mc'),mbar=$('#mbar');let mctx=mc.getContext('2d');
 const PLAYI='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg>',PAUSEI='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5v11M13.5 4.5v11" stroke-width="2.5"/></svg>';
 let mSpan=0,mDone=false,mNames=true,mode='tl',MAP=null,mv=null,mDate=Date.now(),mHover=null,mHits=[],mPlay=null,bgBlocked=false;
 const tiles=new Map();
-const MX=x=>W/2+(x-mv.cx)*mv.s,MY=y=>H/2-(y-mv.cy)*mv.s,iMX=x=>mv.cx+(x-W/2)/mv.s,iMY=y=>mv.cy-(y-H/2)/mv.s;
+let MW=0,MH=0;
+const unrot=(x,y)=>{const r=mv&&mv.r||0;if(!r)return [x,y];const c=Math.cos(r),s_=Math.sin(r),x0=x-MW/2,y0=y-MH/2;return [MW/2+x0*c+y0*s_,MH/2-x0*s_+y0*c]};
+const rot=(x,y)=>{const r=mv&&mv.r||0;if(!r)return [x,y];const c=Math.cos(r),s_=Math.sin(r),x0=x-MW/2,y0=y-MH/2;return [MW/2+x0*c-y0*s_,MH/2+x0*s_+y0*c]};
+const MX=x=>MW/2+(x-mv.cx)*mv.s,MY=y=>MH/2-(y-mv.cy)*mv.s,iMX=x=>mv.cx+(x-MW/2)/mv.s,iMY=y=>mv.cy-(y-MH/2)/mv.s;
 function clAt(cl,s){if(s<=cl[0][0])return [cl[0][1],cl[0][2]];for(let i=1;i<cl.length;i++)if(s<=cl[i][0]){const a=cl[i-1],b=cl[i],f=(s-a[0])/((b[0]-a[0])||1);return [a[1]+(b[1]-a[1])*f,a[2]+(b[2]-a[2])*f]}const l=cl.at(-1);return [l[1],l[2]]}
 function clSub(cl,a,b){if(a>b)[a,b]=[b,a];const o=[clAt(cl,a)];cl.forEach(p=>{if(p[0]>a&&p[0]<b)o.push([p[1],p[2]])});o.push(clAt(cl,b));return o}
 function offsetPath(sp,d){if(!d||sp.length<2)return sp;return sp.map((p,i)=>{const a=sp[Math.max(0,i-1)],b=sp[Math.min(sp.length-1,i+1)];const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return [p[0]-dy/l*d,p[1]+dx/l*d]})}
@@ -1286,16 +1305,16 @@ function mapBuild(){
   let t0=Infinity,t1=-Infinity;m.acts.forEach(a=>{if(a.info){t0=Math.min(t0,a.info.t0);t1=Math.max(t1,a.info.t1)}});
   m.t=isFinite(t0)?[t0,t1]:[Date.now(),Date.now()+DAY];
   m.images.forEach(im=>{im.el=new Image();im.el.onload=()=>mode==='map'&&mdraw();im.el.src=im.src});
-  const keepView=MAP&&MAP.src===TP;m.src=TP;MAP=m;
+  const keepView=MAP&&MAP.src===TP;m.src=TP;MAP=m;pipFocused=false;m.main=mainLine(m);
   const md=$('#mdate');md.min=Math.floor(m.t[0]/DAY);md.max=Math.ceil(m.t[1]/DAY);
   if(!keepView){mDate=Math.min(m.t[1],Math.max(m.t[0],Date.now()));mfit()}
   md.value=Math.round(mDate/DAY);
 }
-function mfit(){if(!MAP||!W)return;const [x0,y0,x1,y1]=MAP.bbox;const pad=40;mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min((W-2*pad)/((x1-x0)||1),(H-2*pad-60)/((y1-y0)||1))};mv.cy-=30/mv.s}
+function mfit(){if(!MAP||!MW)return;const [x0,y0,x1,y1]=MAP.bbox;const pad=40;mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min((MW-2*pad)/((x1-x0)||1),(MH-2*pad-60)/((y1-y0)||1))};mv.cy-=30/mv.s}
 const tileUrl=(L,z,x,y)=>`https://cache.kartverket.no/v1/wmts/1.0.0/${L}/default/webmercator/${z}/${y}/${x}.png`;
 function drawTiles(c){
   const L=$('#mbg').value;if(L==='none'||!MAP.proj||bgBlocked)return;
-  const P_=MAP.proj;const cs=[[0,0],[W,0],[0,H],[W,H]].map(([x,y])=>P_.inv(iMX(x),iMY(y)));
+  const P_=MAP.proj;const cs=[[0,0],[MW,0],[0,MH],[MW,MH]].map(([x,y])=>{const [u,v]=unrot(x,y);return P_.inv(iMX(u),iMY(v))});
   const lats=cs.map(c=>c[0]),lons=cs.map(c=>c[1]);const la=(Math.min(...lats)+Math.max(...lats))/2;
   let z=Math.round(Math.log2(156543.034*Math.cos(la*Math.PI/180)*mv.s));z=Math.max(4,Math.min(18,z));
   const n=2**z,tx=lon=>(lon+180)/360*n,ty=lat=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};
@@ -1317,8 +1336,8 @@ function drawImg(c,im){const e=im.el;if(!e||!e.complete||!e.naturalWidth)return;
   const [i0,i1,i2,i3]=im.i,[w0,w1,w2,w3]=im.w;const sx=(w2-w0)/((i2-i0)||1);
   let sy=im.keep||Math.abs(i3-i1)<1e-9?(im.invY?Math.abs(sx):-Math.abs(sx)):(w3-w1)/(i3-i1);
   const s=mv.s;let a,e_,d,f;
-  if(im.invX){a=-sx*s;e_=W/2+(w0+(Ww-i0)*sx-mv.cx)*s}else{a=sx*s;e_=W/2+(w0-i0*sx-mv.cx)*s}
-  if(im.invY){d=sy*s;f=H/2-(w1+(Hh-i1)*sy-mv.cy)*s}else{d=-sy*s;f=H/2-(w1-i1*sy-mv.cy)*s}
+  if(im.invX){a=-sx*s;e_=MW/2+(w0+(Ww-i0)*sx-mv.cx)*s}else{a=sx*s;e_=MW/2+(w0-i0*sx-mv.cx)*s}
+  if(im.invY){d=sy*s;f=MH/2-(w1+(Hh-i1)*sy-mv.cy)*s}else{d=-sy*s;f=MH/2-(w1-i1*sy-mv.cy)*s}
   c.save();c.globalAlpha=im.op;c.setTransform(dpr*a,0,0,dpr*d,dpr*e_,dpr*f);c.drawImage(e,0,0);c.restore()}
 function frontAt(a,D){const P_=a.ptsS;let s=P_[0][0];for(let k=1;k<P_.length;k++){if(D<=P_[k][1]){const p=P_[k-1],q=P_[k],f=(D-p[1])/((q[1]-p[1])||1);s=p[0]+(q[0]-p[0])*f;break}s=P_[k][0]}return s}
 // station ranges of a task for the time window [D0,D1]: pre = done before the window, win = done inside it
@@ -1327,17 +1346,19 @@ function taskSpan(a,D0,D1=D0){const i=a.info;if(!i||D1<i.t0||D0>i.t1)return null
   const st=a.ptsS[0][0],f1=frontAt(a,D1),f0=D0>i.t0&&D1>D0?frontAt(a,D0):st;
   return {all:[i.s0,i.s1],pre:f0!==st?[st,f0]:null,win:[f0,f1],done:[st,f1],front:D1<i.t1?f1:null}}
 function mdraw(){
-  if(mode!=='map'||!W)return;if(!MAP)mapBuild();if(!MAP||!mv)return;
+  const pip=pipActive();if(!(mode==='map'||pip)||!MW)return;if(!MAP)mapBuild();if(!MAP)return;if(pip&&(!pipFocused||!mv))pipFocus(true);if(!mv)mfit();if(!mv)return;
   const c=mctx,bg=css('--bg'),ink=css('--ink'),mute=css('--mute'),ln=css('--line');
-  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=bg;c.fillRect(0,0,W,H);
+  c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle=bg;c.fillRect(0,0,MW,MH);
+  const R_=mv.r||0;c.save();if(R_){c.translate(MW/2,MH/2);c.rotate(R_);c.translate(-MW/2,-MH/2)}
   drawTiles(c);
-  // grid + coordinates
-  const step=nice(W/mv.s,W,110);c.lineWidth=1;c.strokeStyle=ln;c.fillStyle=mute;c.font='11px Inter,sans-serif';c.textBaseline='top';
-  for(let x=Math.ceil(iMX(0)/step)*step;x<iMX(W);x+=step){const px=Math.round(MX(x))+.5;c.beginPath();c.moveTo(px,0);c.lineTo(px,H);c.stroke();c.fillText(String(Math.round(x)),px+3,3)}
-  for(let y=Math.ceil(iMY(H)/step)*step;y<iMY(0);y+=step){const py=Math.round(MY(y))+.5;c.beginPath();c.moveTo(0,py);c.lineTo(W,py);c.stroke();c.fillText(String(Math.round(y)),3,py+3)}
+  // grid + coordinates (left out when the map is rotated)
+  if(!R_){
+  const step=nice(MW/mv.s,MW,110);c.lineWidth=1;c.strokeStyle=ln;c.fillStyle=mute;c.font='11px Inter,sans-serif';c.textBaseline='top';
+  for(let x=Math.ceil(iMX(0)/step)*step;x<iMX(MW);x+=step){const px=Math.round(MX(x))+.5;c.beginPath();c.moveTo(px,0);c.lineTo(px,MH);c.stroke();c.fillText(String(Math.round(x)),px+3,3)}
+  for(let y=Math.ceil(iMY(MH)/step)*step;y<iMY(0);y+=step){const py=Math.round(MY(y))+.5;c.beginPath();c.moveTo(0,py);c.lineTo(MW,py);c.stroke();c.fillText(String(Math.round(y)),3,py+3)}}
   if($('#mimg').checked)MAP.images.filter(i=>i.visible).forEach(i=>drawImg(c,i));
   const path=pts=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(MX(p[0]),MY(p[1])):c.moveTo(MX(p[0]),MY(p[1])))};
-  const lab=[];const put=(x,y,t,font,col)=>{c.font=font;const w=c.measureText(t).width,b={x:x-w/2-2,y:y-8,w:w+4,h:16};if(lab.some(p=>p.x<b.x+b.w&&b.x<p.x+p.w&&p.y<b.y+b.h&&b.y<p.y+p.h))return;lab.push(b);c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle=bg;c.strokeText(t,x,y);c.fillStyle=col||ink;c.fillText(t,x,y)};
+  const lab=[];const put=(x,y,t,font,col)=>{[x,y]=rot(x,y);c.font=font;const w=c.measureText(t).width,b={x:x-w/2-2,y:y-8,w:w+4,h:16};if(lab.some(p=>p.x<b.x+b.w&&b.x<p.x+p.w&&p.y<b.y+b.h&&b.y<p.y+p.h))return;lab.push(b);c.textAlign='center';c.textBaseline='middle';c.lineWidth=3;c.strokeStyle=bg;c.strokeText(t,x,y);c.fillStyle=col||ink;c.fillText(t,x,y)};
   // map polygons
   MAP.polys.filter(p=>p.visible).forEach(p=>{path(p.pts);c.closePath();c.globalAlpha=p.op;c.fillStyle=p.color;c.fill();c.globalAlpha=1;if(p.stroke&&p.sw){c.lineWidth=Math.max(1,p.sw);c.strokeStyle=p.stroke;c.stroke()}});
   // location polygons and centerlines
@@ -1345,17 +1366,18 @@ function mdraw(){
   MAP.locs.forEach(l=>{if(l.poly.length>2){path(l.poly);c.closePath();c.globalAlpha=.45;c.fillStyle=l.color;c.fill();c.globalAlpha=1;c.lineWidth=.8;c.strokeStyle=l.color;c.stroke()}});
   MAP.locs.forEach(l=>{if(l.cl.length<2)return;path(l.cl.map(p=>[p[1],p[2]]));c.lineWidth=l.id===hl||l.id===hv?3.5:1.4;c.strokeStyle=l.id===hl?css('--acc'):ink;c.stroke()});
   // station ticks
-  const sStep=nice(1000,1000*mv.s,70);const minor=sStep/5;
+  const stTxt=[];const sStep=nice(1000,1000*mv.s,70);const minor=sStep/5;
   if(sStep*mv.s>=50)MAP.locs.forEach(l=>{if(l.cl.length<2)return;
     for(let s=Math.ceil(l.s0/minor)*minor;s<=l.s1+1e-6;s+=minor){const major=Math.abs(s/sStep-Math.round(s/sStep))<1e-6;
       const a=clAt(l.cl,Math.max(l.s0,s-.5)),b=clAt(l.cl,Math.min(l.s1,s+.5)),p=clAt(l.cl,s);const dx=MX(b[0])-MX(a[0]),dy=MY(b[1])-MY(a[1]),len=Math.hypot(dx,dy)||1;
-      const nx=-dy/len,ny=dx/len,x=MX(p[0]),y=MY(p[1]),k=major?7:3.5;if(x<-20||y<-20||x>W+20||y>H+20)continue;
+      const nx=-dy/len,ny=dx/len,x=MX(p[0]),y=MY(p[1]),k=major?7:3.5;if(x<-20||y<-20||x>MW+20||y>MH+20)continue;
       c.beginPath();c.moveTo(x-nx*k,y-ny*k);c.lineTo(x+nx*k,y+ny*k);c.lineWidth=1;c.strokeStyle=ink;c.stroke();
-      if(major){c.font='10px Inter,sans-serif';c.fillStyle=mute;c.textAlign='center';c.textBaseline='middle';c.fillText(String(Math.round(s)),x+nx*15,y+ny*15)}}});
+      if(major)stTxt.push([x+nx*15,y+ny*15,String(Math.round(s))])}});
   // active work at the chosen date
   mHits=[];const mLab=[];const mAll=mSpan==='all',D=mAll?MAP.t[0]-DAY:mDate,D1=mAll?MAP.t[1]+DAY:mDate+mSpan*DAY;let nAct=0,nDone=0;
   // lanes: only tasks whose station ranges overlap on the same location are pushed sideways
-  const act=[];MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const sp=taskSpan(a,D,D1);if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)});else if(mDone&&a.info&&a.info.t1<D){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],fin:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}});
+  const act=[];MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const sp=taskSpan(a,D,D1);if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)});else if(a.info&&(selSet.has(a.id)||sel&&sel.id===a.id)){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],whole:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}
+    else if(mDone&&a.info&&a.info.t1<D){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],fin:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}});
   const lanes=new Map(),gap=4/mv.s;act.slice().sort((u,v)=>(u.sp.fin?1:0)-(v.sp.fin?1:0)||u.lo-v.lo||v.hi-u.hi).forEach(t=>{const L_=lanes.get(t.l.id)||[];lanes.set(t.l.id,L_);let k=L_.findIndex(iv=>iv.every(([lo,hi])=>t.hi<lo-gap||t.lo>hi+gap));if(k<0){k=L_.length;L_.push([])}L_[k].push([t.lo,t.hi]);t.k=k});
   act.forEach(({a,l,sp,k})=>{if(sp.fin)nDone++;else nAct++;const off=(k%2?1:-1)*(4+Math.floor(k/2)*5);
     const toS=r=>offsetPath(clSub(l.cl,r[0],r[1]).map(p=>[MX(p[0]),MY(p[1])]),off);
@@ -1363,35 +1385,37 @@ function mdraw(){
     const line=(pts,w,al,dash,col)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.globalAlpha=al;c.lineWidth=w;c.strokeStyle=col||a.color;c.setLineDash(dash||[]);c.lineCap='round';c.lineJoin='round';c.stroke();c.setLineDash([]);c.globalAlpha=1;c.lineCap='butt'};
     // a light casing under every stroke keeps grey and pale colours readable on the background map
     const w=on?6:4;line(all,w+3,.5,null,bg);line(all,w,.38);line(done,w+3.5,.92,null,bg);
-    if(sp.fin)line(all,w,.72);else if(sp.block)line(done,w,.8,[8,5]);else{if(sp.pre)line(toS(sp.pre),w,.55);line(toS(sp.win),w,1)}
+    if(sp.fin||sp.whole)line(all,w,sp.whole?1:.72);else if(sp.block)line(done,w,.8,[8,5]);else{if(sp.pre)line(toS(sp.pre),w,.55);line(toS(sp.win),w,1)}
     if(sp.front!=null){const f=toS([sp.front,sp.front])[0];c.beginPath();c.arc(f[0],f[1],on?6:4.5,0,7);c.fillStyle=a.color;c.fill();c.lineWidth=1.5;c.strokeStyle=bg;c.stroke()}
     mHits.push({a,pts:all});mLab.push({a,on,fin:!!sp.fin,pts:done.length>1?done:all,front:sp.front!=null?toS([sp.front,sp.front])[0]:null})});
   if(mHover&&mHover._loc&&mHover.pt){const l=MAP.locById.get(mHover.id),s0=mHover.st,a=clAt(l.cl,s0-.5),b=clAt(l.cl,s0+.5),dx=MX(b[0])-MX(a[0]),dy=MY(b[1])-MY(a[1]),n=Math.hypot(dx,dy)||1,x=MX(mHover.pt[0]),y=MY(mHover.pt[1]),k=Math.max(10,(l.width||0)/2*mv.s+4);
     c.beginPath();c.moveTo(x+dy/n*k,y-dx/n*k);c.lineTo(x-dy/n*k,y+dx/n*k);c.lineWidth=2;c.strokeStyle=css('--acc');c.stroke();c.beginPath();c.arc(x,y,3.5,0,7);c.fillStyle=css('--acc');c.fill()}
-  // labels: locations then map polygons
+  c.restore();
+  c.font='10px Inter,sans-serif';c.fillStyle=mute;c.textAlign='center';c.textBaseline='middle';stTxt.forEach(([x,y,t])=>{const [u,v]=rot(x,y);c.fillText(t,u,v)});
+  // labels: locations then map polygons (positions turned with the map, text kept upright)
   MAP.locs.forEach(l=>{if(!l.name||l.cl.length<2&&l.poly.length<3)return;let p;
     if(l.cl.length>1){p=clAt(l.cl,(l.s0+l.s1)/2)}else{let sx=0,sy=0;l.poly.forEach(q=>{sx+=q[0];sy+=q[1]});p=[sx/l.poly.length,sy/l.poly.length]}
-    const x=MX(p[0]),y=MY(p[1]);if(x>0&&y>0&&x<W&&y<H)put(x,y-12,l.name,'600 12px Inter,sans-serif')});
+    const x=MX(p[0]),y=MY(p[1]);if(x>0&&y>0&&x<MW&&y<MH)put(x,y-12,l.name,'600 12px Inter,sans-serif')});
   // activity names: selected/hovered first, then the rest; each tries several spots along its stroke and is skipped if every spot collides
   {const showAll=mNames,todo=mLab.filter(t=>showAll||t.on).sort((u,v)=>v.on-u.on||u.fin-v.fin);
-   const tryPut=(t)=>{const P_=t.pts;if(!P_.length)return;const cand=[];const along=f=>{let L=0;const seg=[];for(let i=1;i<P_.length;i++){const d=Math.hypot(P_[i][0]-P_[i-1][0],P_[i][1]-P_[i-1][1]);seg.push(d);L+=d}
+   const tryPut=(t)=>{const P_=t.pts.map(p=>rot(p[0],p[1]));if(!P_.length)return;const cand=[];const along=f=>{let L=0;const seg=[];for(let i=1;i<P_.length;i++){const d=Math.hypot(P_[i][0]-P_[i-1][0],P_[i][1]-P_[i-1][1]);seg.push(d);L+=d}
        let want=L*f;for(let i=1;i<P_.length;i++){if(want<=seg[i-1]||i===P_.length-1){const r=seg[i-1]?Math.min(1,want/seg[i-1]):0;const x=P_[i-1][0]+(P_[i][0]-P_[i-1][0])*r,y=P_[i-1][1]+(P_[i][1]-P_[i-1][1])*r;const n=seg[i-1]||1;return [x,y,-(P_[i][1]-P_[i-1][1])/n,(P_[i][0]-P_[i-1][0])/n]}want-=seg[i-1]}return [P_[0][0],P_[0][1],0,-1]};
-     const base=t.front?[t.front[0],t.front[1]]:null;[.5,.25,.75,.1,.9].forEach(f=>{const [x,y,nx,ny]=along(f);[1,-1].forEach(sg=>[16,30].forEach(d=>cand.push([x,y,x+nx*d*sg,y+ny*d*sg]))) });
+     const base=t.front?rot(t.front[0],t.front[1]):null;[.5,.25,.75,.1,.9].forEach(f=>{const [x,y,nx,ny]=along(f);[1,-1].forEach(sg=>[16,30].forEach(d=>cand.push([x,y,x+nx*d*sg,y+ny*d*sg]))) });
      if(base)cand.unshift([base[0],base[1],base[0],base[1]-18],[base[0],base[1],base[0],base[1]+18]);
      let txt=t.a.name;if(txt.length>34)txt=txt.slice(0,33)+'…';c.font=(t.on?'600 ':'500 ')+'11.5px Inter,sans-serif';const tw=c.measureText(txt).width,bw=tw+22,bh=20;
-     for(const [ax,ay,x,y] of cand){const b={x:x-bw/2,y:y-bh/2,w:bw,h:bh};if(b.x<4||b.y<4||b.x+b.w>W-4||b.y+b.h>H-90)continue;
+     for(const [ax,ay,x,y] of cand){const b={x:x-bw/2,y:y-bh/2,w:bw,h:bh};if(b.x<4||b.y<4||b.x+b.w>MW-4||b.y+b.h>MH-(pip?8:90))continue;
        if(lab.some(p=>p.x<b.x+b.w+3&&b.x<p.x+p.w+3&&p.y<b.y+b.h+2&&b.y<p.y+p.h+2))continue;lab.push(b);
        if(Math.hypot(x-ax,y-ay)>12){c.beginPath();c.moveTo(ax,ay);c.lineTo(x,y);c.strokeStyle=t.a.color;c.lineWidth=1.25;c.globalAlpha=.9;c.stroke();c.globalAlpha=1}
        c.beginPath();c.roundRect(b.x,b.y,b.w,b.h,b.h/2);c.fillStyle=bg;c.globalAlpha=.94;c.fill();c.globalAlpha=1;c.lineWidth=t.on?1.5:1;c.strokeStyle=t.on?css('--acc'):t.a.color;c.stroke();
        if(t.fin){c.beginPath();c.moveTo(b.x+6.5,y+.5);c.lineTo(b.x+9,y+3);c.lineTo(b.x+13.5,y-3);c.strokeStyle=t.a.color;c.lineWidth=2;c.lineCap='round';c.lineJoin='round';c.stroke();c.lineCap='butt'}else{c.beginPath();c.arc(b.x+10,y,3.5,0,7);c.fillStyle=t.a.color;c.fill()}
        c.fillStyle=t.fin&&!t.on?mute:ink;c.textAlign='left';c.textBaseline='middle';c.fillText(txt,b.x+17,y+.5);return}};
    todo.forEach(tryPut)}
-  if(mv.s>.15)MAP.polys.filter(p=>p.visible&&p.name).forEach(p=>{let sx=0,sy=0;p.pts.forEach(q=>{sx+=q[0];sy+=q[1]});const x=MX(sx/p.pts.length),y=MY(sy/p.pts.length);if(x>0&&y>0&&x<W&&y<H)put(x,y,p.name,'11px Inter,sans-serif',mute)});
+  if(mv.s>.15)MAP.polys.filter(p=>p.visible&&p.name).forEach(p=>{let sx=0,sy=0;p.pts.forEach(q=>{sx+=q[0];sy+=q[1]});const x=MX(sx/p.pts.length),y=MY(sy/p.pts.length);if(x>0&&y>0&&x<MW&&y<MH)put(x,y,p.name,'11px Inter,sans-serif',mute)});
   // scale bar
-  const sb=nice(120/mv.s,120,120);const sw=sb*mv.s;c.fillStyle=ink;c.fillRect(W-sw-16,H-76,sw,3);c.font='11px Inter,sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText((sb>=1000?sb/1000+' km':sb+' m')+(MAP.proj?' · '+MAP.proj.name:''),W-16,H-80);
+  const sb=nice(120/mv.s,120,120);const sw=sb*mv.s;c.fillStyle=ink;const sbY=pip?MH-14:MH-76;c.fillRect(MW-sw-16,sbY,sw,3);c.font='11px Inter,sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText((sb>=1000?sb/1000+' km':sb+' m')+(MAP.proj&&!pip?' · '+MAP.proj.name:''),MW-16,sbY-4);
   $('#mdl').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);$('#mact').textContent=mAll?nAct+' aktiviteter':(mSpan?nAct+' aktive i perioden':nAct+' aktive oppgaver')+(mDone?` · ${nDone} ferdige`:'');
   for(const id of ['#mdate','#mplay','#mtoday','#mdone'])$(id).disabled=mAll;
-  drawDemo(c,0,0,W,H-80);drawZB(c);
+  if(!pip)drawDemo(c,0,0,MW,MH-80);drawZB(c);if(pip)$('#pipdate').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);
 }
 function mhit(px,py){let best=null,bd=8;
   mHits.forEach(h=>{for(let i=1;i<h.pts.length;i++){const d=segD(px,py,h.pts[i-1][0],h.pts[i-1][1],h.pts[i][0],h.pts[i][1]);if(d<bd){bd=d;best=h.a}}});
@@ -1406,13 +1430,14 @@ function locAt(px,py){const x=iMX(px),y=iMY(py);let best=null;
   return best}
 function setMode(m){mode=m;const map=m==='map',gan=m==='gantt';if(TP&&TP.fl)fsel.value=gan?TP.fl.gantt:TP.fl.tl;
   $('#tabTL').setAttribute('aria-selected',m==='tl');$('#tabGantt').setAttribute('aria-selected',gan);$('#tabMap').setAttribute('aria-selected',map);
-  cv.hidden=m!=='tl';mc.hidden=!map;gc.hidden=!gan;mbar.hidden=!map||!TP;
+  const pip=pipActive();useView(map?'map':pip?'pip':mvKind);wrap.classList.toggle('pip',pip);$('#pipgrip').hidden=!pip;$('#pipbar').hidden=!pip;$('#tpip').hidden=m!=='tl'||!TP;
+  cv.hidden=m!=='tl';mc.hidden=!(map||pip);gc.hidden=!gan;mbar.hidden=!map||!TP;resize();
   $('#layout').hidden=m!=='tl'||!TP;$('#vbtn').hidden=map;$('#pdf').hidden=map;$('#zbox').hidden=gan;$('#gcols').hidden=!gan;
   $('#tnames').hidden=gan;$('#tlab').closest('label').hidden=gan;
   document.querySelectorAll('footer .lg').forEach(e=>e.hidden=map);
   tip.style.display='none';
   if(gan){$('#msg').textContent='Hjul i diagrammet: zoom tid · Shift+hjul: rull i tid · Hjul i tabellen: rull · Dra: panorer · Klikk på trekanten: lukk/åpne gruppe';gdraw();return}
-  if(map){if(!TP){$('#msg').textContent='Åpne en .drproj-, .tpp- eller .xml-fil for å se kartet.';mctx.setTransform(dpr,0,0,dpr,0,0);mctx.fillStyle=css('--bg');mctx.fillRect(0,0,W,H);return}
+  if(map){if(!TP){$('#msg').textContent='Åpne en .drproj-, .tpp- eller .xml-fil for å se kartet.';mctx.setTransform(dpr,0,0,dpr,0,0);mctx.fillStyle=css('--bg');mctx.fillRect(0,0,MW,MH);return}
     $('#msg').textContent='Hjul: zoom · Dra: panorer · Shift+dra: zoom til rute · Klikk: egenskaper';mdraw()}
   else{$('#msg').textContent='Hjul: zoom · Shift+hjul: zoom tid · Alt+hjul: zoom profil · Dra: panorer · Shift+dra: zoom til rute';draw()}}
 $('#tabTL').onclick=()=>setMode('tl');$('#tabGantt').onclick=()=>setMode('gantt');$('#tabMap').onclick=()=>setMode('map');
@@ -1429,25 +1454,25 @@ $('#mimg').onchange=mdraw;
  const b=$('#mdone');const set=on=>{mDone=on;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);store.set('dv-mdone',on?'1':'0')};set(store.get('dv-mdone')==='1');b.onclick=()=>{set(!mDone);mdraw()}}
 {const b=$('#mnames');const set=on=>{mNames=on;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);store.set('dv-mnames',on?'1':'0')};set(store.get('dv-mnames')!=='0');b.onclick=()=>{set(!mNames);mdraw()}}
 {const mp=new Map();let pin=null,down=null;
- mc.addEventListener('wheel',e=>{e.preventDefault();if(!mv)return;const r=mc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;const x=iMX(px),y=iMY(py);mv.s*=Math.exp(-(e.deltaY||e.deltaX)*.0015);mv.s=Math.max(1e-4,Math.min(200,mv.s));mv.cx=x-(px-W/2)/mv.s;mv.cy=y+(py-H/2)/mv.s;mdraw()},{passive:false});
+ mc.addEventListener('wheel',e=>{e.preventDefault();if(!mv)return;const r=mc.getBoundingClientRect(),[px,py]=unrot(e.clientX-r.left,e.clientY-r.top);const x=iMX(px),y=iMY(py);mv.s*=Math.exp(-(e.deltaY||e.deltaX)*.0015);mv.s=Math.max(1e-4,Math.min(200,mv.s));mv.cx=x-(px-MW/2)/mv.s;mv.cy=y+(py-MH/2)/mv.s;mdraw()},{passive:false});
  mc.addEventListener('pointerdown',e=>{const r=mc.getBoundingClientRect();mc.setPointerCapture(e.pointerId);tip.style.display='none';
    if((zmode||e.shiftKey)&&e.isPrimary&&!mp.size){zb={x0:e.clientX-r.left,y0:e.clientY-r.top,x1:e.clientX-r.left,y1:e.clientY-r.top};return}
    down={x:e.clientX,y:e.clientY};mp.set(e.pointerId,{x:e.clientX,y:e.clientY});mc.classList.add('drag');if(mp.size===2){const [a,b]=[...mp.values()];pin=Math.hypot(a.x-b.x,a.y-b.y)}});
  mc.addEventListener('pointermove',e=>{if(!mv)return;const r=mc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
    if(zb){zb.x1=px;zb.y1=py;mdraw();return}
    if(mp.has(e.pointerId)){const p=mp.get(e.pointerId);
-     if(mp.size===1){mv.cx-=(e.clientX-p.x)/mv.s;mv.cy+=(e.clientY-p.y)/mv.s;p.x=e.clientX;p.y=e.clientY;mdraw()}
+     if(mp.size===1){const r_=mv.r||0,dx=e.clientX-p.x,dy=e.clientY-p.y,ux=dx*Math.cos(r_)+dy*Math.sin(r_),uy=-dx*Math.sin(r_)+dy*Math.cos(r_);mv.cx-=ux/mv.s;mv.cy+=uy/mv.s;p.x=e.clientX;p.y=e.clientY;mdraw()}
      else{p.x=e.clientX;p.y=e.clientY;const [a,b]=[...mp.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pin&&d>0){mv.s*=d/pin;pin=d;mdraw()}}return}
-   const h=MAP?mhit(px,py):null;if((h&&h.id)!==(mHover&&mHover.id)||h&&h._loc){mHover=h;mdraw()}
-   if(h){const L=h._loc?null:locAt(px,py);tip.innerHTML=h._loc?tipCard(h.name,'',[['Profil',nb(h.st,3)]]):tipCard(h.name,h.info.loc,[...taskRows(h),L?['Profil her',nb(L.s,3)]:null],MAP.preds?.get(h.id));
-     tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,W-tw-6)+'px';tip.style.top=(py+16+th>H?py-th-10:py+16)+'px'}else tip.style.display='none'});
+   const [ux,uy]=unrot(px,py);const h=MAP?mhit(ux,uy):null;if((h&&h.id)!==(mHover&&mHover.id)||h&&h._loc){mHover=h;mdraw()}
+   if(h){const L=h._loc?null:locAt(ux,uy);tip.innerHTML=h._loc?tipCard(h.name,'',[['Profil',nb(h.st,3)]]):tipCard(h.name,h.info.loc,[...taskRows(h),L?['Profil her',nb(L.s,3)]:null],MAP.preds?.get(h.id));
+     tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,MW-tw-6)+'px';tip.style.top=(py+16+th>MH?py-th-10:py+16)+'px'}else tip.style.display='none'});
  const up=e=>{const r=mc.getBoundingClientRect();
-   if(zb){const b=zb;zb=null;setZ(false);if(e.type==='pointerup'&&Math.abs(b.x1-b.x0)>6&&Math.abs(b.y1-b.y0)>6){const x0=iMX(Math.min(b.x0,b.x1)),x1=iMX(Math.max(b.x0,b.x1)),y0=iMY(Math.max(b.y0,b.y1)),y1=iMY(Math.min(b.y0,b.y1));mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min(W/(x1-x0),H/(y1-y0))}}mdraw();return}
-   if(down&&e.type==='pointerup'&&mp.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5&&MAP){const h=mhit(e.clientX-r.left,e.clientY-r.top);select(h,(e.ctrlKey||e.metaKey)&&!(h&&h._loc))}
+   if(zb){const b=zb;zb=null;setZ(false);if(e.type==='pointerup'&&Math.abs(b.x1-b.x0)>6&&Math.abs(b.y1-b.y0)>6){const A_=unrot(b.x0,b.y0),B_=unrot(b.x1,b.y1),x0=iMX(Math.min(A_[0],B_[0])),x1=iMX(Math.max(A_[0],B_[0])),y0=iMY(Math.max(A_[1],B_[1])),y1=iMY(Math.min(A_[1],B_[1]));mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min(MW/(x1-x0),MH/(y1-y0)),r:mv.r||0}}mdraw();return}
+   if(down&&e.type==='pointerup'&&mp.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5&&MAP){const h=mhit(...unrot(e.clientX-r.left,e.clientY-r.top));pipNoFocus=true;select(h,(e.ctrlKey||e.metaKey)&&!(h&&h._loc));pipNoFocus=false}
    down=null;mp.delete(e.pointerId);if(mp.size<2)pin=null;if(!mp.size)mc.classList.remove('drag')};
  mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up);
  mc.addEventListener('pointerleave',()=>{if(mHover){mHover=null;mdraw()}tip.style.display='none'});
- mc.addEventListener('dblclick',()=>{mfit();mdraw()});}
+ mc.addEventListener('dblclick',()=>{if(pipActive())pipFocus(true);else mfit();mdraw()});}
 /* ---------- Gantt ---------- */
 const gc=$('#gc');let gctx=gc.getContext('2d');
 let G=null,gv=null,gy=0,gHover=null,gPrint=false,gList=[],gLim=Infinity;
@@ -1647,15 +1672,77 @@ function showInMap(a){const g=geoOf(a);if(!g)return;
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;g.pts.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
   const i=g.m.info;if(!(mDate>=i.t0&&mDate<=i.t1))mDate=Math.round((i.t0+(i.t1-i.t0)*.6));$('#mdate').value=Math.round(mDate/DAY);
   select(g.m,false);
-  const dx=Math.max(x1-x0,60),dy=Math.max(y1-y0,60);mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min(200,(W-120)/(dx*1.5),(H-180)/(dy*1.5))};mv.cy-=30/mv.s;
-  setMode('map')}
+  setMode('map');const dx=Math.max(x1-x0,60),dy=Math.max(y1-y0,60);mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min(200,(MW-120)/(dx*1.5),(MH-180)/(dy*1.5)),r:0};mv.cy-=30/mv.s;mdraw()}
 cmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=cmA;closeCm();if(b.dataset.a==='map')showInMap(a);else{select(a,false);setPanel(true)}});
 addEventListener('pointerdown',e=>{if(!cmenu.hidden&&!cmenu.contains(e.target))closeCm()},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!cmenu.hidden){closeCm();e.stopPropagation()}},true);
 addEventListener('blur',closeCm);
 cv.addEventListener('contextmenu',e=>{const r=cv.getBoundingClientRect();const a=P?hit(e.clientX-r.left,e.clientY-r.top):null;if(!a)return;e.preventDefault();tip.style.display='none';openCm(a,e.clientX,e.clientY)});
 gc.addEventListener('contextmenu',e=>{const r=gc.getBoundingClientRect();const row=gRowAt(e.clientY-r.top);if(!row||row.sum)return;e.preventDefault();tip.style.display='none';openCm(gAct(row),e.clientX,e.clientY)});
-window.__gantt={get G(){return G},get gv(){return gv},set gv(v){gv=v;gdraw()},gdraw,gShut};
+
+/* ---------- map above the time-location view ---------- */
+let mvMap=null,mvPip=null,mvKind='map';
+function useView(k){if(k===mvKind)return;if(mvKind==='map')mvMap=mv;else mvPip=mv;mv=k==='map'?mvMap:mvPip;mvKind=k;if(k==='pip')pipFocused=!!mv}
+const mainKey=()=>'dv-main:'+(TP?.file||'')+':'+([...(TP?.A.by.values()||[])].find(o=>o._cls==='domain__Project')?.name||'');
+// main line: start at the location with most tasks and follow locations whose ends meet and keep the direction
+function mainLine(m){
+  try{const saved=JSON.parse(store.get(mainKey())||'null');if(Array.isArray(saved)){const ok=saved.filter(id=>m.locById.get(id)?.cl.length>1);if(ok.length)return {ids:ok,manual:true}}}catch{}
+  const L_=m.locs.filter(l=>l.cl.length>1);if(!L_.length)return {ids:[],manual:false};
+  const len=l=>Math.abs(l.s1-l.s0),score=l=>l.ntask*1000+len(l);
+  const end=(l,tail)=>{const p=tail?l.cl.at(-1):l.cl[0];return [p[1],p[2]]};
+  const tan=(l,tail)=>{const a=clAt(l.cl,tail?l.s1:l.s0),b=clAt(l.cl,tail?Math.max(l.s0,l.s1-30):Math.min(l.s1,l.s0+30));const dx=a[0]-b[0],dy=a[1]-b[1],n=Math.hypot(dx,dy)||1;return [dx/n,dy/n]}; // pointing outwards
+  const seed=L_.reduce((b,l)=>score(l)>score(b)?l:b);const used=new Set([seed.id]);
+  const chain=[{l:seed,rev:false}];
+  const grow=fwd=>{for(let guard=0;guard<50;guard++){const e=fwd?chain.at(-1):chain[0];const atTail=fwd!==e.rev;const P_=end(e.l,atTail),d=tan(e.l,atTail);
+      let best=null;for(const l of L_){if(used.has(l.id)||!(l.ntask>0||len(l)>300))continue;
+        for(const t of [false,true]){const q=end(l,t);const gap=Math.hypot(q[0]-P_[0],q[1]-P_[1]);if(gap>Math.max(30,len(e.l)*.01))continue;
+          const o=tan(l,!t);const cos=-(o[0]*d[0]+o[1]*d[1])*-1;if(o[0]*d[0]+o[1]*d[1]<Math.cos(60*Math.PI/180))continue;
+          const sc=score(l)-gap;if(!best||sc>best.sc)best={l,rev:fwd?t:!t,sc}}}
+      if(!best)return;used.add(best.l.id);const it={l:best.l,rev:best.rev};fwd?chain.push(it):chain.unshift(it)}};
+  grow(true);grow(false);
+  return {ids:chain.map(c=>c.l.id),rev:new Map(chain.map(c=>[c.l.id,c.rev])),manual:false}}
+function fitWorld(pts,dir){if(!pts.length||!MW)return;
+  let mx=0,my=0;pts.forEach(p=>{mx+=p[0];my+=p[1]});mx/=pts.length;my/=pts.length;let sxx=0,syy=0,sxy=0;pts.forEach(p=>{const x=p[0]-mx,y=p[1]-my;sxx+=x*x;syy+=y*y;sxy+=x*y});
+  let a=.5*Math.atan2(2*sxy,sxx-syy);if(sxx+syy<1&&dir)a=Math.atan2(dir[1],dir[0]);if(dir&&Math.cos(a)*dir[0]+Math.sin(a)*dir[1]<0)a+=Math.PI;
+  const c=Math.cos(a),s_=Math.sin(a);let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;pts.forEach(([x,y])=>{const qx=c*x+s_*y,qy=s_*x-c*y;x0=Math.min(x0,qx);x1=Math.max(x1,qx);y0=Math.min(y0,qy);y1=Math.max(y1,qy)});
+  const padX=40,padT=46,padB=28;const sc=Math.min(60,(MW-2*padX)/Math.max(x1-x0,40),(MH-padT-padB)/Math.max(y1-y0,20));
+  const qcx=(x0+x1)/2,qcy=(y0+y1)/2-(padT-padB)/2/sc;mv={s:sc,r:a,cx:c*qcx+s_*qcy,cy:s_*qcx-c*qcy}}
+function pipFocus(force){if(!MAP||!MW)return;pipFocused=true;
+  const ids=new Set(selSet.size?[...selSet.keys()]:sel&&!sel._loc?[sel.id]:[]);const pts=[];let dir=[0,0];
+  if(ids.size){MAP.acts.forEach(m=>{if(!ids.has(m.id))return;const l=MAP.locById.get(m.loc);if(!l||l.cl.length<2)return;const i=m.info,a=Math.min(i.s0,i.s1),b=Math.max(i.s0,i.s1);
+      clSub(l.cl,a,b).forEach(p=>pts.push(p));const A_=clAt(l.cl,Math.max(l.s0,a-1)),B_=clAt(l.cl,Math.min(l.s1,b+1));dir[0]+=B_[0]-A_[0];dir[1]+=B_[1]-A_[1]})}
+  if(!pts.length){const M_=MAP.main;(M_?.ids||[]).forEach(id=>{const l=MAP.locById.get(id);l.cl.forEach(p=>pts.push([p[1],p[2]]));const rv=M_.rev?.get(id)?-1:1;dir[0]+=rv*(l.cl.at(-1)[1]-l.cl[0][1]);dir[1]+=rv*(l.cl.at(-1)[2]-l.cl[0][2])})}
+  if(!pts.length){mfit();return}
+  fitWorld(pts,Math.hypot(dir[0],dir[1])>0?dir:null)}
+let pipRaf=0;const pipDraw=()=>{if(!pipRaf)pipRaf=requestAnimationFrame(()=>{pipRaf=0;mdraw()})};
+function pipHover(px,py,a){if(!MAP)return;let ch=false;
+  if(py>M.t){const t=Math.min(MAP.t[1],Math.max(MAP.t[0],iY(py)));if(Math.abs(t-mDate)>DAY/2){mDate=t;ch=true}}
+  let h=null;if(a){h=MAP.acts.find(x=>x.id===a.id)||null}
+  else if(px>M.l&&py>M.t){const c=iX(px),sc=P.sections.find(s=>!s.stacked&&c>=Math.min(s.from,s.to)&&c<=Math.max(s.from,s.to));const l=sc&&MAP.locById.get(sc.id);
+    if(l&&l.cl.length>1){const st=sc.s0+(c-sc.from)/((sc.to-sc.from)||1)*(sc.s1-sc.s0);h={_loc:true,id:l.id,name:l.name,st,pt:clAt(l.cl,st)}}}
+  if((h&&(h.id+(h.st||'')))!==(mHover&&(mHover.id+(mHover.st||''))))ch=true;mHover=h;if(ch)pipDraw()}
+cv.addEventListener('pointerleave',()=>{if(pipActive()&&mHover){mHover=null;pipDraw()}});
+{const b=$('#tpip');const sync=()=>{b.setAttribute('aria-pressed',pipOn);b.classList.toggle('on',pipOn)};sync();
+ b.onclick=()=>{pipOn=!pipOn;store.set('dv-pip',pipOn?'1':'0');sync();setMode(mode)}}
+$('#pipfit').onclick=()=>{pipFocus(true);mdraw()};
+{const g=$('#pipgrip');let d=null;
+ g.addEventListener('pointerdown',e=>{d={y:e.clientY,h:MH};g.setPointerCapture(e.pointerId);g.classList.add('drag')});
+ g.addEventListener('pointermove',e=>{if(!d)return;pipH=d.h+e.clientY-d.y;resize()});
+ const end=()=>{if(!d)return;d=null;g.classList.remove('drag');pipH=MH;store.set('dv-piph',String(Math.round(pipH)));pipFocus(true);mdraw()};
+ g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+ g.addEventListener('dblclick',()=>{pipH=260;resize();end()})}
+function mlRender(){const box=$('#mllist');if(!MAP){box.innerHTML='';return}const on=new Set(MAP.main?.ids||[]);
+  const L_=MAP.locs.filter(l=>l.cl.length>1);const a=(MAP.main?.ids||[]).map(id=>MAP.locById.get(id)),b=L_.filter(l=>!on.has(l.id)).sort((p,q)=>q.ntask-p.ntask||String(p.name).localeCompare(String(q.name),'nb',{numeric:true}));
+  const row=l=>`<label><input type="checkbox" data-id="${esc(l.id)}"${on.has(l.id)?' checked':''}><span>${esc(l.name||'(uten navn)')}</span><small>${l.ntask} oppg.</small></label>`;
+  box.innerHTML=a.map(row).join('')+(a.length&&b.length?'<div class="mlsep"></div>':'')+b.map(row).join('');
+  $('#mlauto').disabled=!MAP.main?.manual}
+$('#mllist').addEventListener('change',()=>{const ids=[...$('#mllist').querySelectorAll('input:checked')].map(i=>i.dataset.id);
+  // keep the chain order for locations already in it, add new ones at the end
+  const old=MAP.main?.ids||[];const ord=[...old.filter(id=>ids.includes(id)),...ids.filter(id=>!old.includes(id))];
+  store.set(mainKey(),JSON.stringify(ord));MAP.main={ids:ord,manual:true,rev:MAP.main?.rev};if(!selSet.size&&!sel){pipFocus(true)}mdraw();$('#mlauto').disabled=false});
+$('#mlauto').onclick=()=>{try{localStorage.removeItem(mainKey())}catch{}MAP.main=mainLine(MAP);mlRender();if(!selSet.size&&!sel)pipFocus(true);mdraw()};
+{const m=$('#mlmenu'),b=$('#pipmain');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;mlRender();const r=b.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6)+'px'})}
+window.__pip={pipFocus,get MAP(){return MAP},get mv(){return mv},mainLine};window.__gantt={get G(){return G},get gv(){return gv},set gv(v){gv=v;gdraw()},gdraw,gShut};
 window.__map={setMode,get MAP(){return MAP},setDate:d=>{mDate=d;mdraw()},get mv(){return mv},set mv(v){mv=v;mdraw()}};
 
 {const lk=linkFromQuery();if(lk)openLink(lk)}
