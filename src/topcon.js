@@ -49,7 +49,7 @@ function tpTaskName(t,get){const m=get(t.material);if(t.autoname&&m?.name)return
 // DynaRoad «Mass usage» is not stored; derived from the material's suitabilities:
 // facility = a source is refined into other materials («Add refined»: crusher, depot, stockpile), cut = may deliver (destinations), fill = may receive (sources), else none
 function tpMassUsage(m){if(!m)return 'None';const S=m.sources||[];
-  if(S.some(e=>Array.isArray(e)&&Array.isArray(e[1])&&Array.isArray(e[1][1])&&e[1][1].some(r=>Array.isArray(r)&&r[0]!==e[0])))return 'Facility';
+  if(S.some(e=>Array.isArray(e)&&Array.isArray(e[1])&&Array.isArray(e[1][1])&&e[1][1].some(r=>Array.isArray(r))))return 'Facility';
   if((m.destinations||[]).length)return 'Cut';if(S.length)return 'Fill';return 'None'}
 function tpFilters(A){
   const all=[...A.by.values()];
@@ -401,13 +401,13 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   // Topcon's own choice: a task that delivers masses is shown as source first, a task that only receives as destination first
   // material decides cut/fill: a cut material lists destinations it may deliver to, a fill material lists sources it may receive from
   const cut=(mat?.destinations||[]).length>0,fill=(mat?.sources||[]).length>0;
-  const mu=tpMassUsage(mat);const kind=mu==='Cut'?'cut':mu==='Fill'?'fill':hs.some(h=>h.parent===id)&&!hs.some(h=>h.destination===id)?'cut':hs.length?'fill':cut?'cut':'fill';const auto=kind==='cut'?'sd':'ds';
+  const mu=tpMassUsage(mat);const kind=mu==='Cut'?'cut':mu==='Fill'?'fill':mu==='Facility'?(hs.some(h=>h.parent===id)?'cut':'fill'):hs.some(h=>h.parent===id)&&!hs.some(h=>h.destination===id)?'cut':hs.length?'fill':cut?'cut':'fill';const auto=kind==='cut'?'sd':'ds';
   tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,auto,kind,views:{sd:{cols:cols('Source/Destination'),rows:tree(false)},ds:{cols:cols('Destination/Source'),rows:tree(true)}},
     cols:cols('Source/Destination'),rows:tree(false),empty:'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
   // Allowed hauls: the material's allowed sources (with conversion factor) and destinations, plus task exceptions
   const U=k=>get(k)?.unit||'';const src=[];(mat?.sources||[]).forEach(e=>{const f=Array.isArray(e[1])?e[1][0]:e[1],ref=Array.isArray(e[1])&&Array.isArray(e[1][1])?e[1][1]:[];
     src.push([get(e[0])?.name||'?',N(f,3),U(e[0])&&unit?U(e[0])+' → '+unit:'']);
-    ref.filter(r=>Array.isArray(r)&&r[0]!==e[0]).forEach(r=>src.push(['    ↳ '+(get(r[0])?.name||'?'),N(r[1],3),U(e[0])&&U(r[0])?U(e[0])+' → '+U(r[0]):'']))});
+    ref.filter(r=>Array.isArray(r)).forEach(r=>src.push(['    ↳ '+(r[0]===e[0]?'lagres som samme type':(get(r[0])?.name||'?')),N(r[1],3),U(e[0])&&U(r[0])?U(e[0])+' → '+U(r[0]):'']))});
   const dst=(mat?.destinations||[]).map(e=>[get(Array.isArray(e)?e[0]:e)?.name||'?',N(Array.isArray(e)&&Array.isArray(e[1])?e[1][0]:null,3)]);
   tabs.push({id:'a',label:'Allowed hauls',parts:[
     {title:'Hauls possible from (kilder for '+(mat?.name||'materialet')+'; ↳ = refined)',cols:[['Material'],['Coefficient'],['Units']],rows:src,empty:'Ingen kilder.'},
