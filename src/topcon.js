@@ -158,6 +158,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
   for(const t of tasks){
     if((t.children||[]).some(isTask))continue; // sum task
     if(!FL.fn(t))continue;
+    if(t.__dynamic?.['TimeLocationView/visible']===false)continue; // hidden in DynaRoad's time-location view
     const map=maps.get(t.location)||(opt.all?(s=>s):null);if(!map)continue;
     const iv=(t.intervals||[]).filter(v=>v&&v.length>=2).map(v=>[+v[0],+v[1],+(v[2]||0)]).sort((p,q)=>p[0]-q[0]);
     const t0=tpTime(t.startTime),t1=tpTime(t.finishTime);if(!iv.length||!isFinite(t0)||!isFinite(t1))continue;
