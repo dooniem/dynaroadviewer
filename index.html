@@ -822,13 +822,13 @@ const iX=x=>view.x0+(x-M.l)/(W-M.l-M.r)*(view.x1-view.x0);
 const iY=y=>view.t0+(y-M.t)/(H-M.t-M.b)*(view.t1-view.t0);
 const probe=document.createElement('i');probe.style.display='none';document.body.append(probe);
 function css(v){probe.style.color=`var(${v})`;return getComputedStyle(probe).color}
-function resize(){const r=wrap.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=r.width;const pip=pipActive();const ph=pip?Math.round(Math.max(120,Math.min(r.height-180,pipH))):0;wrap.style.setProperty('--pipH',ph+'px');
+function resize(){const r=wrap.getBoundingClientRect();if(r.width<80||r.height<80)return;dpr=window.devicePixelRatio||1;W=r.width;const pip=pipActive();const ph=pip?Math.round(Math.max(120,Math.min(r.height-180,pipH))):0;wrap.style.setProperty('--pipH',ph+'px');
   H=pip?r.height-ph-8:r.height;if(pip&&(MW!==W||MH!==ph)&&typeof pipFocused!=='undefined')pipFocused=false;MW=W;MH=pip?ph:H;cv.width=W*dpr;cv.height=H*dpr;const m=document.getElementById('mc');if(m){m.width=MW*dpr;m.height=MH*dpr}const g_=document.getElementById('gc');if(g_){g_.width=W*dpr;g_.height=H*dpr}draw();if(typeof gdraw==='function'&&mode==='gantt')gdraw();if(typeof mdraw==='function')mdraw()}
 
 function match(a){return !q||a.name.toLowerCase().includes(q)}
 function nice(span,px,minPx){const raw=span/(px/minPx),p=10**Math.floor(Math.log10(raw));return [1,2,5,10].map(m=>m*p).find(s=>s>=raw)}
 
-function draw(){
+function draw(){if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)&&isFinite(view.t0)&&isFinite(view.t1)&&view.x1-view.x0>1e-3&&view.t1-view.t0>3600e3))view={...ext};
   if(!P||!W)return;
   const bg=css('--bg'),ink=css('--ink'),mute=css('--mute'),ln=css('--line');
   const dark=(()=>{const m=bg.match(/\d+/g)||[255];return (+m[0]+ +m[1]+ +m[2])<300})();
@@ -986,7 +986,7 @@ function zoom(cx,cy,f,ax){const c=iX(cx),t=iY(cy);
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();const f=Math.exp((e.deltaY||e.deltaX)*.0015);zoom(e.clientX-r.left,e.clientY-r.top,f,e.shiftKey?'y':e.altKey?'x':e.clientX-r.left<M.l?'y':e.clientY-r.top<M.t?'x':null)},{passive:false});
 const ptrs=new Map();let pinch=null;
 let downAt=null;
-cv.addEventListener('pointerdown',e=>{
+cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0&&e.button!==1)return;
   if((zmode||e.shiftKey)&&e.isPrimary&&!ptrs.size){const r=cv.getBoundingClientRect();zb={x0:e.clientX-r.left,y0:e.clientY-r.top,x1:e.clientX-r.left,y1:e.clientY-r.top};cv.setPointerCapture(e.pointerId);tip.style.display='none';return}
   downAt={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.classList.add('drag');tip.style.display='none';
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}}});
@@ -1007,7 +1007,7 @@ const up=e=>{if(zb){const b=zb;zb=null;setZ(false);
       if(xb-xa>4&&yb-ya>4){const v={x0:iX(xa),x1:iX(xb),t0:iY(ya),t1:iY(yb)};if(v.x1-v.x0<20){const c=(v.x0+v.x1)/2;v.x0=c-10;v.x1=c+10}if(v.t1-v.t0<DAY){const c=(v.t0+v.t1)/2;v.t0=c-DAY/2;v.t1=c+DAY/2}view=v}}
     draw();return}
   if(downAt&&e.type==='pointerup'&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<5&&ptrs.size===1){const r=cv.getBoundingClientRect();select(hit(e.clientX-r.left,e.clientY-r.top),e.ctrlKey||e.metaKey)}downAt=null;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)cv.classList.remove('drag')};
-cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))up(e)});
 cv.addEventListener('pointerleave',()=>{if(hover){hover=null;draw()}tip.style.display='none'});
 cv.addEventListener('dblclick',()=>{view={...ext};draw()});
 $('#fit').onclick=()=>{if(mode==='gantt'){gfit();gdraw()}else if(mode==='map'){mfit();mdraw()}else{view={...ext};draw()}};
@@ -1188,7 +1188,9 @@ function openArchive(A,file){setDemo(A.app==='fiktiv eksempelplan');
       const opt=l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`;lsel.innerHTML=(L.list.length?`<optgroup label="Location layouts">${L.list.map(opt).join('')}</optgroup>`:'')+(L.locs.length?`<optgroup label="Locations">${L.locs.map(opt).join('')}</optgroup>`:'');
       const all=[...L.list,...L.locs];lsel.value=(all.find(l=>l.id===L.active||l.id==='loc:'+L.active)||L.list[0]||L.locs.find(l=>l.root)||all[0]).id;lsel.hidden=false;
       const F=tpFilters(A);fsel.innerHTML='<option value="">(Ingen filter)</option>'+F.list.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');TP.fl={tl:F.active,gantt:F.gantt};fsel.value=mode==='gantt'?F.gantt:F.active;fsel.hidden=false;
-      if(mode==='map')setMode('map');showLayout(lsel.value)}
+      if(mode==='map')setMode('map');showLayout(lsel.value);
+      // a newly opened plan always starts with the whole plan in view, with no half-finished drag or zoom box
+      ptrs.clear();pinch=null;downAt=null;zb=null;cv.classList.remove('drag');view={...ext};draw()}
 /* ---------- open a plan from a link: viewer.html?https://firma.sharepoint.com/.../plan.drproj ---------- */
 // To open SharePoint/OneDrive files directly, register a single-page app in Microsoft Entra ID
 // (redirect URI = the address of this page, delegated permission Files.Read.All) and fill in the id below.
