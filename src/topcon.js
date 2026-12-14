@@ -256,7 +256,7 @@ function tpMap(A){
     poly:(L.polygon||[]).filter(p=>Array.isArray(p)&&p.length>=2).map(p=>[num(p[0]),num(p[1])])})).filter(l=>l.cl.length>1||l.poly.length>2);
   const ids=new Set(mv?.graphicsObjects||[]);all.forEach(o=>{if(mv&&o.parent===mv._id)ids.add(o._id)});
   const gfx=[...ids].map(get).filter(Boolean);
-  const polys=[],images=[];let tile=null;
+  const polys=[],images=[],tiles=[];
   for(const o of gfx){
     if(o._cls==='presentation__Polygon'&&Array.isArray(o.points)&&o.points.length>1)
       polys.push({id:o._id,name:String(o.name||'').trim(),color:tpColor(o.color),op:o.opacity??1,stroke:/^#00/.test(o.strokeColor||'#00')?null:tpColor(o.strokeColor),sw:o.strokeWidth||0,visible:o.visible!==false,pts:o.points.map(p=>[num(p[0]),num(p[1])])});
@@ -264,9 +264,12 @@ function tpMap(A){
       const mime=b.startsWith('/9j/')?'image/jpeg':b.startsWith('R0lG')?'image/gif':'image/png';
       images.push({id:o._id,name:o.name||'',src:`data:${mime};base64,${b}`,visible:o.visible!==false,op:o.opacity??1,
         i:[o.imageX1,o.imageY1,o.imageX2,o.imageY2].map(num),w:[o.worldX1,o.worldY1,o.worldX2,o.worldY2].map(num),invX:!!o.invertX,invY:!!o.invertY,keep:o.maintainAspectRatio!==false})}
-    else if(o._cls==='presentation__TileMap')tile={name:o.name,url:o.url,op:o.opacity??1,visible:o.visible!==false}
+    else if(o._cls==='presentation__TileMap'&&o.url&&!/virtualearth\.net/i.test(o.url)) // Bing Maps for Enterprise is retired: skip it
+      tiles.push({id:o._id,name:String(o.name||'Kartlag').trim(),url:String(o.url),op:o.opacity??1,visible:o.visible!==false,z0:o.minZoom??0,z1:o.maxZoom??22,sub:(o.subdomains||[]).filter(Boolean),
+        bb:o.customAreaOfUse?[o.westBoundLongitude,o.southBoundLatitude,o.eastBoundLongitude,o.northBoundLatitude].map(Number):null,idx:o.childIndex??0})
   }
-  return {crs:proj?.coordinateSystem||'',locs,polys,images,tile};
+  tiles.sort((a,b)=>a.idx-b.idx);
+  return {crs:proj?.coordinateSystem||'',locs,polys,images,tiles};
 }
 /* projected coordinates (EPSG) <-> WGS84, transverse Mercator on GRS80 (NTM 5105-5130, UTM 25832-25835) */
 function tpCrs(code){

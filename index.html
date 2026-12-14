@@ -118,7 +118,7 @@ dialog p,dialog li{font-size:14.5px}
 .tab:hover{color:var(--ink)}
 .tab[aria-selected=true]{background:var(--bg);color:var(--ink);box-shadow:0 1px 2px #0002,0 0 0 1px var(--line)}
 #mbar{position:absolute;left:10px;right:10px;bottom:10px;display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:8px 10px;background:color-mix(in srgb,var(--bg) 92%,transparent);border:1px solid var(--line);border-radius:8px;font-size:13px;z-index:2}
-#mbar[hidden]{display:none}.btn:disabled,#mbar input:disabled{opacity:.45;cursor:default;pointer-events:none}
+#mbar[hidden]{display:none}#mlayers{display:contents}#mlayers[hidden]{display:none}.btn:disabled,#mbar input:disabled{opacity:.45;cursor:default;pointer-events:none}
 #mbar{box-shadow:0 6px 20px -8px #0003}
 input[type=range],input[type=checkbox]{accent-color:var(--acc)}
 footer{font-size:12.5px}
@@ -184,7 +184,7 @@ footer{font-size:12.5px}
     <span id="mdl"></span>
     <button id="mtoday" class="btn" title="Gå til dagens dato">I dag</button>
     <span id="mact"></span>
-    <select id="mbg" aria-label="Bakgrunnskart"><option value="none">Bakgrunn: ingen</option><option value="topo" selected>Bakgrunn: Kartverket topo</option><option value="topograatone">Bakgrunn: Kartverket gråtone</option></select>
+    <select id="mbg" aria-label="Bakgrunnskart"><option value="none">Bakgrunn: ingen</option><option value="topo" selected>Bakgrunn: Kartverket topo</option><option value="topograatone">Bakgrunn: Kartverket gråtone</option></select><span id="mlayers" hidden></span>
     <select id="mspan" aria-label="Periode" title="Vis alle aktiviteter i en periode fra valgt dato"><option value="0">Periode: én dag</option><option value="7">Periode: 1 uke</option><option value="14">Periode: 2 uker</option><option value="30">Periode: 1 måned</option><option value="91">Periode: 3 måneder</option><option value="182">Periode: 6 måneder</option><option value="365">Periode: 1 år</option><option value="all">Hele planen (alt i filteret)</option></select>
     <button id="mdone" class="btn" type="button" aria-pressed="false" title="Behold aktiviteter som er ferdige før valgt dato, dempet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Ferdige</span></button>
     <button id="mnames" class="btn" type="button" aria-pressed="true" title="Vis eller skjul navn på aktivitetene i kartet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h9M3.5 14.5h11"/></svg><span>Navn</span></button>
@@ -540,7 +540,7 @@ function tpMap(A){
     poly:(L.polygon||[]).filter(p=>Array.isArray(p)&&p.length>=2).map(p=>[num(p[0]),num(p[1])])})).filter(l=>l.cl.length>1||l.poly.length>2);
   const ids=new Set(mv?.graphicsObjects||[]);all.forEach(o=>{if(mv&&o.parent===mv._id)ids.add(o._id)});
   const gfx=[...ids].map(get).filter(Boolean);
-  const polys=[],images=[];let tile=null;
+  const polys=[],images=[],tiles=[];
   for(const o of gfx){
     if(o._cls==='presentation__Polygon'&&Array.isArray(o.points)&&o.points.length>1)
       polys.push({id:o._id,name:String(o.name||'').trim(),color:tpColor(o.color),op:o.opacity??1,stroke:/^#00/.test(o.strokeColor||'#00')?null:tpColor(o.strokeColor),sw:o.strokeWidth||0,visible:o.visible!==false,pts:o.points.map(p=>[num(p[0]),num(p[1])])});
@@ -548,9 +548,12 @@ function tpMap(A){
       const mime=b.startsWith('/9j/')?'image/jpeg':b.startsWith('R0lG')?'image/gif':'image/png';
       images.push({id:o._id,name:o.name||'',src:`data:${mime};base64,${b}`,visible:o.visible!==false,op:o.opacity??1,
         i:[o.imageX1,o.imageY1,o.imageX2,o.imageY2].map(num),w:[o.worldX1,o.worldY1,o.worldX2,o.worldY2].map(num),invX:!!o.invertX,invY:!!o.invertY,keep:o.maintainAspectRatio!==false})}
-    else if(o._cls==='presentation__TileMap')tile={name:o.name,url:o.url,op:o.opacity??1,visible:o.visible!==false}
+    else if(o._cls==='presentation__TileMap'&&o.url&&!/virtualearth\.net/i.test(o.url)) // Bing Maps for Enterprise is retired: skip it
+      tiles.push({id:o._id,name:String(o.name||'Kartlag').trim(),url:String(o.url),op:o.opacity??1,visible:o.visible!==false,z0:o.minZoom??0,z1:o.maxZoom??22,sub:(o.subdomains||[]).filter(Boolean),
+        bb:o.customAreaOfUse?[o.westBoundLongitude,o.southBoundLatitude,o.eastBoundLongitude,o.northBoundLatitude].map(Number):null,idx:o.childIndex??0})
   }
-  return {crs:proj?.coordinateSystem||'',locs,polys,images,tile};
+  tiles.sort((a,b)=>a.idx-b.idx);
+  return {crs:proj?.coordinateSystem||'',locs,polys,images,tiles};
 }
 /* projected coordinates (EPSG) <-> WGS84, transverse Mercator on GRS80 (NTM 5105-5130, UTM 25832-25835) */
 function tpCrs(code){
@@ -1251,10 +1254,11 @@ let dlP=null;const getDownloads=()=>dlP||(dlP=(window.claude?.use?window.claude.
 $('#pdf').onclick=()=>openPdfDialog();
 $('#pcancel').onclick=()=>pdlg.close();
 // draw the map panel off screen at print size: same centre, rotation and horizontal extent as on screen
-function renderMap(wCss,hCss,scale){const off=document.createElement('canvas');off.width=Math.round(wCss*scale);off.height=Math.round(hCss*scale);
+let pdfRendering=false;
+function renderMap(wCss,hCss,scale){pdfRendering=true;const off=document.createElement('canvas');off.width=Math.round(wCss*scale);off.height=Math.round(hCss*scale);
   const sv={mctx,MW,MH,dpr,mv,mHover};const k=wCss/MW;
   try{mctx=off.getContext('2d');MW=wCss;MH=hCss;dpr=scale;mv={...sv.mv,s:sv.mv.s*k};mHover=null;mdraw()}
-  finally{({mctx,MW,MH,dpr,mv,mHover}=sv);mdraw()}
+  finally{({mctx,MW,MH,dpr,mv,mHover}=sv);pdfRendering=false;mdraw()}
   return off}
 function renderChart(wCss,hCss,scale,v){
   const off=document.createElement('canvas');off.width=Math.round(wCss*scale);off.height=Math.round(hCss*scale);
@@ -1541,7 +1545,7 @@ function clSub(cl,a,b){if(a>b)[a,b]=[b,a];const o=[clAt(cl,a)];cl.forEach(p=>{if
 function offsetPath(sp,d){if(!d||sp.length<2)return sp;return sp.map((p,i)=>{const a=sp[Math.max(0,i-1)],b=sp[Math.min(sp.length-1,i+1)];const dx=b[0]-a[0],dy=b[1]-a[1],l=Math.hypot(dx,dy)||1;return [p[0]-dy/l*d,p[1]+dx/l*d]})}
 function mapBuild(){
   if(!TP){MAP=null;return}
-  const m=tpMap(TP.A);m.proj=tpCrs(m.crs);
+  const m=tpMap(TP.A);m.proj=tpCrs(m.crs);TP.lay=null;
   m.acts=tpBuild(TP.A,lsel.value,TP.fl.tl,{all:true}).activities;
   m.locById=new Map(m.locs.map(l=>[l.id,l]));
   {const nm=new Map(m.acts.map(x=>[x.id,x.name]));m.preds=new Map();[...TP.A.by.values()].forEach(o=>{if(o._cls==='domain__Dependency'&&nm.has(o.parent)&&nm.has(o.successor)){const k=o.successor;if(!m.preds.has(k))m.preds.set(k,[]);m.preds.get(k).push(nm.get(o.parent))}})}
@@ -1549,11 +1553,11 @@ function mapBuild(){
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;const inc=(x,y)=>{if(isFinite(x)&&isFinite(y)){x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)}};
   m.locs.forEach(l=>{l.cl.forEach(p=>inc(p[1],p[2]));l.poly.forEach(p=>inc(p[0],p[1]))});
   if(!isFinite(x0))m.polys.forEach(p=>p.pts.forEach(q=>inc(q[0],q[1])));
-  m.bbox=isFinite(x0)?[x0,y0,x1,y1]:[0,0,1000,1000];
+  m.bbox=isFinite(x0)?[x0,y0,x1,y1]:[0,0,1000,1000];m.noGeo=!isFinite(x0);
   let t0=Infinity,t1=-Infinity;m.acts.forEach(a=>{if(a.info){t0=Math.min(t0,a.info.t0);t1=Math.max(t1,a.info.t1)}});
   m.t=isFinite(t0)?[t0,t1]:[Date.now(),Date.now()+DAY];
   m.images.forEach(im=>{im.el=new Image();im.el.onload=()=>mode==='map'&&mdraw();im.el.src=im.src});
-  const keepView=MAP&&MAP.src===TP;m.src=TP;MAP=m;pipFocused=false;m.main=mainLine(m);
+  const keepView=MAP&&MAP.src===TP;m.src=TP;MAP=m;pipFocused=false;m.main=mainLine(m);layerBar();if(m.noGeo&&m.tiles.length)layerExtent(m,m.tiles.find(layerOn)||m.tiles[0]);
   const md=$('#mdate');md.min=Math.floor(m.t[0]/DAY);md.max=Math.ceil(m.t[1]/DAY);
   // new plan: forget both map views (tab and panel) so each starts at its default fit, even with Frys on
   if(!keepView){mDate=Math.min(m.t[1],Math.max(m.t[0],Date.now()));mvMap=null;mvPip=null;mv=null;pipTarget='';syncMapFlip();if(!pipActive())mfit()}
@@ -1561,20 +1565,42 @@ function mapBuild(){
 }
 function mfit(){if(!MAP||!MW)return;const [x0,y0,x1,y1]=MAP.bbox;const pad=40;mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min((MW-2*pad)/((x1-x0)||1),(MH-2*pad-60)/((y1-y0)||1))};mv.cy-=30/mv.s}
 const tileUrl=(L,z,x,y)=>`https://cache.kartverket.no/v1/wmts/1.0.0/${L}/default/webmercator/${z}/${y}/${x}.png`;
-function drawTiles(c){
-  const L=$('#mbg').value;if(L==='none'||!MAP.proj||bgBlocked)return;
+// tile layers stored in the plan file (presentation__TileMap): XYZ/TMS url templates with {z} {x} {y} {s} {q}; '?flipY=true' (DynaRoad) = TMS rows counted from the bottom
+function fileTileUrl(T,z,x,y){let u=T.url;const flip=/[?&]flipY=true/i.test(u);if(flip){y=2**z-1-y;u=u.replace(/([?&])flipY=true&?/i,'$1').replace(/[?&]$/,'')}
+  const q=[...Array(z)].map((_,i)=>{const b=z-i-1,m=1<<b;return ((x&m)?1:0)+((y&m)?2:0)}).join('');
+  return u.replace(/\{z\}/g,z).replace(/\{x\}/g,x).replace(/\{y\}/g,y).replace(/\{-y\}/g,2**z-1-y).replace(/\{q\}/g,q).replace(/\{s\}/g,T.sub.length?T.sub[(x+y)%T.sub.length]:'')}
+const layerOn=T=>{const h=layerState();return h[T.id]??T.visible};
+function layerState(){if(!TP)return {};if(!TP.lay){try{TP.lay=JSON.parse(pget('layers')||'{}')}catch{TP.lay={}}}return TP.lay}
+function layerBar(){const box=$('#mlayers');const L=MAP?.tiles||[];box.hidden=!L.length;
+  box.innerHTML=L.map(T=>`<button class="btn" type="button" data-l="${esc(T.id)}" aria-pressed="${layerOn(T)}" title="Kartlag fra plan-fila: ${esc(T.url.replace(/\?.*$/,''))}"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m10 3.5 7 3.5-7 3.5L3 7z"/><path d="m3 10.5 7 3.5 7-3.5M3 14l7 3.5 7-3.5"/></svg><span>${esc(T.name)}</span></button>`).join('');
+  box.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.getAttribute('aria-pressed')==='true'))}
+// a plan without map geometry: zoom to the tile layer's own extent (TMS metadata: GeoServer/GWC answers with <BoundingBox> in EPSG:3857, or WGS84)
+async function layerExtent(m,T){if(!T||!m.proj)return;const base=T.url.split('{')[0].replace(/\/$/,'');try{
+  const r=await fetch(base);if(!r.ok)return;const d=new DOMParser().parseFromString(await r.text(),'application/xml');const bb=d.querySelector('BoundingBox');if(!bb)return;
+  let [a,b,c,e]=['minx','miny','maxx','maxy'].map(k=>+bb.getAttribute(k));if(![a,b,c,e].every(isFinite))return;
+  const ll=(x,y)=>Math.abs(x)<=180&&Math.abs(y)<=90?[y,x]:[Math.atan(Math.sinh(y/6378137))*180/Math.PI,x/6378137*180/Math.PI];
+  const ps=[ll(a,b),ll(c,e),ll(a,e),ll(c,b)].map(([la,lo])=>m.proj.fwd(la,lo));if(MAP!==m)return;
+  m.bbox=[Math.min(...ps.map(p=>p[0])),Math.min(...ps.map(p=>p[1])),Math.max(...ps.map(p=>p[0])),Math.max(...ps.map(p=>p[1]))];mfit();mdraw()}catch{}}
+function drawTiles(c){if(!MAP.proj)return;const L=$('#mbg').value;
+  if(L!=='none'&&!bgBlocked)drawTileLayer(c,{key:L,url:(z,x,y)=>tileUrl(L,z,x,y),z0:4,z1:18,op:.8,kv:true});
+  (MAP.tiles||[]).forEach(T=>{if(layerOn(T))drawTileLayer(c,{key:'f:'+T.id,url:(z,x,y)=>fileTileUrl(T,z,x,y),z0:Math.max(0,T.z0),z1:Math.min(22,T.z1),op:T.op,bb:T.bb})})}
+function drawTileLayer(c,Ly){const L=Ly.key;
   const P_=MAP.proj;const cs=[[0,0],[MW,0],[0,MH],[MW,MH]].map(([x,y])=>{const [u,v]=unrot(x,y);return P_.inv(iMX(u),iMY(v))});
   const lats=cs.map(c=>c[0]),lons=cs.map(c=>c[1]);const la=(Math.min(...lats)+Math.max(...lats))/2;
-  let z=Math.round(Math.log2(156543.034*Math.cos(la*Math.PI/180)*mv.s));z=Math.max(4,Math.min(18,z));
+  let z=Math.round(Math.log2(156543.034*Math.cos(la*Math.PI/180)*mv.s));z=Math.max(Ly.z0,Math.min(Ly.z1,z));
   const n=2**z,tx=lon=>(lon+180)/360*n,ty=lat=>{const r=lat*Math.PI/180;return (1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*n};
   const lon2=x=>x/n*360-180,lat2=y=>{const k=Math.PI-2*Math.PI*y/n;return 180/Math.PI*Math.atan(.5*(Math.exp(k)-Math.exp(-k)))};
   const xa=Math.floor(tx(Math.min(...lons))),xb=Math.floor(tx(Math.max(...lons))),ya=Math.floor(ty(Math.max(...lats))),yb=Math.floor(ty(Math.min(...lats)));
   if((xb-xa+1)*(yb-ya+1)>220)return;
-  c.save();c.globalAlpha=.8;const base=c.getTransform();
-  for(let x=xa;x<=xb;x++)for(let y=ya;y<=yb;y++){
+  let bx=null;if(Ly.bb){const [w,s_,e,n_]=Ly.bb;bx=[Math.floor(tx(w)),Math.floor(ty(n_)),Math.floor(tx(e)),Math.floor(ty(s_))]}
+  c.save();c.globalAlpha=Ly.op;const base=c.getTransform();
+  for(let x=xa;x<=xb;x++)for(let y=ya;y<=yb;y++){if(x<0||y<0||x>=n||y>=n||bx&&(x<bx[0]||x>bx[2]||y<bx[1]||y>bx[3]))continue;
     const key=L+'/'+z+'/'+x+'/'+y;let t=tiles.get(key);
-    if(!t){t=new Image();t.onload=()=>{t.ok=true;if(mode==='map'||pipActive())pipDraw()};t.onerror=()=>{t.bad=true;if(![...tiles.values()].some(q=>q.ok)){bgBlocked=true;$('#mnote').textContent='Bakgrunnskartet fra Kartverket kunne ikke lastes her. Nettleservinduet i Claude blokkerer eksterne kartbilder. Åpne viewer-fila lokalt i nettleseren for å bruke bakgrunnskart.'}};t.src=tileUrl(L,z,x,y);tiles.set(key,t)}
-    if(!t.ok)continue;
+    if(!t){t=new Image();t.crossOrigin='anonymous';const src=Ly.url(z,x,y);t.onload=()=>{t.ok=true;if(mode==='map'||pipActive())pipDraw()};
+      // without CORS headers: load again plainly (shows on screen, but is left out of the PDF)
+      t.onerror=()=>{if(t.crossOrigin&&!Ly.kv){const u=new Image();u.onload=()=>{u.ok=true;u.taint=true;if(mode==='map'||pipActive())pipDraw()};u.onerror=()=>{u.bad=true};u.src=src;tiles.set(key,u);return}
+        t.bad=true;if(Ly.kv&&![...tiles.entries()].some(([k,q])=>q.ok&&!k.startsWith('f:'))){bgBlocked=true;$('#mnote').textContent='Bakgrunnskartet fra Kartverket kunne ikke lastes her. Nettleservinduet i Claude blokkerer eksterne kartbilder. Åpne viewer-fila lokalt i nettleseren for å bruke bakgrunnskart.'}};t.src=src;tiles.set(key,t)}
+    if(!t.ok||t.taint&&pdfRendering)continue;
     const nw=P_.fwd(lat2(y),lon2(x)),ne=P_.fwd(lat2(y),lon2(x+1)),sw=P_.fwd(lat2(y+1),lon2(x));
     const p0=[MX(nw[0]),MY(nw[1])],p1=[MX(ne[0]),MY(ne[1])],p2=[MX(sw[0]),MY(sw[1])];
     c.setTransform(base);c.transform((p1[0]-p0[0])/256,(p1[1]-p0[1])/256,(p2[0]-p0[0])/256,(p2[1]-p0[1])/256,p0[0],p0[1]);
@@ -1697,6 +1723,7 @@ $('#mplay').onclick=()=>{const b=$('#mplay');if(mPlay){clearInterval(mPlay);mPla
   const st=Math.max(1,Math.round((MAP.t[1]-MAP.t[0])/DAY/300));
   mPlay=setInterval(()=>{mDate+=st*DAY;if(mDate>=MAP.t[1]){mDate=MAP.t[1];clearInterval(mPlay);mPlay=null;b.innerHTML=PLAYI;b.setAttribute('aria-label','Spill av')}$('#mdate').value=Math.round(mDate/DAY);mdraw()},80)};
 {const v=store.get('dv-bg');if(v)$('#mbg').value=v}
+$('#mlayers').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b||!MAP)return;const T=MAP.tiles.find(x=>x.id===b.dataset.l);const h=layerState();h[T.id]=!layerOn(T);pset('layers',JSON.stringify(h));layerBar();mdraw()});
 $('#mbg').onchange=e=>{store.set('dv-bg',e.target.value);bgBlocked=false;$('#mnote').textContent='';tiles.forEach((t,k)=>{if(t.bad)tiles.delete(k)});mdraw()};
 $('#mimg').onchange=mdraw;
 {const sp=$('#mspan');sp.value=store.get('dv-mspan')||'0';if(!sp.value)sp.value='0';const pv=v=>v==='all'?'all':+v;mSpan=pv(sp.value);sp.onchange=()=>{mSpan=pv(sp.value);if(mSpan==='all'&&mPlay)$('#mplay').click();store.set('dv-mspan',sp.value);mdraw()};
