@@ -1355,21 +1355,17 @@ function mdraw(){
   // active work at the chosen date
   mHits=[];const mLab=[];const D=mDate,D1=mDate+mSpan*DAY;let nAct=0,nDone=0;
   // lanes: only tasks whose station ranges overlap on the same location are pushed sideways
-  const act=[],fin=[];MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const sp=taskSpan(a,D,D1);if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)});else if(mDone&&a.info&&a.info.t1<D)fin.push({a,l})});
-  const ends=new Map(),gap=4/mv.s;act.slice().sort((u,v)=>u.lo-v.lo||v.hi-u.hi).forEach(t=>{const e=ends.get(t.l.id)||[];ends.set(t.l.id,e);let k=e.findIndex(x=>x<t.lo-gap);if(k<0){k=e.length;e.push(0)}e[k]=t.hi;t.k=k});
-  // finished tasks (optional): thin and muted on the centerline, under the active ones
-  fin.forEach(({a,l})=>{nDone++;const i=a.info;const pts=clSub(l.cl,Math.min(i.s0,i.s1),Math.max(i.s0,i.s1)).map(p=>[MX(p[0]),MY(p[1])]);const on=sel&&sel.id===a.id||selSet.has(a.id)||mHover&&mHover.id===a.id;
-    c.beginPath();pts.forEach((p,j)=>j?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.lineCap='round';c.lineJoin='round';c.strokeStyle=bg;c.globalAlpha=.6;c.lineWidth=on?7:5;c.stroke();c.strokeStyle=a.color;c.globalAlpha=on?.9:.45;c.lineWidth=on?4:2.5;c.stroke();c.globalAlpha=1;c.lineCap='butt';
-    mHits.push({a,pts});if(on)mLab.push({a,on,pts,front:null})});
-  act.forEach(({a,l,sp,k})=>{nAct++;const off=(k%2?1:-1)*(4+Math.floor(k/2)*5);
+  const act=[];MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const sp=taskSpan(a,D,D1);if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)});else if(mDone&&a.info&&a.info.t1<D){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],fin:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}});
+  const lanes=new Map(),gap=4/mv.s;act.slice().sort((u,v)=>(u.sp.fin?1:0)-(v.sp.fin?1:0)||u.lo-v.lo||v.hi-u.hi).forEach(t=>{const L_=lanes.get(t.l.id)||[];lanes.set(t.l.id,L_);let k=L_.findIndex(iv=>iv.every(([lo,hi])=>t.hi<lo-gap||t.lo>hi+gap));if(k<0){k=L_.length;L_.push([])}L_[k].push([t.lo,t.hi]);t.k=k});
+  act.forEach(({a,l,sp,k})=>{if(sp.fin)nDone++;else nAct++;const off=(k%2?1:-1)*(4+Math.floor(k/2)*5);
     const toS=r=>offsetPath(clSub(l.cl,r[0],r[1]).map(p=>[MX(p[0]),MY(p[1])]),off);
     const all=toS(sp.all),done=toS(sp.block?sp.win:sp.done),on=sel&&sel.id===a.id||selSet.has(a.id)||mHover&&mHover.id===a.id;
     const line=(pts,w,al,dash,col)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.globalAlpha=al;c.lineWidth=w;c.strokeStyle=col||a.color;c.setLineDash(dash||[]);c.lineCap='round';c.lineJoin='round';c.stroke();c.setLineDash([]);c.globalAlpha=1;c.lineCap='butt'};
     // a light casing under every stroke keeps grey and pale colours readable on the background map
     const w=on?6:4;line(all,w+3,.5,null,bg);line(all,w,.38);line(done,w+3.5,.92,null,bg);
-    if(sp.block)line(done,w,.8,[8,5]);else{if(sp.pre)line(toS(sp.pre),w,.55);line(toS(sp.win),w,1)}
+    if(sp.fin)line(all,w,.72);else if(sp.block)line(done,w,.8,[8,5]);else{if(sp.pre)line(toS(sp.pre),w,.55);line(toS(sp.win),w,1)}
     if(sp.front!=null){const f=toS([sp.front,sp.front])[0];c.beginPath();c.arc(f[0],f[1],on?6:4.5,0,7);c.fillStyle=a.color;c.fill();c.lineWidth=1.5;c.strokeStyle=bg;c.stroke()}
-    mHits.push({a,pts:all});mLab.push({a,on,pts:done.length>1?done:all,front:sp.front!=null?toS([sp.front,sp.front])[0]:null})});
+    mHits.push({a,pts:all});mLab.push({a,on,fin:!!sp.fin,pts:done.length>1?done:all,front:sp.front!=null?toS([sp.front,sp.front])[0]:null})});
   if(mHover&&mHover._loc&&mHover.pt){const l=MAP.locById.get(mHover.id),s0=mHover.st,a=clAt(l.cl,s0-.5),b=clAt(l.cl,s0+.5),dx=MX(b[0])-MX(a[0]),dy=MY(b[1])-MY(a[1]),n=Math.hypot(dx,dy)||1,x=MX(mHover.pt[0]),y=MY(mHover.pt[1]),k=Math.max(10,(l.width||0)/2*mv.s+4);
     c.beginPath();c.moveTo(x+dy/n*k,y-dx/n*k);c.lineTo(x-dy/n*k,y+dx/n*k);c.lineWidth=2;c.strokeStyle=css('--acc');c.stroke();c.beginPath();c.arc(x,y,3.5,0,7);c.fillStyle=css('--acc');c.fill()}
   // labels: locations then map polygons
@@ -1377,7 +1373,7 @@ function mdraw(){
     if(l.cl.length>1){p=clAt(l.cl,(l.s0+l.s1)/2)}else{let sx=0,sy=0;l.poly.forEach(q=>{sx+=q[0];sy+=q[1]});p=[sx/l.poly.length,sy/l.poly.length]}
     const x=MX(p[0]),y=MY(p[1]);if(x>0&&y>0&&x<W&&y<H)put(x,y-12,l.name,'600 12px Inter,sans-serif')});
   // activity names: selected/hovered first, then the rest; each tries several spots along its stroke and is skipped if every spot collides
-  {const showAll=mNames,todo=mLab.filter(t=>showAll||t.on).sort((u,v)=>v.on-u.on);
+  {const showAll=mNames,todo=mLab.filter(t=>showAll||t.on).sort((u,v)=>v.on-u.on||u.fin-v.fin);
    const tryPut=(t)=>{const P_=t.pts;if(!P_.length)return;const cand=[];const along=f=>{let L=0;const seg=[];for(let i=1;i<P_.length;i++){const d=Math.hypot(P_[i][0]-P_[i-1][0],P_[i][1]-P_[i-1][1]);seg.push(d);L+=d}
        let want=L*f;for(let i=1;i<P_.length;i++){if(want<=seg[i-1]||i===P_.length-1){const r=seg[i-1]?Math.min(1,want/seg[i-1]):0;const x=P_[i-1][0]+(P_[i][0]-P_[i-1][0])*r,y=P_[i-1][1]+(P_[i][1]-P_[i-1][1])*r;const n=seg[i-1]||1;return [x,y,-(P_[i][1]-P_[i-1][1])/n,(P_[i][0]-P_[i-1][0])/n]}want-=seg[i-1]}return [P_[0][0],P_[0][1],0,-1]};
      const base=t.front?[t.front[0],t.front[1]]:null;[.5,.25,.75,.1,.9].forEach(f=>{const [x,y,nx,ny]=along(f);[1,-1].forEach(sg=>[16,30].forEach(d=>cand.push([x,y,x+nx*d*sg,y+ny*d*sg]))) });
@@ -1387,8 +1383,8 @@ function mdraw(){
        if(lab.some(p=>p.x<b.x+b.w+3&&b.x<p.x+p.w+3&&p.y<b.y+b.h+2&&b.y<p.y+p.h+2))continue;lab.push(b);
        if(Math.hypot(x-ax,y-ay)>12){c.beginPath();c.moveTo(ax,ay);c.lineTo(x,y);c.strokeStyle=t.a.color;c.lineWidth=1.25;c.globalAlpha=.9;c.stroke();c.globalAlpha=1}
        c.beginPath();c.roundRect(b.x,b.y,b.w,b.h,b.h/2);c.fillStyle=bg;c.globalAlpha=.94;c.fill();c.globalAlpha=1;c.lineWidth=t.on?1.5:1;c.strokeStyle=t.on?css('--acc'):t.a.color;c.stroke();
-       c.beginPath();c.arc(b.x+10,y,3.5,0,7);c.fillStyle=t.a.color;c.fill();
-       c.fillStyle=ink;c.textAlign='left';c.textBaseline='middle';c.fillText(txt,b.x+17,y+.5);return}};
+       if(t.fin){c.beginPath();c.moveTo(b.x+6.5,y+.5);c.lineTo(b.x+9,y+3);c.lineTo(b.x+13.5,y-3);c.strokeStyle=t.a.color;c.lineWidth=2;c.lineCap='round';c.lineJoin='round';c.stroke();c.lineCap='butt'}else{c.beginPath();c.arc(b.x+10,y,3.5,0,7);c.fillStyle=t.a.color;c.fill()}
+       c.fillStyle=t.fin&&!t.on?mute:ink;c.textAlign='left';c.textBaseline='middle';c.fillText(txt,b.x+17,y+.5);return}};
    todo.forEach(tryPut)}
   if(mv.s>.15)MAP.polys.filter(p=>p.visible&&p.name).forEach(p=>{let sx=0,sy=0;p.pts.forEach(q=>{sx+=q[0];sy+=q[1]});const x=MX(sx/p.pts.length),y=MY(sy/p.pts.length);if(x>0&&y>0&&x<W&&y<H)put(x,y,p.name,'11px Inter,sans-serif',mute)});
   // scale bar
