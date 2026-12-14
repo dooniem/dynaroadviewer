@@ -224,17 +224,34 @@ footer{font-size:12.5px}
     <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="lcancel" class="btn">Lukk</button><button type="submit" class="btn primary">Åpne</button></div>
   </form>
 </dialog>
-<style>#pform label.chk{display:flex;justify-content:flex-start;align-items:center;gap:8px}#pform label.chk[hidden]{display:none}#pform label.chk input{margin:0;accent-color:var(--acc)}</style>
+<style>#pdlg{max-width:1180px;width:calc(100% - 32px);max-height:calc(100vh - 32px)}#pform{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:20px;min-height:0}#pform .pset{display:grid;gap:10px;align-content:start;overflow:auto;max-height:calc(100vh - 80px);padding-right:4px}#pform h2{margin:0 0 4px}#pform .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pform .pgrid label,#pform .pm label{display:grid;gap:4px;font-size:12.5px;color:var(--mute)}#pform .pgrid .wide{grid-column:1/-1}#pform select,#pform input:not([type=checkbox]){width:100%;box-sizing:border-box;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;min-width:0}#pform fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;margin:0;display:grid;gap:8px}#pform legend{padding:0 4px;font-size:13px;font-weight:600}#pform .hf{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;align-items:center}#pform .hf .hl{font-size:12px;color:var(--mute)}#pform .hf[aria-disabled=true]{opacity:.45;pointer-events:none}#pform .pm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pform .pmb,#pform .pbtn{display:flex;gap:6px;flex-wrap:wrap}#pform .pbtn{justify-content:flex-end}#pform .phint{margin:0;font-size:12px;color:var(--mute)}#pform .pprev{display:grid;align-content:start;justify-items:center;gap:6px;background:var(--panel);border-radius:8px;padding:14px;min-height:0}#pcv{position:static;inset:auto;cursor:default;touch-action:auto;max-width:100%;box-shadow:0 2px 10px #0002;background:#fff}@media (max-width:820px){#pform{grid-template-columns:1fr}}#pform label.chk{display:flex;justify-content:flex-start;align-items:center;gap:8px}#pform label.chk[hidden]{display:none}#pform label.chk input{margin:0;accent-color:var(--acc)}</style>
 <dialog id="pdlg">
-  <h2>Lag PDF</h2>
-  <form id="pform" method="dialog" style="display:grid;gap:12px">
-    <label>Papir <select id="ppaper"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>
-    <label>Retning <select id="porient"><option value="l" selected>Liggende</option><option value="p">Stående</option></select></label>
-    <label>Utsnitt <select id="parea"><option value="view" selected>Det du ser nå</option><option value="all">Hele planen</option></select></label>
-    <label class="chk" id="pmaprow" hidden><input type="checkbox" id="pmap" checked> Ta med kartpanelet over diagrammet</label>
-    <label class="chk"><input type="checkbox" id="ptitle" checked> Tittel og dato øverst</label>
-    <p id="pmsg" class="pe" role="status"></p>
-    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="pcancel" class="btn">Avbryt</button><button type="submit" id="pgo" class="btn primary">Lag PDF</button></div>
+  <form id="pform" method="dialog">
+    <div class="pset">
+      <h2>Lag PDF</h2>
+      <div class="pgrid">
+        <label>Papir <select id="ppaper"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>
+        <label>Retning <select id="porient"><option value="l" selected>Liggende</option><option value="p">Stående</option></select></label>
+        <label class="wide">Utsnitt <select id="parea"><option value="view" selected>Det du ser nå</option><option value="all">Hele planen</option></select></label>
+      </div>
+      <label class="chk" id="pmaprow" hidden><input type="checkbox" id="pmap" checked> Ta med kartpanelet over diagrammet</label>
+      <fieldset><legend><label class="chk"><input type="checkbox" id="ptitle" checked> Topptekst og bunntekst</label></legend>
+        <div class="hf" id="phf">
+          <span class="hl">Topp</span><input id="phl" placeholder="Venstre" aria-label="Topptekst venstre"><input id="phc" placeholder="Midten" aria-label="Topptekst midten"><input id="phr" placeholder="Høyre" aria-label="Topptekst høyre">
+          <span class="hl">Bunn</span><input id="pfl" placeholder="Venstre" aria-label="Bunntekst venstre"><input id="pfc" placeholder="Midten" aria-label="Bunntekst midten"><input id="pfr" placeholder="Høyre" aria-label="Bunntekst høyre">
+        </div>
+        <label class="chk" id="plogorow" hidden><input type="checkbox" id="plogo" checked> Logo fra fila (topp venstre)</label>
+        <label class="chk"><input type="checkbox" id="pinfo" checked> Layout og filter i bunnteksten (midten)</label>
+        <p class="phint">[date], [time], [page] og [pages] fylles inn.</p>
+      </fieldset>
+      <fieldset><legend>Marger (mm)</legend>
+        <div class="pm"><label>Topp <input id="pmt" type="number" min="0" max="60" step="1"></label><label>Bunn <input id="pmb" type="number" min="0" max="60" step="1"></label><label>Venstre <input id="pml" type="number" min="0" max="60" step="1"></label><label>Høyre <input id="pmr" type="number" min="0" max="60" step="1"></label></div>
+        <div class="pmb"><button type="button" id="pmdef" class="btn">Standard (8 mm)</button><button type="button" id="pmfile" class="btn" hidden>Fra fila</button><button type="button" id="preset" class="btn" title="Hent tekster, marger og papir fra fila igjen">Tilbakestill alt</button></div>
+      </fieldset>
+      <p id="pmsg" class="pe" role="status"></p>
+      <div class="pbtn"><button type="button" id="pcancel" class="btn">Avbryt</button><button type="submit" id="pgo" class="btn primary">Lagre PDF</button></div>
+    </div>
+    <div class="pprev"><canvas id="pcv" aria-label="Forhåndsvisning av arket"></canvas><p class="phint" id="pcap"></p></div>
   </form>
 </dialog>
 <dialog id="dlg">
@@ -604,7 +621,13 @@ function tpPrint(A){const ps=[...A.by.values()].find(o=>o._cls==='presentation__
     const fs=h.match(/font-size:([\d.]+)pt/);const bold=/font-weight:(6|7|8|9)00|font-weight:bold/.test(h);
     return text||img?{text,img:img&&/^data:image\/jpe?g;base64,/.test(img)?img:null,size:fs?+fs[1]:10,bold}:null};
   const o={hl:slot(ps.headerLeft),hc:slot(ps.headerCenter),hr:slot(ps.headerRight),fl:slot(ps.footerLeft),fc:slot(ps.footerCenter),fr:slot(ps.footerRight)};
-  return Object.values(o).some(Boolean)?o:null}
+  // page setup: margins in mm, page size in pt (portrait numbers), orientation 1 = landscape
+  const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+  o.margins={t:num(ps.layoutPageMarginsTop),b:num(ps.layoutPageMarginsBottom),l:num(ps.layoutPageMarginsLeft),r:num(ps.layoutPageMarginsRight)};
+  const w=num(ps.layoutPageSizeWidth),h=num(ps.layoutPageSizeHeight);
+  if(w&&h){const shortMm=Math.min(w,h)*25.4/72;const P={A4:210,A3:297,A2:420,A1:594,A0:841};o.paper=Object.keys(P).find(k=>Math.abs(P[k]-shortMm)<6)||null}
+  o.orient=ps.layoutPageOrientation===0?'p':ps.layoutPageOrientation===1?'l':null;
+  return o}
 
 /* ---------- built-in example plan (fictional project, same archive shape as a DynaRoad file) ---------- */
 function sampleArchive(){
@@ -1109,7 +1132,7 @@ function makePdfPages(pages){
 }
 
 let dlP=null;const getDownloads=()=>dlP||(dlP=(window.claude?.use?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null).then(d=>d||{save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}));
-$('#pdf').onclick=()=>{pmsg.textContent='';$('#pmaprow').hidden=!pipActive();pdlg.showModal();getDownloads()};
+$('#pdf').onclick=()=>openPdfDialog();
 $('#pcancel').onclick=()=>pdlg.close();
 // draw the map panel off screen at print size: same centre, rotation and horizontal extent as on screen
 function renderMap(wCss,hCss,scale){const off=document.createElement('canvas');off.width=Math.round(wCss*scale);off.height=Math.round(hCss*scale);
@@ -1122,62 +1145,97 @@ function renderChart(wCss,hCss,scale,v){
   const sv={ctx,W,H,dpr,view,hover,sel};ctx=off.getContext('2d');W=wCss;H=hCss;dpr=scale;view=v;hover=null;sel=null;
   try{draw()}finally{({ctx,W,H,dpr,view,hover,sel}=sv)}
   return off}
-/* page frame for PDF: the file's own print header/footer (logo, centred title, [date] …) when it has one,
-   otherwise the plan's file name and an info line. Sizes in mm, text in pt. */
-async function pdfFrame(pw,ph,m,on){const pt=mm=>mm*72/25.4;const none={top:m,bot:m,page:()=>({texts:[],logo:null})};if(!on)return none;
-  const PS=TP?(TP.print!==undefined?TP.print:(TP.print=tpPrint(TP.A))):null;
-  const title=(($('#sub').textContent||'').split(' · ')[0]||'').slice(0,140);
-  const mc_=document.createElement('canvas').getContext('2d');const W_=(str,size,bold)=>{mc_.font=`${bold?'bold ':''}${size}px Helvetica, Arial, sans-serif`;return mc_.measureText(str).width};
-  const T=(str,size,x,y,align,o={})=>({x,y,size,str,align,bold:o.bold,gray:o.gray,w:W_(str,size,o.bold)});
-  if(!PS)return {top:14,bot:m,page:(i,n,info,fb)=>({logo:null,texts:[T(title||fb,13,pt(m),pt(ph-m-3),'left'),T(info,9,pt(pw-m),pt(ph-m-3),'right',{gray:.35})]})};
-  let logo=null;const lsrc=PS.hl?.img||PS.hr?.img;
-  if(lsrc){try{const bin=atob(lsrc.split(',')[1]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
-    const bm=await createImageBitmap(new Blob([u],{type:'image/jpeg'}));logo={jpeg:u,imgW:bm.width,imgH:bm.height,left:!!PS.hl?.img}}catch{logo=null}}
-  const hdrH=logo?12:8,hasF=true,top=m+hdrH+2,bot=m+6;
-  const tok=(s,i,n)=>s.replace(/\[date\]/gi,fmtD(Date.now())).replace(/\[time\]/gi,new Date().toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})).replace(/\[page\]/gi,i+1).replace(/\[pages\]/gi,n).replace(/\[file\]/gi,title).replace(/\[project\]/gi,projName());
-  return {top,bot,page:(i,n,info,fb)=>{const tx=[];const sz=sl=>Math.min(16,Math.max(6,sl.size||10));
-    const hy=pt(ph-m-hdrH/2),fy=pt(m)+3;
-    const put=(sl,x,y,al)=>{if(sl?.text){const z=sz(sl);tx.push(T(tok(sl.text,i,n),z,x,y-z*.35,al,{bold:sl.bold}))}};
-    put(PS.hl,pt(m)+(logo&&logo.left?0:0),hy,'left');if(logo&&logo.left&&PS.hl?.text)tx.pop();
-    put(PS.hc,pt(pw/2),hy,'center');put(PS.hr,pt(pw-m),hy,'right');
-    put(PS.fl,pt(m),fy+3,'left');put(PS.fc,pt(pw/2),fy+3,'center');put(PS.fr,pt(pw-m),fy+3,'right');
-    if(info&&Object.values(PS).some(sl=>/\[date\]/i.test(sl?.text||'')))info=info.replace(/(^| - )Skrevet ut [\d.]+/,'');
-    if(info){const z=7.5;if(!PS.fl?.text)tx.push(T(info,z,pt(m),fy+1,'left',{gray:.4}));else if(!PS.fc?.text)tx.push(T(info,z,pt(pw/2),fy+1,'center',{gray:.4}))}
-    let lg=null;if(logo){const h=pt(hdrH),w=h*logo.imgW/logo.imgH;lg={...logo,box:{x:logo.left?pt(m):pt(pw-m)-w,y:pt(ph-m-hdrH),w,h}}}
-    return {texts:tx,logo:lg}}}}
+/* ---------- PDF page setup: header/footer texts, margins, live preview ---------- */
+// defaults come from the file's print setup (texts, logo, paper); margins default to 8 mm (the file's can be applied)
+let PC=null;
+function pcDefaults(){const PS=TP?(TP.print!==undefined?TP.print:(TP.print=tpPrint(TP.A))):null;
+  const title=(($('#sub').textContent||'').split(' · ')[0]||'').slice(0,140);const st=k=>PS?.[k]?{size:PS[k].size,bold:PS[k].bold}:{size:10,bold:false};
+  const t=k=>PS?.[k]?.text||'';
+  const pc={on:true,info:true,logo:!!(PS?.hl?.img),logoSrc:PS?.hl?.img||null,fileMargins:PS?.margins&&Object.values(PS.margins).every(v=>v!=null)?PS.margins:null,
+    hl:t('hl'),hc:t('hc'),hr:t('hr'),fl:t('fl'),fc:t('fc'),fr:t('fr'),st:{hl:st('hl'),hc:PS?.hc?st('hc'):{size:12,bold:true},hr:st('hr'),fl:st('fl'),fc:st('fc'),fr:st('fr')},
+    m:{t:8,b:8,l:8,r:8},paper:PS?.paper||null,orient:PS?.orient||null};
+  if(!PS||!Object.keys(pc.st).some(k=>pc[k]))pc.hc=title; // no print setup in the file: the plan's file name, centred
+  return pc}
+const pcIds={hl:'#phl',hc:'#phc',hr:'#phr',fl:'#pfl',fc:'#pfc',fr:'#pfr'};
+function pcToForm(){Object.entries(pcIds).forEach(([k,id])=>$(id).value=PC[k]);$('#ptitle').checked=PC.on;$('#pinfo').checked=PC.info;$('#plogo').checked=PC.logo;$('#plogorow').hidden=!PC.logoSrc;
+  $('#pmt').value=PC.m.t;$('#pmb').value=PC.m.b;$('#pml').value=PC.m.l;$('#pmr').value=PC.m.r;
+  const fm=PC.fileMargins;$('#pmfile').hidden=!fm;if(fm)$('#pmfile').textContent=`Fra fila (${fm.t}/${fm.b}/${fm.l}/${fm.r})`;
+  $('#phf').setAttribute('aria-disabled',!PC.on)}
+function pcFromForm(){Object.entries(pcIds).forEach(([k,id])=>PC[k]=$(id).value);PC.on=$('#ptitle').checked;PC.info=$('#pinfo').checked;PC.logo=$('#plogo').checked&&!!PC.logoSrc;
+  const n=(id,d)=>{const v=+$(id).value;return isFinite(v)&&v>=0?Math.min(60,v):d};PC.m={t:n('#pmt',8),b:n('#pmb',8),l:n('#pml',8),r:n('#pmr',8)};$('#phf').setAttribute('aria-disabled',!PC.on)}
+const pmeasure=document.createElement('canvas').getContext('2d');
+const ptW=(str,size,bold)=>{pmeasure.font=`${bold?'bold ':''}${size}px Helvetica, Arial, sans-serif`;return pmeasure.measureText(str).width}; // width in pt for a size in pt
+let logoImg=null,logoInfo=null;
+// layout of one page in mm (y measured from the top edge); text sizes in pt
+function pageLayout(pw,ph,pc,i,n,info){const m=pc.m,PT=.3528;
+  if(!pc.on)return {box:{x:m.l,y:m.t,w:pw-m.l-m.r,h:ph-m.t-m.b},texts:[],logo:null};
+  const tok=s=>String(s||'').replace(/\[date\]/gi,fmtD(Date.now())).replace(/\[time\]/gi,new Date().toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})).replace(/\[page\]/gi,i+1).replace(/\[pages\]/gi,n).replace(/\[file\]/gi,(($('#sub').textContent||'').split(' · ')[0]||'')).replace(/\[project\]/gi,projName());
+  const sz=k=>Math.min(18,Math.max(6,pc.st[k]?.size||10)),texts=[];
+  if(info&&['hl','hc','hr','fl','fc','fr'].some(k=>/\[date\]/i.test(pc[k])))info=info.replace(/(^| - )Skrevet ut [\d.]+/,'');
+  const hasLogo=pc.logo&&logoInfo,hdrTxt=['hl','hc','hr'].some(k=>pc[k].trim());
+  const hdrH=hasLogo?12:hdrTxt?Math.max(...['hl','hc','hr'].filter(k=>pc[k].trim()).map(k=>sz(k)))*PT*1.5:0;
+  const top=m.t+(hdrH?hdrH+2:0);
+  const xs={l:m.l,c:pw/2,r:pw-m.r},al={l:'left',c:'center',r:'right'};
+  ['hl','hc','hr'].forEach(k=>{const v=tok(pc[k]).trim();if(!v)return;const z=sz(k);texts.push({str:v,size:z,bold:pc.st[k]?.bold,x:k==='hl'&&hasLogo?m.l+12*logoInfo.w/logoInfo.h+3:xs[k[1]],y:m.t+hdrH/2+z*PT*.35,align:al[k[1]]})});
+  // footer: centre column may hold the file's text plus the layout/filter line (below it)
+  const cl=[];if(pc.fc.trim())cl.push({str:tok(pc.fc).trim(),size:sz('fc'),bold:pc.st.fc?.bold});if(pc.info&&info)cl.push({str:info,size:7.5,gray:.4});
+  const lh=k=>Math.max(3.4,k*PT*1.35),side=['fl','fr'].filter(k=>pc[k].trim());
+  const lines=Math.max(cl.length,side.length?1:0),fh=lines?cl.reduce((s,c)=>s+lh(c.size),0)||lh(Math.max(...side.map(sz))):0;
+  const bot=m.b+(lines?Math.max(fh,side.length?lh(Math.max(...side.map(sz))):0)+1.5:0);
+  let y=ph-m.b-Math.max(fh,0);cl.forEach(c=>{y+=lh(c.size);texts.push({...c,x:pw/2,y:y-c.size*PT*.3,align:'center'})});
+  side.forEach(k=>{const z=sz(k);texts.push({str:tok(pc[k]).trim(),size:z,bold:pc.st[k]?.bold,x:xs[k[1]],y:ph-m.b-z*PT*.3,align:al[k[1]]})});
+  return {box:{x:m.l,y:top,w:pw-m.l-m.r,h:ph-top-bot},texts,logo:hasLogo?{x:m.l,y:m.t,w:12*logoInfo.w/logoInfo.h,h:12}:null}}
+async function ensureLogo(){if(!PC?.logoSrc){logoImg=logoInfo=null;return}if(logoImg&&logoImg.src===PC.logoSrc)return;
+  logoImg=new Image();logoImg.src=PC.logoSrc;try{await logoImg.decode();const bin=atob(PC.logoSrc.split(',')[1]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);logoInfo={w:logoImg.naturalWidth,h:logoImg.naturalHeight,jpeg:u}}catch{logoImg=logoInfo=null}}
+function paperMm(){let [pw,ph]=PAPER[$('#ppaper').value];if($('#porient').value==='p')[pw,ph]=[ph,pw];return [pw,ph]}
+function pdfInfo(){const lay=$('#layout');return mode==='gantt'?['Gantt',fsel.value&&!fsel.hidden?'Filter: '+fsel.selectedOptions[0].textContent:'',q?'Søk: '+q:'','Skrevet ut '+fmtD(Date.now())].filter(Boolean).join(' - ')
+  :[!lay.hidden&&lay.selectedOptions[0]?lay.selectedOptions[0].textContent:'',!fsel.hidden&&fsel.value?'Filter: '+fsel.selectedOptions[0].textContent:'','Skrevet ut '+fmtD(Date.now())].filter(Boolean).join(' - ')}
+// the drawing for a content box (TL with optional map panel); Gantt pages come from ganttPages
+function tlCanvas(wCss,hCss,scale){const v0=$('#parea').value==='all'?{...ext}:{...view};
+  if(!(pipActive()&&$('#pmap').checked&&MAP&&mv))return renderChart(wCss,hCss,scale,v0);
+  const gap=8,mapH=Math.round(hCss*MH/(MH+gap+H)),chH=hCss-mapH-gap;const ch=renderChart(wCss,chH,scale,v0),mp=renderMap(wCss,mapH,scale);
+  const c=document.createElement('canvas');c.width=Math.round(wCss*scale);c.height=Math.round(hCss*scale);const x=c.getContext('2d');
+  x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(mp,0,0,c.width,Math.round(mapH*scale));
+  x.strokeStyle='#0003';x.lineWidth=scale;x.strokeRect(scale/2,scale/2,c.width-scale,Math.round(mapH*scale)-scale);x.drawImage(ch,0,Math.round((mapH+gap)*scale));return c}
+const pxmm=mm=>mm*96/25.4;
+let prevT=0,prevKey='',prevImg=null;
+function previewSoon(){clearTimeout(prevT);prevT=setTimeout(preview,120)}
+function preview(){if(!pdlg.open||!PC)return;pcFromForm();const [pw,ph]=paperMm();const cv=$('#pcv'),box=cv.parentElement;
+  const availW=Math.max(260,box.clientWidth-28),availH=Math.max(260,innerHeight-150);const k=Math.min(availW/pw,availH/ph);const dp=devicePixelRatio||1;
+  cv.style.width=Math.round(pw*k)+'px';cv.style.height=Math.round(ph*k)+'px';cv.width=Math.round(pw*k*dp);cv.height=Math.round(ph*k*dp);
+  const x=cv.getContext('2d');x.setTransform(dp*k,0,0,dp*k,0,0);x.fillStyle='#fff';x.fillRect(0,0,pw,ph);
+  const L=pageLayout(pw,ph,PC,0,1,pdfInfo()),b=L.box;
+  // content thumbnail (re-rendered only when its size or source changes)
+  const key=[b.w.toFixed(1),b.h.toFixed(1),$('#parea').value,$('#pmap').checked,mode].join('|');
+  if(key!==prevKey){prevKey=key;try{const wC=pxmm(b.w),hC=pxmm(b.h),sc=Math.min(1,900/wC);prevImg=mode==='gantt'?(ganttPages(wC,hC,sc,$('#parea').value==='all')[0]||null):tlCanvas(wC,hC,sc)}catch(e){prevImg=null;console.warn(e)}}
+  if(prevImg)x.drawImage(prevImg,b.x,b.y,b.w,b.h);x.strokeStyle='#0002';x.lineWidth=.3;x.strokeRect(b.x,b.y,b.w,b.h);
+  x.setLineDash([1.5,1.5]);x.strokeStyle='#2b6cff66';x.strokeRect(PC.m.l,PC.m.t,pw-PC.m.l-PC.m.r,ph-PC.m.t-PC.m.b);x.setLineDash([]);
+  if(L.logo&&logoImg)x.drawImage(logoImg,L.logo.x,L.logo.y,L.logo.w,L.logo.h);
+  L.texts.forEach(t=>{const fs=t.size*.3528;x.font=`${t.bold?'bold ':''}${fs}px Helvetica, Arial, sans-serif`;x.fillStyle=t.gray?`rgba(0,0,0,${1-t.gray*.9})`:'#111';x.textAlign=t.align;x.textBaseline='alphabetic';x.fillText(t.str,t.x,t.y)});
+  $('#pcap').textContent=`${$('#ppaper').value} ${$('#porient').value==='p'?'stående':'liggende'} · ${pw} × ${ph} mm · stiplet linje = marger`}
+async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive();
+  const key=TP?TP.file+'|'+projName():'-';if(!PC||PC.key!==key){PC=pcDefaults();PC.key=key;if(PC.paper)$('#ppaper').value=PC.paper;if(PC.orient)$('#porient').value=PC.orient}
+  await ensureLogo();pcToForm();prevKey='';pdlg.showModal();getDownloads();preview()}
+$('#pform').addEventListener('input',previewSoon);$('#pform').addEventListener('change',previewSoon);addEventListener('resize',()=>{if(pdlg.open)previewSoon()});
+$('#pmdef').onclick=()=>{['#pmt','#pmb','#pml','#pmr'].forEach(id=>$(id).value=8);previewSoon()};
+$('#pmfile').onclick=()=>{const fm=PC.fileMargins;if(!fm)return;$('#pmt').value=fm.t;$('#pmb').value=fm.b;$('#pml').value=fm.l;$('#pmr').value=fm.r;previewSoon()};
+$('#preset').onclick=async()=>{const k=PC.key;PC=pcDefaults();PC.key=k;if(PC.paper)$('#ppaper').value=PC.paper;if(PC.orient)$('#porient').value=PC.orient;await ensureLogo();pcToForm();prevKey='';preview()};
 $('#pform').addEventListener('submit',async e=>{e.preventDefault();
   const go=$('#pgo');go.disabled=true;pmsg.textContent='Lager PDF …';
-  try{
-    let [pw,ph]=PAPER[$('#ppaper').value];if($('#porient').value==='p')[pw,ph]=[ph,pw];
-    const withTitle=$('#ptitle').checked,m=8;const FR=await pdfFrame(pw,ph,m,withTitle);const cwMm=pw-2*m,chMm=ph-FR.top-FR.bot;
-    const px=mm=>mm*96/25.4,pt=mm=>mm*72/25.4;const wCss=px(cwMm),hCss=px(chMm);
-    const scale=Math.min(200/96,Math.sqrt(36e6/(wCss*hCss)));
+  try{pcFromForm();const [pw,ph]=paperMm();const pt=mm=>mm*72/25.4;const info=pdfInfo();
+    const page=(cv,i,n)=>{const L=pageLayout(pw,ph,PC,i,n,info),b=L.box;
+      return {L,wCss:pxmm(b.w),hCss:pxmm(b.h),mk:async c=>{const jb=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));
+        return {wPt:pt(pw),hPt:pt(ph),jpeg:new Uint8Array(await jb.arrayBuffer()),imgW:c.width,imgH:c.height,box:{x:pt(b.x),y:pt(ph-b.y-b.h),w:pt(b.w),h:pt(b.h)},
+          texts:L.texts.map(t=>({str:t.str,size:t.size,bold:t.bold,gray:t.gray,align:t.align,x:pt(t.x),y:pt(ph-t.y),w:ptW(t.str,t.size,t.bold)})),
+          logo:L.logo&&logoInfo?{jpeg:logoInfo.jpeg,imgW:logoInfo.w,imgH:logoInfo.h,box:{x:pt(L.logo.x),y:pt(ph-L.logo.y-L.logo.h),w:pt(L.logo.w),h:pt(L.logo.h)}}:null}}}};
+    const p0=page(null,0,1);const scale=Math.min(200/96,Math.sqrt(36e6/(p0.wCss*p0.hCss)));
+    const base=($('#sub').textContent.split(' · ')[0]||'plan').replace(/\.[^.]+$/,'').replace(/[^\wæøåÆØÅ\- ]+/g,'_');let pages=[],name;
     if(mode==='gantt'){if(!G)gBuild();if(!G)throw new Error('ingen plan');
-      const cs=ganttPages(wCss,hCss,scale,$('#parea').value==='all'),pages=[];
-      for(let i=0;i<cs.length;i++){const jb=await new Promise(r=>cs[i].toBlob(r,'image/jpeg',.93));
-        const fr=FR.page(i,cs.length,['Gantt',fsel.value&&!fsel.hidden?'Filter: '+fsel.selectedOptions[0].textContent:'',q?'Søk: '+q:'','Skrevet ut '+fmtD(Date.now()),cs.length>1?`Side ${i+1} av ${cs.length}`:''].filter(Boolean).join(' - '),'Gantt');
-        pages.push({wPt:pt(pw),hPt:pt(ph),jpeg:new Uint8Array(await jb.arrayBuffer()),imgW:cs[i].width,imgH:cs[i].height,box:{x:pt(m),y:pt(FR.bot),w:pt(cwMm),h:pt(chMm)},texts:fr.texts,logo:fr.logo})}
-      const blob=makePdfPages(pages);const base=($('#sub').textContent.split(' · ')[0]||'gantt').replace(/\.[^.]+$/,'').replace(/[^\wæøåÆØÅ\- ]+/g,'_');
-      const name=`${base}_Gantt_${$('#ppaper').value}.pdf`;const dl=await getDownloads();
-      if(!dl){pmsg.textContent='Nedlasting er ikke tilgjengelig i denne visningen.';return}
-      await dl.save({filename:name,data:blob});pmsg.textContent='Lagret '+name+(pages.length>1?` (${pages.length} sider)`:'');setTimeout(()=>pdlg.close(),1200);return}
-    const v0=$('#parea').value==='all'?{...ext}:{...view};let c;
-    if(pipActive()&&$('#pmap').checked&&MAP&&mv){ // map panel on top, same share of the height as on screen
-      const gap=8,mapH=Math.round(hCss*MH/(MH+gap+H)),chH=hCss-mapH-gap;
-      const ch=renderChart(wCss,chH,scale,v0),mp=renderMap(wCss,mapH,scale);
-      c=document.createElement('canvas');c.width=Math.round(wCss*scale);c.height=Math.round(hCss*scale);const x=c.getContext('2d');
-      x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(mp,0,0,c.width,Math.round(mapH*scale));
-      x.strokeStyle='#0003';x.lineWidth=scale;x.strokeRect(scale/2,scale/2,c.width-scale,Math.round(mapH*scale)-scale);
-      x.drawImage(ch,0,Math.round((mapH+gap)*scale))}
-    else c=renderChart(wCss,hCss,scale,v0);
-    const jb=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));const jpeg=new Uint8Array(await jb.arrayBuffer());
-    const lay=$('#layout');const fr=FR.page(0,1,[!lay.hidden&&lay.selectedOptions[0]?lay.selectedOptions[0].textContent:'',!fsel.hidden&&fsel.value?'Filter: '+fsel.selectedOptions[0].textContent:'','Skrevet ut '+fmtD(Date.now())].filter(Boolean).join(' - '),'Skråstreksplan');
-    const blob=makePdfPages([{wPt:pt(pw),hPt:pt(ph),jpeg,imgW:c.width,imgH:c.height,box:{x:pt(m),y:pt(FR.bot),w:pt(cwMm),h:pt(chMm)},texts:fr.texts,logo:fr.logo}]);
-    const base=($('#sub').textContent.split(' · ')[0]||'skrastreksplan').replace(/\.[^.]+$/,'').replace(/[^\wæøåÆØÅ\- ]+/g,'_');
-    const name=`${base}_${$('#ppaper').value}.pdf`;
-    const dl=await getDownloads();
+      const cs=ganttPages(p0.wCss,p0.hCss,scale,$('#parea').value==='all');for(let i=0;i<cs.length;i++)pages.push(await page(null,i,cs.length).mk(cs[i]));name=`${base}_Gantt_${$('#ppaper').value}.pdf`}
+    else{pages.push(await p0.mk(tlCanvas(p0.wCss,p0.hCss,scale)));name=`${base}_${$('#ppaper').value}.pdf`}
+    const blob=makePdfPages(pages);const dl=await getDownloads();
     if(!dl){pmsg.textContent='Nedlasting er ikke tilgjengelig i denne visningen.';return}
-    await dl.save({filename:name,data:blob});pmsg.textContent='Lagret '+name;setTimeout(()=>pdlg.close(),900);
+    await dl.save({filename:name,data:blob});pmsg.textContent='Lagret '+name+(pages.length>1?` (${pages.length} sider)`:'');setTimeout(()=>pdlg.close(),1200);
   }catch(err){pmsg.textContent=err?.code==='declined'?'Lagring avbrutt.':err?.message?'Kunne ikke lage PDF: '+err.message:'PDF-en ble ikke lagret.'}
   finally{go.disabled=false}});
 

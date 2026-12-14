@@ -346,4 +346,10 @@ function tpPrint(A){const ps=[...A.by.values()].find(o=>o._cls==='presentation__
     const fs=h.match(/font-size:([\d.]+)pt/);const bold=/font-weight:(6|7|8|9)00|font-weight:bold/.test(h);
     return text||img?{text,img:img&&/^data:image\/jpe?g;base64,/.test(img)?img:null,size:fs?+fs[1]:10,bold}:null};
   const o={hl:slot(ps.headerLeft),hc:slot(ps.headerCenter),hr:slot(ps.headerRight),fl:slot(ps.footerLeft),fc:slot(ps.footerCenter),fr:slot(ps.footerRight)};
-  return Object.values(o).some(Boolean)?o:null}
+  // page setup: margins in mm, page size in pt (portrait numbers), orientation 1 = landscape
+  const num=v=>typeof v==='number'&&isFinite(v)?v:null;
+  o.margins={t:num(ps.layoutPageMarginsTop),b:num(ps.layoutPageMarginsBottom),l:num(ps.layoutPageMarginsLeft),r:num(ps.layoutPageMarginsRight)};
+  const w=num(ps.layoutPageSizeWidth),h=num(ps.layoutPageSizeHeight);
+  if(w&&h){const shortMm=Math.min(w,h)*25.4/72;const P={A4:210,A3:297,A2:420,A1:594,A0:841};o.paper=Object.keys(P).find(k=>Math.abs(P[k]-shortMm)<6)||null}
+  o.orient=ps.layoutPageOrientation===0?'p':ps.layoutPageOrientation===1?'l':null;
+  return o}
