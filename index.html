@@ -166,6 +166,7 @@ footer{font-size:12.5px}
     <button id="ttoday" class="mi" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>«I dag»-strek</button>
     <button id="tflip" class="mi" popovertarget="flmenu" title="Velg hvilke locations som skal speilvendes, eller speilvend hele layouten"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="visibility:visible"><path d="M10 3v14M7.5 6 3 10l4.5 4M12.5 6 17 10l-4.5 4"/></svg><span>Speilvending…</span><small id="tflipn"></small></button>
     <button id="tdummy" class="mi on" aria-pressed="true" title="Skjuler navnet (etiketten) på aktiviteter som har «dummy» i navnet, i Time-location og kart. Strekene vises fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Skjul navn på «dummy»-aktiviteter</button>
+    <button id="tvert" class="mi on" aria-pressed="true" title="Skjuler navnet på aktiviteter med profilintervall under 1 m (loddrette streker). Strekene vises fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Skjul navn på loddrette streker (under 1 m)</button>
     <label class="mi sel">Etiketter på strekene<select id="tlab"><option value="file">Som i filen</option><option value="all">Vis alle</option><option value="none">Skjul alle</option></select></label>
   </div>
 </div>
@@ -1062,7 +1063,7 @@ function drawMarkers(a){const m=a.marker,sp=a.pts.map(([c,t])=>[X(c),Y(t)]);cons
     while(next<=acc+L&&n<4000){const f=(next-acc)/L,x=x1+(x2-x1)*f,y=y1+(y2-y1)*f;if(x>M.l-20&&x<W+20&&y>M.t-20&&y<H+20)ctx.fillText(m.sym,x,y);next+=dist;n++}
     acc+=L}
   ctx.restore()}
-const isDummy=a=>opts.dummy&&/dummy/i.test(a.name||'');
+const isDummy=a=>opts.dummy&&/dummy/i.test(a.name||'')||opts.vert&&a.info&&Math.abs(a.info.s1-a.info.s0)<1;
 const labText=a=>opts.lab==='none'||isDummy(a)?'':a.lbl?a.lbl[opts.lab]:a.name;
 const startPt=a=>a.kind==='block'?[(a.ch[0]+a.ch[1])/2,a.t[0]]:a.pts[0][1]<=a.pts.at(-1)[1]?a.pts[0]:a.pts.at(-1);
 const endPt=a=>{if(a.kind==='block')return[(a.ch[0]+a.ch[1])/2,a.t[1]];let b=a.pts[0];a.pts.forEach(p=>{if(p[1]>b[1])b=p});return b};
@@ -1138,7 +1139,9 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&zmode){setZ(false);if(zb){zb
 const tog=(id,k)=>{const b=$(id);b.onclick=()=>{opts[k]=!opts[k];b.classList.toggle('on',opts[k]);b.setAttribute('aria-pressed',opts[k]);draw();if(mode==='gantt')gdraw()}};
 tog('#tdep','deps');
 {const b=$('#tdummy');let on=true;try{on=localStorage.getItem('dv-dummy')!=='0'}catch{}const set_=()=>{opts.dummy=on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)};set_();
- b.onclick=()=>{on=!on;try{localStorage.setItem('dv-dummy',on?'1':'0')}catch{}set_();draw();if(MAP)mdraw()}}tog('#ttoday','today');{const b=$('#ttoday');let v=null;try{v=localStorage.getItem('dv-today')}catch{}if(v==='1'){opts.today=true;b.classList.add('on');b.setAttribute('aria-pressed',true)}b.addEventListener('click',()=>{try{localStorage.setItem('dv-today',opts.today?'1':'0')}catch{}})}tog('#tnames','names');{let v=null;try{v=localStorage.getItem('dv-names')}catch{}if(v==='0'){opts.names=false;$('#tnames').classList.remove('on');$('#tnames').setAttribute('aria-pressed',false)}$('#tnames').addEventListener('click',()=>{try{localStorage.setItem('dv-names',opts.names?'1':'0')}catch{}})}
+ b.onclick=()=>{on=!on;try{localStorage.setItem('dv-dummy',on?'1':'0')}catch{}set_();draw();if(MAP)mdraw()}}
+{const b=$('#tvert');let on=true;try{on=localStorage.getItem('dv-vert')!=='0'}catch{}const set_=()=>{opts.vert=on;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)};set_();
+ b.onclick=()=>{on=!on;try{localStorage.setItem('dv-vert',on?'1':'0')}catch{}set_();draw();if(MAP)mdraw()}}tog('#ttoday','today');{const b=$('#ttoday');let v=null;try{v=localStorage.getItem('dv-today')}catch{}if(v==='1'){opts.today=true;b.classList.add('on');b.setAttribute('aria-pressed',true)}b.addEventListener('click',()=>{try{localStorage.setItem('dv-today',opts.today?'1':'0')}catch{}})}tog('#tnames','names');{let v=null;try{v=localStorage.getItem('dv-names')}catch{}if(v==='0'){opts.names=false;$('#tnames').classList.remove('on');$('#tnames').setAttribute('aria-pressed',false)}$('#tnames').addEventListener('click',()=>{try{localStorage.setItem('dv-names',opts.names?'1':'0')}catch{}})}
 {const ls=$('#tlab');try{const v=localStorage.getItem('dv-lab');if(v)ls.value=v}catch{}opts.lab=ls.value;ls.onchange=()=>{opts.lab=ls.value;try{localStorage.setItem('dv-lab',ls.value)}catch{}draw()}}
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();draw();if(mode==='gantt'){gy=0;gdraw()}if(mode==='map'){mdraw();clearTimeout(qT);qT=setTimeout(mapFitQuery,450)}});
 $('#q').addEventListener('keydown',e=>{if(e.key==='Enter'&&mode==='map'){clearTimeout(qT);mapFitQuery()}});
