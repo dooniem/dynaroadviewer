@@ -24,10 +24,10 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 #pipgrip{position:absolute;left:0;right:0;top:var(--pipH);height:8px;z-index:3;display:grid;place-items:center;cursor:row-resize;background:var(--panel);border-block:1px solid var(--line);touch-action:none}#pipgrip[hidden]{display:none}#pipgrip i{width:40px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 25%,transparent)}#pipgrip:hover i,#pipgrip.drag i{background:var(--acc)}
 #pipbar{position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:6px;align-items:center}#pipbar[hidden]{display:none}#pipbar .btn{height:28px;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 2px 6px -2px #0002}#pipbar .btn.ib{width:28px}#pipbar .btn.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--bg))}#pipbar .pipsep{width:1px;height:18px;background:var(--line);margin:0 2px}#pipdate[hidden]{display:none}
 #pipdate{padding:4px 8px;border-radius:6px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--line);font:500 12px/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px -2px #0002}#pipdate:empty{display:none}
-#mlmenu,#flmenu{margin:0;inset:auto;position:fixed;width:320px;max-height:min(70vh,520px);padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002}#mlmenu:popover-open,#flmenu:popover-open{display:flex;flex-direction:column}#flmenu{width:340px}#tflipn{margin-left:auto;padding:0 6px;border-radius:9px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);font:600 11px/18px Inter,sans-serif}#tflipn:empty{display:none}#fllist .all span{font-weight:600}
+#mlmenu,#flmenu{margin:0;inset:auto;position:fixed;width:320px;max-height:min(70vh,520px);padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002}#mlmenu:popover-open,#flmenu:popover-open{display:flex;flex-direction:column}#flmenu{width:420px}#tflipn{margin-left:auto;padding:0 6px;border-radius:9px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);font:600 11px/18px Inter,sans-serif}#tflipn:empty{display:none}#fllist .all span{font-weight:600}
 #mlmenu .mlh,#flmenu .mlh{display:grid;gap:3px;padding:12px 14px 10px;border-bottom:1px solid var(--line);font-size:13.5px}#mlmenu .mlh span,#flmenu .mlh span{color:var(--mute);font-size:12.5px;line-height:1.4}
 #mllist,#fllist{overflow:auto;padding:6px}#mllist label,#fllist label{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-height:32px;padding:0 8px;border-radius:5px;font-size:13px;cursor:pointer}#mllist label:hover,#fllist label:hover{background:var(--panel)}#mllist small,#fllist small{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}#mllist input,#fllist input{accent-color:var(--acc);margin:0}#mllist .mlsep,#fllist .mlsep{height:1px;background:var(--line);margin:4px 6px}
-#mlmenu .mlf,#flmenu .mlf{display:flex;justify-content:flex-end;padding:8px 10px;border-top:1px solid var(--line)}
+#flmenu .mlf{gap:6px}#flmenu .mlf .grow{flex:1}#flmenu .onote{padding:0 14px 10px;color:var(--mute);font-size:12px}#flmenu .onote:empty{display:none}#mlmenu .mlf,#flmenu .mlf{display:flex;justify-content:flex-end;padding:8px 10px;border-top:1px solid var(--line)}
 #cmenu{position:fixed;z-index:1001;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;display:grid;gap:2px}#cmenu[hidden],#cmenu [hidden]{display:none}#cmenu .ch{padding:4px 10px 6px;font:600 12px Inter,sans-serif;color:var(--mute);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line);margin-bottom:2px}#cmenu .mi .ic{visibility:visible}#cmenu .mi[data-a^=flip]:not(.on) .ic{visibility:hidden}#cmenu .mi:disabled{opacity:.5;cursor:default}#cmenu .cn{font-size:12px;color:var(--mute);padding:2px 10px}#cmenu .cn:empty{display:none}
 #ohint{position:fixed;z-index:1000;display:grid;gap:2px;padding:9px 30px 9px 12px;border-radius:8px;background:#e8a317;color:#1d1400;font:600 13px/1.3 Inter,sans-serif;box-shadow:0 6px 18px -4px #0004;animation:hintbob 1.6s ease-in-out infinite}#ohint[hidden]{display:none}#ohint small{font-weight:500;font-size:12px;opacity:.85}#ohint i.arr{position:absolute;top:-13px;right:var(--ax,40px);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:14px solid #e8a317}#ohint .x{position:absolute;top:4px;right:6px;border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer}
 @keyframes hintbob{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){#ohint{animation:none}}
@@ -136,7 +136,7 @@ footer{font-size:12.5px}
   <span id="demotag" hidden title="Den fiktive eksempelplanen vises">DEMO</span>
   <span id="sub" title="">Eksempeldata. Åpne en .drproj-, .tpp- eller .xml-fil for å se en ekte plan.</span>
   <div class="acts">
-    <label class="btn primary file"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/></svg><span>Åpne fil</span><input id="f" type="file" accept=".drproj,.tpp,.xml,.json,.csv,.txt"></label>
+    <label class="btn primary file"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/></svg><span>Åpne fil</span><input id="f" type="file" accept=".drproj,.tpp,.xml,.json,.csv,.txt" multiple></label>
     <button id="opendir" class="btn" title="Velg en mappe med planer (f.eks. en synkronisert SharePoint-mappe) og åpne fra lista" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/><path d="M6 11h8M6 13.5h5"/></svg><span>Planmappe</span></button>
     <button id="openlink" class="btn ib" aria-label="Åpne fra lenke" title="Åpne fra lenke (f.eks. SharePoint) og lag en delbar adresse"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></button>
     <button id="pdf" class="btn" title="Lag PDF av det du ser"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 7.5V3h9v4.5M5.5 14H4a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 4 7.5h12A1.5 1.5 0 0 1 17.5 9v3.5A1.5 1.5 0 0 1 16 14h-1.5"/><path d="M5.5 11.5h9V17h-9z"/></svg><span>PDF</span></button>
@@ -158,7 +158,7 @@ footer{font-size:12.5px}
   <button id="vbtn" class="btn" popovertarget="vmenu" aria-haspopup="true" title="Hva som vises i diagrammet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M14.5 5.5H17M3 10h3M9.5 10H17M3 14.5h7M13.5 14.5H17"/><circle cx="12.75" cy="5.5" r="1.75"/><circle cx="7.75" cy="10" r="1.75"/><circle cx="11.75" cy="14.5" r="1.75"/></svg><span>Vis</span><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="width:14px;height:14px"><path d="m6 8 4 4 4-4"/></svg></button>
   <button id="gcols" class="btn" popovertarget="gcmenu" aria-haspopup="true" title="Velg kolonner i Gantt-tabellen" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M7.5 3.5v13M12.5 3.5v13"/></svg><span>Kolonner</span><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="width:14px;height:14px"><path d="m6 8 4 4 4-4"/></svg></button>
   <div id="gcmenu" popover></div>
-  <div id="flmenu" popover><div class="mlh"><b>Speilvending</b><span>«Hele layouten» snur rekkefølgen og profilretningen for alle. En location du krysser av, snus i tillegg for seg selv. ⇆ i navnet betyr profiler fra høy til lav. Lagres for denne fila.</span></div><div id="fllist"></div><div class="mlf"><button id="flreset" class="btn" type="button">Nullstill</button></div></div>
+  <div id="flmenu" popover><div class="mlh"><b>Speilvending</b><span>«Hele layouten» snur rekkefølgen og profilretningen for alle. En location du krysser av, snus i tillegg for seg selv. ⇆ i navnet betyr profiler fra høy til lav. Huskes for prosjektet i denne nettleseren, også i nye versjoner av planfila.</span></div><div id="fllist"></div><div class="mlf"><button id="flreset" class="btn" type="button">Nullstill</button><span class="grow"></span><button id="oload" class="btn" type="button" title="Last inn en lagret oppsettfil (.planoppsett.json)">Last inn oppsett…</button><button id="osave" class="btn" type="button" title="Lagre speilvendinger og hovedlinje som en fil du kan legge ved siden av planen">Lagre oppsett</button><input id="ofile" type="file" accept=".json" hidden></div><div id="onote" class="onote"></div></div>
   <div id="mlmenu" popover><div class="mlh"><b>Hovedlinje</b><span>Når ingen aktivitet er valgt, roteres og zoomes kartet etter disse locationene.</span></div><div id="mllist"></div><div class="mlf"><button id="mlauto" class="btn" type="button">Finn automatisk</button></div></div>
   <div id="vmenu" popover>
     <button id="tdep" class="mi on" aria-pressed="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Avhengigheter</button>
@@ -1092,7 +1092,7 @@ function makePdfPages(pages){
   return new Blob(parts,{type:'application/pdf'});
 }
 
-let dlP=null;const getDownloads=()=>dlP||(dlP=(window.claude?.use?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null));
+let dlP=null;const getDownloads=()=>dlP||(dlP=(window.claude?.use?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null).then(d=>d||{save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}));
 $('#pdf').onclick=()=>{pmsg.textContent='';pdlg.showModal();getDownloads()};
 $('#pcancel').onclick=()=>pdlg.close();
 function renderChart(wCss,hCss,scale,v){
@@ -1171,6 +1171,7 @@ async function openFile(file){
     if(buf[0]===0x1f&&buf[1]===0x8b){txt=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
     else txt=new TextDecoder().decode(buf);
     if(/^\s*</.test(txt)){openArchive(tpParse(txt),file.name);return}
+    if(/^\s*\{/.test(txt)&&/"planviewer-oppsett"/.test(txt.slice(0,200))){setupApply(JSON.parse(txt),file.name);return}
     setDemo(false);TP=null;MAP=null;lsel.hidden=true;fsel.hidden=true;mbar.hidden=true;
     const p=/^\s*[{[]/.test(txt)?JSON.parse(txt):parseCSV(txt);
     load(p,file.name);msg.textContent=`Lastet ${P.activities.length} aktiviteter, ${P.sections.length} seksjoner`}
@@ -1257,10 +1258,11 @@ const idb=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('dynaroadvie
   r.onerror=()=>rej(r.error);r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),st=tx.objectStore('kv');const q=fn(st);tx.oncomplete=()=>res(q?.result);tx.onerror=()=>rej(tx.error)}});
 const dirGet=()=>idb('readonly',st=>st.get('dir')).catch(()=>null);
 const dirSet=h=>idb('readwrite',st=>st.put(h,'dir')).catch(()=>{});
-const fdlg=$('#fdlg');let dirFiles=[];
+const fdlg=$('#fdlg');let dirFiles=[],dirSetups=[];
 async function scanDir(h,path='',depth=0,out=[]){
   for await(const e of h.values()){
     if(e.kind==='directory'){if(depth<4&&!e.name.startsWith('.'))await scanDir(e,path+e.name+'/',depth+1,out)}
+    else if(/\.planoppsett\.json$/i.test(e.name)){try{const f=await e.getFile();(out.setups||(out.setups=[])).push({h:e,name:e.name,path,mod:f.lastModified})}catch{}}
     else if(/\.(drproj|tpp|xml)$/i.test(e.name)){try{const f=await e.getFile();out.push({h:e,name:e.name,path,mod:f.lastModified,size:f.size})}catch{}}}
   return out}
 function renderDir(){const q=$('#fq').value.trim().toLowerCase();const list=$('#flist');
@@ -1269,7 +1271,7 @@ function renderDir(){const q=$('#fq').value.trim().toLowerCase();const list=$('#
     :`<li class="pe">${dirFiles.length?'Ingen planer passer søket.':'Fant ingen .drproj-, .tpp- eller .xml-filer i mappen.'}</li>`}
 async function showDir(h){
   $('#fname').textContent=h.name;$('#flist').innerHTML='<li class="pe">Leser mappen …</li>';$('#fq').value='';if(!fdlg.open)fdlg.showModal();
-  try{dirFiles=(await scanDir(h)).sort((a,b)=>b.mod-a.mod);renderDir()}catch(e){$('#flist').innerHTML=`<li class="pe">Kunne ikke lese mappen: ${esc(e.message)}</li>`}}
+  try{const r=await scanDir(h);dirSetups=r.setups||[];dirFiles=r.sort((a,b)=>b.mod-a.mod);renderDir()}catch(e){$('#flist').innerHTML=`<li class="pe">Kunne ikke lese mappen: ${esc(e.message)}</li>`}}
 async function pickDir(){try{const h=await showDirectoryPicker({id:'dv-plans',mode:'read'});await dirSet(h);await showDir(h)}catch(e){if(e.name!=='AbortError')$('#msg').textContent='Kunne ikke åpne mappen: '+e.message}}
 $('#opendir').hidden=!FS_OK;
 $('#opendir').onclick=async()=>{const h=await dirGet();
@@ -1279,16 +1281,22 @@ $('#fother').onclick=()=>{fdlg.close();pickDir()};
 $('#fclose').onclick=()=>fdlg.close();
 $('#fq').addEventListener('input',renderDir);
 $('#flist').addEventListener('click',async e=>{const b=e.target.closest('button[data-i]');if(!b)return;const f=dirFiles[+b.dataset.i];fdlg.close();
-  try{await openFile(await f.h.getFile())}catch(err){$('#msg').textContent='Kunne ikke åpne '+f.name+': '+err.message}});
+  try{await openFile(await f.h.getFile());await autoSetup(f.path)}catch(err){$('#msg').textContent='Kunne ikke åpne '+f.name+': '+err.message}});
+// apply the newest matching .planoppsett.json from the plan folder, unless the setup was changed here after it was saved
+async function autoSetup(path){if(!TP||!dirSetups.length)return;const pn=projName();let best=null;
+  for(const s_ of dirSetups.slice().sort((a,b)=>(b.path===path)-(a.path===path)||b.mod-a.mod)){try{const o=JSON.parse(await (await s_.h.getFile()).text());if(!isSetup(o))continue;
+    if(pn?o.project===pn:o.file===TP.file){best={o,s_};break}}catch{}}
+  if(!best)return;const local=+(store.get(pkey('otime'))||0),saved=Date.parse(best.o.saved)||best.s_.mod;if(local>saved)return;setupApply(best.o,best.s_.name)}
 
 window.__open=openFile;
 window.__dv={get P(){return P},select};
-$('#f').addEventListener('change',e=>{if(e.target.files[0])openFile(e.target.files[0]);e.target.value=''});
+async function openMany(fs){fs=[...fs].sort((a,b)=>/\.json$/i.test(a.name)-/\.json$/i.test(b.name));for(const f of fs)await openFile(f)}
+$('#f').addEventListener('change',e=>{openMany(e.target.files);e.target.value=''});
 let dc=0;const drop=$('#drop');
 addEventListener('dragenter',e=>{e.preventDefault();dc++;drop.style.display='flex'});
 addEventListener('dragleave',()=>{if(--dc<=0){dc=0;drop.style.display='none'}});
 addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();dc=0;drop.style.display='none';const f=e.dataTransfer.files[0];if(f)openFile(f)});
+addEventListener('drop',e=>{e.preventDefault();dc=0;drop.style.display='none';openMany(e.dataTransfer.files)});
 const dlg=$('#dlg');$('#close').onclick=()=>dlg.close();
 $('#copyCsv').onclick=async e=>{try{await navigator.clipboard.writeText(CSV_T);e.target.textContent='Kopiert'}catch{e.target.textContent='Kopiering ble blokkert'}};
 
@@ -1705,8 +1713,13 @@ gc.addEventListener('contextmenu',e=>{const r=gc.getBoundingClientRect();const r
 /* ---------- map above the time-location view ---------- */
 let mvMap=null,mvPip=null,mvKind='map';
 function useView(k){if(k===mvKind)return;if(mvKind==='map')mvMap=mv;else mvPip=mv;mv=k==='map'?mvMap:mvPip;mvKind=k;if(k==='pip')pipFocused=!!mv}
-const flipKey=()=>'dv-flip:'+(TP?.file||'')+':'+([...(TP?.A.by.values()||[])].find(o=>o._cls==='domain__Project')?.name||'');
-function flipSet(){if(!TP)return new Set();if(!TP.flip){let v=[];try{v=JSON.parse(store.get(flipKey())||'[]')}catch{}TP.flip=new Set(Array.isArray(v)?v:[])}return TP.flip}
+// per-project view setup (flips, main line), keyed by project name so new versions of the plan file inherit it
+const projName=()=>[...(TP?.A.by.values()||[])].find(o=>o._cls==='domain__Project')?.name||'';
+const pkey=k=>'dv-'+k+':'+(projName()||TP?.file||'');
+const pget=k=>store.get(pkey(k))??store.get('dv-'+k+':'+(TP?.file||'')+':'+projName());
+function pset(k,v){store.set(pkey(k),v);store.set(pkey('otime'),String(Date.now()))}
+const flipKey=()=>pkey('flip');
+function flipSet(){if(!TP)return new Set();if(!TP.flip){let v=[];try{v=JSON.parse(pget('flip')||'[]')}catch{}TP.flip=new Set(Array.isArray(v)?v:[])}return TP.flip}
 function syncFlipAll(){const b=$('#tflip');b.disabled=!TP;const f=TP?flipSet():new Set(),ids=new Set((P?.sections||[]).map(s=>s.id));
   const n=[...f].filter(k=>ids.has(k)).length+(f.has('layout:'+lsel.value)?1:0);$('#tflipn').textContent=n?String(n):'';if($('#flmenu').matches(':popover-open'))flRender()}
 function flRender(){const box=$('#fllist');if(!TP||!P){box.innerHTML='';return}const f=flipSet();const seen=new Set();
@@ -1716,13 +1729,39 @@ function flRender(){const box=$('#fllist');if(!TP||!P){box.innerHTML='';return}c
   box.innerHTML=row('layout:'+lsel.value,'Hele layouten','C, B, A','all')+'<div class="mlsep"></div>'+secs.map(s=>row(s.id,(s.stacked?'↳ ':'')+(s.name||'(uten navn)'),rng(s.id))).join('');
   $('#flreset').disabled=![...f].some(k=>k==='layout:'+lsel.value||seen.has(k))}
 $('#fllist').addEventListener('change',e=>{const id=e.target.dataset.id;if(id)toggleFlip(id)});
-$('#flreset').onclick=()=>{const f=flipSet(),ids=new Set((P?.sections||[]).map(s=>s.id));[...f].forEach(k=>{if(k==='layout:'+lsel.value||ids.has(k))f.delete(k)});store.set(flipKey(),JSON.stringify([...f]));showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw()};
-{const m=$('#flmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;flRender();const r=$('#vbtn').getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-340)+'px'})}
-function toggleFlip(id){const f=flipSet();f.has(id)?f.delete(id):f.add(id);store.set(flipKey(),JSON.stringify([...f]));showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw()}
-const mainKey=()=>'dv-main:'+(TP?.file||'')+':'+([...(TP?.A.by.values()||[])].find(o=>o._cls==='domain__Project')?.name||'');
+$('#flreset').onclick=()=>{const f=flipSet(),ids=new Set((P?.sections||[]).map(s=>s.id));[...f].forEach(k=>{if(k==='layout:'+lsel.value||ids.has(k))f.delete(k)});pset('flip',JSON.stringify([...f]));showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw()};
+{const m=$('#flmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;flRender();const r=$('#vbtn').getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,r.right-420)+'px'})}
+/* ---------- view setup file (.planoppsett.json): flips + main line, matched by id, then by name ---------- */
+function setupOut(){const by=TP.A.by,nm=id=>by.get(id)?.name||null;const f=[...flipSet()];
+  const main=(()=>{try{return JSON.parse(pget('main')||'null')}catch{return null}})();
+  return {type:'planviewer-oppsett',version:1,project:projName()||null,file:TP.file,saved:new Date().toISOString(),
+    flip:f.filter(k=>!k.startsWith('layout:')).map(id=>({id,name:nm(id)})),
+    flipLayout:f.filter(k=>k.startsWith('layout:')).map(k=>{const id=k.slice(7);return {id,name:id.startsWith('loc:')?'Location: '+(nm(id.slice(4))||''):nm(id)}}),
+    mainLine:Array.isArray(main)?main.map(id=>({id,name:nm(id)})):null}}
+const isSetup=o=>o&&typeof o==='object'&&o.type==='planviewer-oppsett';
+function setupApply(o,src){if(!TP)throw new Error('Åpne planen først, så oppsettet');
+  const by=TP.A.by,all=[...by.values()];let miss=0;
+  const res=(e,cls)=>{if(!e)return null;const o_=by.get(e.id);if(o_&&o_._cls===cls)return e.id;const n=all.find(x=>x._cls===cls&&e.name&&x.name===e.name);if(n)return n._id;miss++;return null};
+  const fl=(o.flip||[]).map(e=>res(e,'domain__Location')).filter(Boolean);
+  const ly=(o.flipLayout||[]).map(e=>{if(String(e.id).startsWith('loc:')){const id=res({id:e.id.slice(4),name:(e.name||'').replace(/^Location: /,'')},'domain__Location');return id&&'loc:'+id}return res(e,'presentation__LocationLayout')}).filter(Boolean).map(id=>'layout:'+id);
+  TP.flip=new Set([...fl,...ly]);store.set(pkey('flip'),JSON.stringify([...TP.flip]));
+  if(Array.isArray(o.mainLine))store.set(pkey('main'),JSON.stringify(o.mainLine.map(e=>res(e,'domain__Location')).filter(Boolean)));
+  store.set(pkey('otime'),String(Date.parse(o.saved)||Date.now()));
+  if(MAP)MAP.main=mainLine(MAP);showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw();
+  const n=TP.flip.size;$('#msg').textContent=`Oppsett lastet${src?' fra '+src:''}: ${n} speilvending${n===1?'':'er'}${Array.isArray(o.mainLine)?', hovedlinje':''}${miss?` · ${miss} location${miss===1?'':'s'} fantes ikke i planen`:''}`}
+$('#osave').onclick=async()=>{if(!TP)return;const o=setupOut();const name=(o.project||TP.file.replace(/\.[^.]+$/,'')).replace(/[\\/:*?"<>|]+/g,'_').replace(/[æÆ]/g,m=>m==='æ'?'ae':'AE').replace(/[øØ]/g,m=>m==='ø'?'o':'O').replace(/[åÅ]/g,m=>m==='å'?'a':'A').replace(/[–—]/g,'-').normalize('NFKD').replace(/[^\x20-\x7e]/g,'')+'.planoppsett.json';
+  const blob=new Blob([JSON.stringify(o,null,1)],{type:'application/json'});const note=$('#onote');
+  try{if(window.showSaveFilePicker&&!window.claude){const h=await showSaveFilePicker({suggestedName:name,id:'dv-plans',types:[{description:'Planoppsett',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close()}
+    else{const dl=await getDownloads();await dl.save({filename:name,data:blob})}
+    note.textContent='Lagret '+name+'. Legg den i samme mappe som planen, så lastes den automatisk fra Planmappe.'}
+  catch(e){if(e?.name!=='AbortError')note.textContent=e?.code==='declined'?'Lagring avbrutt.':'Kunne ikke lagre: '+(e?.message||e)}};
+$('#oload').onclick=()=>$('#ofile').click();
+$('#ofile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!isSetup(o))throw new Error('Fila er ikke en planoppsett-fil');setupApply(o,f.name);$('#onote').textContent='Lastet '+f.name}catch(err){$('#onote').textContent=err.message}});
+function toggleFlip(id){const f=flipSet();f.has(id)?f.delete(id):f.add(id);pset('flip',JSON.stringify([...f]));showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw()}
+const mainKey=()=>pkey('main');
 // main line: start at the location with most tasks and follow locations whose ends meet and keep the direction
 function mainLine(m){
-  try{const saved=JSON.parse(store.get(mainKey())||'null');if(Array.isArray(saved)){const ok=saved.filter(id=>m.locById.get(id)?.cl.length>1);if(ok.length)return {ids:ok,manual:true}}}catch{}
+  try{const saved=JSON.parse(pget('main')||'null');if(Array.isArray(saved)){const ok=saved.filter(id=>m.locById.get(id)?.cl.length>1);if(ok.length)return {ids:ok,manual:true}}}catch{}
   const L_=m.locs.filter(l=>l.cl.length>1);if(!L_.length)return {ids:[],manual:false};
   const len=l=>Math.abs(l.s1-l.s0),score=l=>l.ntask*1000+len(l);
   const end=(l,tail)=>{const p=tail?l.cl.at(-1):l.cl[0];return [p[1],p[2]]};
@@ -1788,8 +1827,8 @@ function mlRender(){const box=$('#mllist');if(!MAP){box.innerHTML='';return}cons
 $('#mllist').addEventListener('change',()=>{const ids=[...$('#mllist').querySelectorAll('input:checked')].map(i=>i.dataset.id);
   // keep the chain order for locations already in it, add new ones at the end
   const old=MAP.main?.ids||[];const ord=[...old.filter(id=>ids.includes(id)),...ids.filter(id=>!old.includes(id))];
-  store.set(mainKey(),JSON.stringify(ord));MAP.main={ids:ord,manual:true,rev:MAP.main?.rev};pipFocus(false);mdraw();$('#mlauto').disabled=false});
-$('#mlauto').onclick=()=>{try{localStorage.removeItem(mainKey())}catch{}MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw()};
+  pset('main',JSON.stringify(ord));MAP.main={ids:ord,manual:true,rev:MAP.main?.rev};pipFocus(false);mdraw();$('#mlauto').disabled=false});
+$('#mlauto').onclick=()=>{pset('main','');MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw()};
 {const m=$('#mlmenu'),b=$('#pipmain');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;mlRender();const r=b.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6)+'px'})}
 window.__flip={toggleFlip,flipSet,get P(){return P},select:a=>select(a,false)};window.__pip={pipFocus,get MAP(){return MAP},get mv(){return mv},mainLine};window.__gantt={get G(){return G},get gv(){return gv},set gv(v){gv=v;gdraw()},gdraw,gShut};
 window.__map={setMode,get MAP(){return MAP},setDate:d=>{mDate=d;mdraw()},get mv(){return mv},set mv(v){mv=v;mdraw()}};
