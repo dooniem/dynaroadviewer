@@ -680,8 +680,10 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
     return out};
   const cols=first=>[[first],['Amount',hun.length===1?hun[0]:''],['Source material'],['From station','m'],['To station','m'],['Distance','m'],['Start time'],['Finish time'],['Manual']];
   // Topcon's own choice: a task that delivers masses is shown as source first, a task that only receives as destination first
-  const auto=hs.some(h=>h.parent===id)?'sd':'ds';
-  tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,auto,views:{sd:{cols:cols('Source/Destination'),rows:tree(false)},ds:{cols:cols('Destination/Source'),rows:tree(true)}},
+  // material decides cut/fill: a cut material lists destinations it may deliver to, a fill material lists sources it may receive from
+  const cut=(mat?.destinations||[]).length>0,fill=(mat?.sources||[]).length>0;
+  const kind=cut&&!fill?'cut':fill&&!cut?'fill':hs.some(h=>h.parent===id)?'cut':'fill';const auto=kind==='cut'?'sd':'ds';
+  tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,auto,kind,views:{sd:{cols:cols('Source/Destination'),rows:tree(false)},ds:{cols:cols('Destination/Source'),rows:tree(true)}},
     cols:cols('Source/Destination'),rows:tree(false),empty:'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
   // Allowed hauls: the material's allowed sources (with conversion factor) and destinations, plus task exceptions
   const src=(mat?.sources||[]).map(e=>[get(e[0])?.name||'?',N(Array.isArray(e[1])?e[1][0]:e[1],3)]);
@@ -1193,7 +1195,7 @@ function dTable(cols,rows,foot,empty){if(!rows.length)return `<p class="de">${es
 function visRows(T){if(!T.tree)return T.rows;const op=DET.open,out=[];let o0=false,o1=false;
   for(const r of T.rows){if(r.lvl===0){o0=op.has(r.key);out.push(r)}else if(r.lvl===1){o1=op.has(r.key);if(o0)out.push(r)}else if(o0&&o1)out.push(r)}return out}
 let DET=null,detTab=localStorage.getItem('dv-dtab')||'q';
-function hView(T){if(!T.views)return;const m=$('#dhdir').value,k=m==='auto'?T.auto:m;Object.assign(T,T.views[k])}
+function hView(T){if(!T.views)return;$('#dhdir').options[0].textContent=T.kind==='cut'?'Auto (cut: Source → Destination)':'Auto (fill: Destination → Source)';const m=$('#dhdir').value,k=m==='auto'?T.auto:m;Object.assign(T,T.views[k])}
 function detRender(){const T=DET.tabs.find(x=>x.id===detTab)||DET.tabs[0];detTab=T.id;hView(T);$('#dhdir').hidden=!(T.views&&T.rows.length);
   $('#dtabs').innerHTML=DET.tabs.map(x=>{const n=x.rows?x.rows.length:x.parts?null:null;return `<button role="tab" data-t="${x.id}" aria-selected="${x.id===T.id}">${esc(x.label)}${x.rows&&x.cols?`<small>${x.count??n}</small>`:''}</button>`}).join('');
   let h='';if(T.kv)h+='<dl>'+T.kv.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(cellTxt(v))}</dd>`).join('')+'</dl>';

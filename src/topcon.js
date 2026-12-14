@@ -394,8 +394,10 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
     return out};
   const cols=first=>[[first],['Amount',hun.length===1?hun[0]:''],['Source material'],['From station','m'],['To station','m'],['Distance','m'],['Start time'],['Finish time'],['Manual']];
   // Topcon's own choice: a task that delivers masses is shown as source first, a task that only receives as destination first
-  const auto=hs.some(h=>h.parent===id)?'sd':'ds';
-  tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,auto,views:{sd:{cols:cols('Source/Destination'),rows:tree(false)},ds:{cols:cols('Destination/Source'),rows:tree(true)}},
+  // material decides cut/fill: a cut material lists destinations it may deliver to, a fill material lists sources it may receive from
+  const cut=(mat?.destinations||[]).length>0,fill=(mat?.sources||[]).length>0;
+  const kind=cut&&!fill?'cut':fill&&!cut?'fill':hs.some(h=>h.parent===id)?'cut':'fill';const auto=kind==='cut'?'sd':'ds';
+  tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,auto,kind,views:{sd:{cols:cols('Source/Destination'),rows:tree(false)},ds:{cols:cols('Destination/Source'),rows:tree(true)}},
     cols:cols('Source/Destination'),rows:tree(false),empty:'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
   // Allowed hauls: the material's allowed sources (with conversion factor) and destinations, plus task exceptions
   const src=(mat?.sources||[]).map(e=>[get(e[0])?.name||'?',N(Array.isArray(e[1])?e[1][0]:e[1],3)]);
