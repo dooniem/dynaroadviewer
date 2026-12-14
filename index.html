@@ -1017,7 +1017,7 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
       const x=X(a.ch[0]),y=Y(a.t[0]),w=X(a.ch[1])-x,h=Y(a.t[1])-y;
       ctx.globalAlpha=on?(a.fill??.25):.05;ctx.fillStyle=a.color;ctx.fillRect(x,y,w,h);
       ctx.globalAlpha=on?1:.12;ctx.strokeStyle=a.color;ctx.lineWidth=hl?a.w+2:a.w;ctx.strokeRect(x,y,w,h);
-      const LT=labText(a);if(LT&&on)labels.push({text:LT,x:x+w/2,y:y+h/2,ang:0,maxw:Math.abs(w),maxh:Math.abs(h),box:true}); // like DynaRoad: a box label is written across the box and left out when it does not fit
+      const LT=labText(a);if(LT&&on)labels.push({text:LT,x:x+w/2,y:y+h/2,ang:Math.abs(w)<Math.abs(h)*.6&&Math.abs(w)<90?-Math.PI/2:0,maxw:Math.max(Math.abs(w),Math.abs(h)),box:true});
     }else{
       ctx.strokeStyle=a.color;ctx.lineWidth=hl?a.w+3:a.w;ctx.lineJoin='round';ctx.lineCap='round';
       ctx.setLineDash(dashFor(a.style,a.w));
@@ -1035,7 +1035,7 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   ctx.globalAlpha=1;
   // labels with simple collision avoidance
   ctx.font='12px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';const placed=[];
-  labels.forEach(L=>{if(L.box)ctx.font='500 12px Inter,sans-serif';const tw=ctx.measureText(L.text).width;if(tw>L.maxw&&!L.box)return;if(L.box&&(tw+6>L.maxw||L.maxh<13))return;
+  labels.forEach(L=>{const tw=ctx.measureText(L.text).width;if(tw>L.maxw&&!L.box)return;
     const bx={x:L.x-tw/2-2,y:L.y-16,w:tw+4,h:16};if(Math.abs(L.ang)>.6){bx.x=L.x-10;bx.y=L.y-tw/2;bx.w=20;bx.h=tw}
     if(placed.some(p=>p.x<bx.x+bx.w&&bx.x<p.x+p.w&&p.y<bx.y+bx.h&&bx.y<p.y+p.h))return;placed.push(bx);
     ctx.save();ctx.translate(L.x,L.y);ctx.rotate(L.ang);
