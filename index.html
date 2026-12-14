@@ -1331,7 +1331,8 @@ function mapBuild(){
   m.images.forEach(im=>{im.el=new Image();im.el.onload=()=>mode==='map'&&mdraw();im.el.src=im.src});
   const keepView=MAP&&MAP.src===TP;m.src=TP;MAP=m;pipFocused=false;m.main=mainLine(m);
   const md=$('#mdate');md.min=Math.floor(m.t[0]/DAY);md.max=Math.ceil(m.t[1]/DAY);
-  if(!keepView){mDate=Math.min(m.t[1],Math.max(m.t[0],Date.now()));mfit()}
+  // new plan: forget both map views (tab and panel) so each starts at its default fit, even with Frys on
+  if(!keepView){mDate=Math.min(m.t[1],Math.max(m.t[0],Date.now()));mvMap=null;mvPip=null;mv=null;pipTarget='';if(!pipActive())mfit()}
   md.value=Math.round(mDate/DAY);
 }
 function mfit(){if(!MAP||!MW)return;const [x0,y0,x1,y1]=MAP.bbox;const pad=40;mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min((MW-2*pad)/((x1-x0)||1),(MH-2*pad-60)/((y1-y0)||1))};mv.cy-=30/mv.s}
