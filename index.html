@@ -176,7 +176,7 @@ footer{font-size:12.5px}
   <canvas id="c" aria-label="Tid-sted-diagram"></canvas>
   <canvas id="gc" aria-label="Gantt" hidden></canvas>
   <div id="pipgrip" hidden title="Dra for å endre høyden på kartet. Dobbeltklikk gir standardhøyden tilbake." role="separator" aria-orientation="horizontal"><i></i></div>
-  <div id="pipbar" hidden><button id="pipmain" class="btn" popovertarget="mlmenu" title="Velg hvilke locations som er hovedlinjen kartet retter seg etter"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5c3-1 4.5-6 7.5-6s3.5 3 6.5 2"/><circle cx="3" cy="13.5" r="1.25"/><circle cx="17" cy="9.5" r="1.25"/></svg><span>Hovedlinje</span></button><button id="pipfit" class="btn ib" aria-label="Tilpass kartet" title="Tilpass kartet til valgt aktivitet eller hovedlinjen (dobbeltklikk i kartet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button><span class="pipsep"></span><button id="piplive" class="btn" aria-pressed="false" title="Vis aktivitetene som ligger nær musepekeren i Time-location (innenfor radiusen)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg><span>Følg tid</span></button><button id="pipfrz" class="btn" aria-pressed="false" title="Lås zoom og rotasjon. Valgte aktiviteter markeres fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>Frys</span></button><select id="piprad" title="Hvor langt fra musepekeren i Time-location aktiviteter tas med i kartet" aria-label="Radius rundt musepekeren"><option value="40">Radius: liten</option><option value="70">Radius: middels</option><option value="120">Radius: stor</option></select><span id="pipdate"></span></div>
+  <div id="pipbar" hidden><button id="pipmain" class="btn" popovertarget="mlmenu" title="Velg hvilke locations som er hovedlinjen kartet retter seg etter"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5c3-1 4.5-6 7.5-6s3.5 3 6.5 2"/><circle cx="3" cy="13.5" r="1.25"/><circle cx="17" cy="9.5" r="1.25"/></svg><span>Hovedlinje</span></button><button id="pipfit" class="btn ib" aria-label="Tilpass kartet" title="Tilpass kartet til valgt aktivitet eller hovedlinjen (dobbeltklikk i kartet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button><span class="pipsep"></span><button id="piplive" class="btn" aria-pressed="false" title="Vis aktivitetene som pågår på datoen under musepekeren, nær pekeren i profilretningen"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg><span>Følg tid</span></button><button id="pipfrz" class="btn" aria-pressed="false" title="Lås zoom og rotasjon. Valgte aktiviteter markeres fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>Frys</span></button><select id="piprad" title="Hvor langt til hver side av musepekeren i Time-location aktiviteter tas med i kartet" aria-label="Bredde rundt musepekeren"><option value="40">Bredde: smal</option><option value="70">Bredde: middels</option><option value="120">Bredde: bred</option><option value="9999">Bredde: hele profilen</option></select><span id="pipdate"></span></div>
   <canvas id="mc" aria-label="Kart" hidden></canvas>
   <div id="mbar" hidden>
     <button id="mplay" class="btn ib" title="Spill av framdriften" aria-label="Spill av"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg></button>
@@ -972,7 +972,9 @@ function draw(){if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)&&isFinite(v
   P.marks.forEach(mk=>{ctx.font=`600 ${mk.size||13}px "Inter Tight",Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(mk.text,X(mk.ch),Y(mk.t));ctx.fillStyle=ink;ctx.fillText(mk.text,X(mk.ch),Y(mk.t))});
   ctx.restore();
   drawDemo(ctx,M.l,M.t,W-M.l-M.r,H-M.t-M.b);drawZB(ctx);
-  if(tlMouse&&pipLive&&pipActive()){ctx.save();ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();ctx.beginPath();ctx.arc(tlMouse.x,tlMouse.y,pipRad,0,7);const ac=css('--acc');ctx.fillStyle=ac;ctx.globalAlpha=.06;ctx.fill();ctx.globalAlpha=.6;ctx.setLineDash([4,4]);ctx.lineWidth=1;ctx.strokeStyle=ac;ctx.stroke();ctx.restore()}
+  if(tlMouse&&pipLive&&pipActive()){const R=pipRad,{x,y}=tlMouse,ac=css('--acc');ctx.save();ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();
+    ctx.fillStyle=ac;ctx.globalAlpha=.07;ctx.fillRect(x-R,y-5,2*R,10);ctx.globalAlpha=.85;ctx.strokeStyle=ac;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-R,y);ctx.lineTo(x+R,y);ctx.moveTo(x-R,y-6);ctx.lineTo(x-R,y+6);ctx.moveTo(x+R,y-6);ctx.lineTo(x+R,y+6);ctx.stroke();
+    ctx.globalAlpha=1;pipHits.forEach(h=>{ctx.beginPath();ctx.arc(h.x,y,4,0,7);ctx.fillStyle=h.a.color||ac;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=bg;ctx.stroke()});ctx.restore()}
 }
 function drawDemo(c,x,y,w,h){if(!DEMO)return;c.save();c.translate(x+w/2,y+h/2);c.rotate(-.35);c.textAlign='center';c.textBaseline='middle';c.fillStyle=css('--ink');c.globalAlpha=.06;
   const fs=Math.max(48,Math.min(180,w/5));c.font=`800 ${fs}px Inter,sans-serif`;c.fillText('DEMO',0,0);c.font=`600 ${Math.round(fs/6)}px Inter,sans-serif`;c.fillText('Fiktivt eksempelprosjekt',0,fs*.62);c.restore()}
@@ -1909,11 +1911,14 @@ function pipFocus(force){if(!MAP||!MW)return;if(pipFreeze&&mv&&force!=='btn'){pi
   if(!pts.length){mfit();return}
   fitWorld(pts,Math.hypot(dir[0],dir[1])>0?dir:null,ids.size?2.2:1)}
 let pipRaf=0;const pipDraw=()=>{if(!pipRaf)pipRaf=requestAnimationFrame(()=>{pipRaf=0;mdraw()})};
-function nearTasks(px,py,R){const r=[];for(const a of P.activities){if(!match(a)||!a.info)continue;let d=1e9;
-    if(a.kind==='block'){const x=Math.min(X(a.ch[0]),X(a.ch[1])),x2=Math.max(X(a.ch[0]),X(a.ch[1])),y=Math.min(Y(a.t[0]),Y(a.t[1])),y2=Math.max(Y(a.t[0]),Y(a.t[1]));d=Math.hypot(Math.max(x-px,0,px-x2),Math.max(y-py,0,py-y2))}
-    else for(let i=1;i<a.pts.length;i++)d=Math.min(d,segD(px,py,X(a.pts[i-1][0]),Y(a.pts[i-1][1]),X(a.pts[i][0]),Y(a.pts[i][1])));
-    if(d<=R)r.push([d,a.id])}
-  return new Set(r.sort((a,b)=>a[0]-b[0]).slice(0,25).map(x=>x[1]))}
+// Følg tid: tasks that cross the cursor's date line within ±R px of the cursor (= in progress right there, right then)
+let pipHits=[];
+function nearTasks(px,py,R){const r=[];for(const a of P.activities){if(!match(a)||!a.info)continue;let d=1e9,hx=null;
+    if(a.kind==='block'){const x=Math.min(X(a.ch[0]),X(a.ch[1])),x2=Math.max(X(a.ch[0]),X(a.ch[1])),y=Math.min(Y(a.t[0]),Y(a.t[1])),y2=Math.max(Y(a.t[0]),Y(a.t[1]));if(py>=y&&py<=y2){d=Math.max(x-px,0,px-x2);hx=Math.min(x2,Math.max(x,px))}}
+    else for(let i=1;i<a.pts.length;i++){const x0=X(a.pts[i-1][0]),y0=Y(a.pts[i-1][1]),x1=X(a.pts[i][0]),y1=Y(a.pts[i][1]);if(py<Math.min(y0,y1)||py>Math.max(y0,y1))continue;
+      const xx=y1===y0?Math.min(x1,Math.max(x0,px)):x0+(py-y0)/(y1-y0)*(x1-x0);const dd=Math.abs(xx-px);if(dd<d){d=dd;hx=xx}}
+    if(d<=R)r.push([d,a.id,hx,a])}
+  r.sort((a,b)=>a[0]-b[0]);const k=r.slice(0,12);pipHits=k.map(x=>({x:x[2],a:x[3]}));return new Set(k.map(x=>x[1]))}
 function pipHover(px,py,a){if(!MAP)return;let ch=false;if(!pipLive)a=null;
   if(pipLive){const inside=px>M.l&&py>M.t;const n=inside?nearTasks(px,py,pipRad):null;const k=n?[...n].join():'',k0=pipNear?[...pipNear].join():'';if(k!==k0||!!n!==!!pipNear){pipNear=n;ch=true}
     const tm=inside?{x:px,y:py}:null;if(tm||tlMouse){tlMouse=tm;draw()}}
@@ -1922,7 +1927,7 @@ function pipHover(px,py,a){if(!MAP)return;let ch=false;if(!pipLive)a=null;
   else if(px>M.l&&py>M.t){const c=iX(px),sc=P.sections.find(s=>!s.stacked&&c>=Math.min(s.from,s.to)&&c<=Math.max(s.from,s.to));const l=sc&&MAP.locById.get(sc.id);
     if(l&&l.cl.length>1){const st=sc.s0+(c-sc.from)/((sc.to-sc.from)||1)*(sc.s1-sc.s0);h={_loc:true,id:l.id,name:l.name,st,pt:clAt(l.cl,st)}}}
   if((h&&(h.id+(h.st||'')))!==(mHover&&(mHover.id+(mHover.st||''))))ch=true;mHover=h;if(ch)pipDraw()}
-cv.addEventListener('pointerleave',()=>{if(tlMouse){tlMouse=null;draw()}if(pipNear){pipNear=null;pipDraw()}if(pipActive()&&mHover){mHover=null;pipDraw()}});
+cv.addEventListener('pointerleave',()=>{if(tlMouse){tlMouse=null;pipHits=[];draw()}if(pipNear){pipNear=null;pipDraw()}if(pipActive()&&mHover){mHover=null;pipDraw()}});
 {const b=$('#tpip');const sync=()=>{b.setAttribute('aria-pressed',pipOn);b.classList.toggle('on',pipOn)};sync();
  b.onclick=()=>{pipOn=!pipOn;store.set('dv-pip',pipOn?'1':'0');sync();setMode(mode)}}
 $('#pipfit').onclick=()=>{pipFocus('btn');mdraw()};
