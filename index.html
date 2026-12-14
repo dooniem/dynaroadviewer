@@ -176,7 +176,7 @@ footer{font-size:12.5px}
   <canvas id="c" aria-label="Tid-sted-diagram"></canvas>
   <canvas id="gc" aria-label="Gantt" hidden></canvas>
   <div id="pipgrip" hidden title="Dra for å endre høyden på kartet. Dobbeltklikk gir standardhøyden tilbake." role="separator" aria-orientation="horizontal"><i></i></div>
-  <div id="pipbar" hidden><button id="pipmain" class="btn" popovertarget="mlmenu" title="Velg hvilke locations som er hovedlinjen kartet retter seg etter"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5c3-1 4.5-6 7.5-6s3.5 3 6.5 2"/><circle cx="3" cy="13.5" r="1.25"/><circle cx="17" cy="9.5" r="1.25"/></svg><span>Hovedlinje</span></button><button id="pipfit" class="btn ib" aria-label="Tilpass kartet" title="Tilpass kartet til valgt aktivitet eller hovedlinjen (dobbeltklikk i kartet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button><span class="pipsep"></span><button id="piplive" class="btn" aria-pressed="false" title="Vis aktivitetene som pågår på datoen under musepekeren, nær pekeren i profilretningen"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg><span>Følg tid</span></button><button id="pipfrz" class="btn" aria-pressed="false" title="Lås zoom og rotasjon. Valgte aktiviteter markeres fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>Frys</span></button><select id="piprad" title="Hvor langt til hver side av musepekeren i Time-location aktiviteter tas med i kartet" aria-label="Bredde rundt musepekeren"><option value="40">Bredde: smal</option><option value="70">Bredde: middels</option><option value="120">Bredde: bred</option><option value="9999">Bredde: hele profilen</option></select><span id="pipdate"></span></div>
+  <div id="pipbar" hidden><button id="pipmain" class="btn" popovertarget="mlmenu" title="Velg hvilke locations som er hovedlinjen kartet retter seg etter"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5c3-1 4.5-6 7.5-6s3.5 3 6.5 2"/><circle cx="3" cy="13.5" r="1.25"/><circle cx="17" cy="9.5" r="1.25"/></svg><span>Hovedlinje</span></button><button id="pipfit" class="btn ib" aria-label="Tilpass kartet" title="Tilpass kartet til valgt aktivitet eller hovedlinjen (dobbeltklikk i kartet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button><button id="pipflip" class="btn" aria-pressed="false" title="Snu kartet 180°, slik at nord og stedsnavn står riktig vei selv om Time-location går motsatt vei. Huskes per prosjekt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 8.5A6 6 0 0 1 15 6.2M15.5 11.5A6 6 0 0 1 5 13.8"/><path d="M15.5 2.8v3.7h-3.7M4.5 17.2v-3.7h3.7"/></svg><span>Flip</span></button><span class="pipsep"></span><button id="piplive" class="btn" aria-pressed="false" title="Vis aktivitetene som pågår på datoen under musepekeren, nær pekeren i profilretningen"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg><span>Følg tid</span></button><button id="pipfrz" class="btn" aria-pressed="false" title="Lås zoom og rotasjon. Valgte aktiviteter markeres fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>Frys</span></button><select id="piprad" title="Hvor langt til hver side av musepekeren i Time-location aktiviteter tas med i kartet" aria-label="Bredde rundt musepekeren"><option value="40">Bredde: smal</option><option value="70">Bredde: middels</option><option value="120">Bredde: bred</option><option value="9999">Bredde: hele profilen</option></select><span id="pipdate"></span></div>
   <canvas id="mc" aria-label="Kart" hidden></canvas>
   <div id="mbar" hidden>
     <button id="mplay" class="btn ib" title="Spill av framdriften" aria-label="Spill av"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg></button>
@@ -1441,7 +1441,7 @@ function mapBuild(){
   const keepView=MAP&&MAP.src===TP;m.src=TP;MAP=m;pipFocused=false;m.main=mainLine(m);
   const md=$('#mdate');md.min=Math.floor(m.t[0]/DAY);md.max=Math.ceil(m.t[1]/DAY);
   // new plan: forget both map views (tab and panel) so each starts at its default fit, even with Frys on
-  if(!keepView){mDate=Math.min(m.t[1],Math.max(m.t[0],Date.now()));mvMap=null;mvPip=null;mv=null;pipTarget='';if(!pipActive())mfit()}
+  if(!keepView){mDate=Math.min(m.t[1],Math.max(m.t[0],Date.now()));mvMap=null;mvPip=null;mv=null;pipTarget='';syncMapFlip();if(!pipActive())mfit()}
   md.value=Math.round(mDate/DAY);
 }
 function mfit(){if(!MAP||!MW)return;const [x0,y0,x1,y1]=MAP.bbox;const pad=40;mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min((MW-2*pad)/((x1-x0)||1),(MH-2*pad-60)/((y1-y0)||1))};mv.cy-=30/mv.s}
@@ -1832,6 +1832,8 @@ const pkey=k=>'dv-'+k+':'+(projName()||TP?.file||'');
 const pget=k=>store.get(pkey(k))??store.get('dv-'+k+':'+(TP?.file||'')+':'+projName());
 function pset(k,v){store.set(pkey(k),v);store.set(pkey('otime'),String(Date.now()))}
 const flipKey=()=>pkey('flip');
+const mapFlip=()=>!!TP&&pget('mapflip')==='1';
+function syncMapFlip(){const b=$('#pipflip'),v=mapFlip();b.setAttribute('aria-pressed',v);b.classList.toggle('on',v)}
 function flipSet(){if(!TP)return new Set();if(!TP.flip){let v=[];try{v=JSON.parse(pget('flip')||'[]')}catch{}TP.flip=new Set(Array.isArray(v)?v:[])}return TP.flip}
 function syncFlipAll(){const b=$('#tflip');b.disabled=!TP;const f=TP?flipSet():new Set(),ids=new Set((P?.sections||[]).map(s=>s.id));
   const n=[...f].filter(k=>ids.has(k)).length+(f.has('layout:'+lsel.value)?1:0);$('#tflipn').textContent=n?String(n):'';if($('#flmenu').matches(':popover-open'))flRender()}
@@ -1850,7 +1852,7 @@ function setupOut(){const by=TP.A.by,nm=id=>by.get(id)?.name||null;const f=[...f
   return {type:'planviewer-oppsett',version:1,project:projName()||null,file:TP.file,saved:new Date().toISOString(),
     flip:f.filter(k=>!k.startsWith('layout:')).map(id=>({id,name:nm(id)})),
     flipLayout:f.filter(k=>k.startsWith('layout:')).map(k=>{const id=k.slice(7);return {id,name:id.startsWith('loc:')?'Location: '+(nm(id.slice(4))||''):nm(id)}}),
-    mainLine:Array.isArray(main)?main.map(id=>({id,name:nm(id)})):null}}
+    mainLine:Array.isArray(main)?main.map(id=>({id,name:nm(id)})):null,mapFlip:mapFlip()}}
 const isSetup=o=>o&&typeof o==='object'&&o.type==='planviewer-oppsett';
 function setupApply(o,src){if(!TP)throw new Error('Åpne planen først, så oppsettet');
   const by=TP.A.by,all=[...by.values()];let miss=0;
@@ -1859,6 +1861,7 @@ function setupApply(o,src){if(!TP)throw new Error('Åpne planen først, så opps
   const ly=(o.flipLayout||[]).map(e=>{if(String(e.id).startsWith('loc:')){const id=res({id:e.id.slice(4),name:(e.name||'').replace(/^Location: /,'')},'domain__Location');return id&&'loc:'+id}return res(e,'presentation__LocationLayout')}).filter(Boolean).map(id=>'layout:'+id);
   TP.flip=new Set([...fl,...ly]);store.set(pkey('flip'),JSON.stringify([...TP.flip]));
   if(Array.isArray(o.mainLine))store.set(pkey('main'),JSON.stringify(o.mainLine.map(e=>res(e,'domain__Location')).filter(Boolean)));
+  if(typeof o.mapFlip==='boolean')store.set(pkey('mapflip'),o.mapFlip?'1':'0');syncMapFlip();
   store.set(pkey('otime'),String(Date.parse(o.saved)||Date.now()));
   if(MAP)MAP.main=mainLine(MAP);showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw();
   const n=TP.flip.size;$('#msg').textContent=`Oppsett lastet${src?' fra '+src:''}: ${n} speilvending${n===1?'':'er'}${Array.isArray(o.mainLine)?', hovedlinje':''}${miss?` · ${miss} location${miss===1?'':'s'} fantes ikke i planen`:''}`}
@@ -1891,7 +1894,7 @@ function mainLine(m){
   return {ids:chain.map(c=>c.l.id),rev:new Map(chain.map(c=>[c.l.id,c.rev])),manual:false}}
 function fitWorld(pts,dir,k=1){if(!pts.length||!MW)return;
   let mx=0,my=0;pts.forEach(p=>{mx+=p[0];my+=p[1]});mx/=pts.length;my/=pts.length;let sxx=0,syy=0,sxy=0;pts.forEach(p=>{const x=p[0]-mx,y=p[1]-my;sxx+=x*x;syy+=y*y;sxy+=x*y});
-  let a=.5*Math.atan2(2*sxy,sxx-syy);if(sxx+syy<1&&dir)a=Math.atan2(dir[1],dir[0]);if(dir&&Math.cos(a)*dir[0]+Math.sin(a)*dir[1]<0)a+=Math.PI;
+  let a=.5*Math.atan2(2*sxy,sxx-syy);if(sxx+syy<1&&dir)a=Math.atan2(dir[1],dir[0]);if(dir&&Math.cos(a)*dir[0]+Math.sin(a)*dir[1]<0)a+=Math.PI;if(mapFlip())a+=Math.PI;
   const c=Math.cos(a),s_=Math.sin(a);let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;pts.forEach(([x,y])=>{const qx=c*x+s_*y,qy=s_*x-c*y;x0=Math.min(x0,qx);x1=Math.max(x1,qx);y0=Math.min(y0,qy);y1=Math.max(y1,qy)});
   const padX=14,padT=40,padB=18;let sc=Math.min(60,(MW-2*padX)/Math.max(x1-x0,40),(MH-padT-padB)/Math.max(y1-y0,20));
   sc/=k;const qcx=(x0+x1)/2,qcy=(y0+y1)/2-(padT-padB)/2/sc;mv={s:sc,r:a,cx:c*qcx+s_*qcy,cy:s_*qcx-c*qcy}}
@@ -1931,6 +1934,7 @@ cv.addEventListener('pointerleave',()=>{if(tlMouse){tlMouse=null;pipHits=[];draw
 {const b=$('#tpip');const sync=()=>{b.setAttribute('aria-pressed',pipOn);b.classList.toggle('on',pipOn)};sync();
  b.onclick=()=>{pipOn=!pipOn;store.set('dv-pip',pipOn?'1':'0');sync();setMode(mode)}}
 $('#pipfit').onclick=()=>{pipFocus('btn');mdraw()};
+$('#pipflip').onclick=()=>{if(!TP)return;pset('mapflip',mapFlip()?'0':'1');syncMapFlip();pipFocus('btn');mdraw()};
 {const tg=(id,key,get,set)=>{const b=$(id);const sync=()=>{b.setAttribute('aria-pressed',get());b.classList.toggle('on',get())};sync();b.onclick=()=>{set(!get());store.set(key,get()?'1':'0');sync();if(!get()&&id==='#piplive'){mHover=null;pipNear=null;tlMouse=null;draw()}$('#piprad').hidden=!pipLive;mdraw()}};
  tg('#piplive','dv-piplive',()=>pipLive,v=>pipLive=v);tg('#pipfrz','dv-pipfrz',()=>pipFreeze,v=>pipFreeze=v)}
 {const s=$('#piprad');if(![...s.options].some(o=>+o.value===pipRad))pipRad=70;s.value=String(pipRad);s.hidden=!pipLive;s.onchange=()=>{pipRad=+s.value;store.set('dv-piprad',s.value);draw()}}
