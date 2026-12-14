@@ -28,7 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 #mlmenu .mlh{display:grid;gap:3px;padding:12px 14px 10px;border-bottom:1px solid var(--line);font-size:13.5px}#mlmenu .mlh span{color:var(--mute);font-size:12.5px;line-height:1.4}
 #mllist{overflow:auto;padding:6px}#mllist label{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-height:32px;padding:0 8px;border-radius:5px;font-size:13px;cursor:pointer}#mllist label:hover{background:var(--panel)}#mllist small{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}#mllist input{accent-color:var(--acc);margin:0}#mllist .mlsep{height:1px;background:var(--line);margin:4px 6px}
 #mlmenu .mlf{display:flex;justify-content:flex-end;padding:8px 10px;border-top:1px solid var(--line)}
-#cmenu{position:fixed;z-index:1001;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;display:grid;gap:2px}#cmenu[hidden],#cmenu [hidden]{display:none}#cmenu .ch{padding:4px 10px 6px;font:600 12px Inter,sans-serif;color:var(--mute);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line);margin-bottom:2px}#cmenu .mi .ic{visibility:visible}#cmenu .mi[data-a=flip]:not(.on) .ic{visibility:hidden}#cmenu .mi:disabled{opacity:.5;cursor:default}#cmenu .cn{font-size:12px;color:var(--mute);padding:2px 10px}#cmenu .cn:empty{display:none}
+#cmenu{position:fixed;z-index:1001;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;display:grid;gap:2px}#cmenu[hidden],#cmenu [hidden]{display:none}#cmenu .ch{padding:4px 10px 6px;font:600 12px Inter,sans-serif;color:var(--mute);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line);margin-bottom:2px}#cmenu .mi .ic{visibility:visible}#cmenu .mi[data-a^=flip]:not(.on) .ic{visibility:hidden}#cmenu .mi:disabled{opacity:.5;cursor:default}#cmenu .cn{font-size:12px;color:var(--mute);padding:2px 10px}#cmenu .cn:empty{display:none}
 #ohint{position:fixed;z-index:1000;display:grid;gap:2px;padding:9px 30px 9px 12px;border-radius:8px;background:#e8a317;color:#1d1400;font:600 13px/1.3 Inter,sans-serif;box-shadow:0 6px 18px -4px #0004;animation:hintbob 1.6s ease-in-out infinite}#ohint[hidden]{display:none}#ohint small{font-weight:500;font-size:12px;opacity:.85}#ohint i.arr{position:absolute;top:-13px;right:var(--ax,40px);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:14px solid #e8a317}#ohint .x{position:absolute;top:4px;right:6px;border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer}
 @keyframes hintbob{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){#ohint{animation:none}}
 .btn.file.pulse{box-shadow:0 0 0 3px #e8a31799}
@@ -163,10 +163,11 @@ footer{font-size:12.5px}
     <button id="tdep" class="mi on" aria-pressed="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Avhengigheter</button>
     <button id="tnames" class="mi on" aria-pressed="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Locationnavn under linjalen</button>
     <button id="ttoday" class="mi" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>«I dag»-strek</button>
+    <button id="tflipall" class="mi" aria-pressed="false" title="Snu rekkefølgen på locationene og profilretningen i hele visningen (A, B, C blir C, B, A)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Speilvend hele layouten</button>
     <label class="mi sel">Etiketter på strekene<select id="tlab"><option value="file">Som i filen</option><option value="all">Vis alle</option><option value="none">Skjul alle</option></select></label>
   </div>
 </div>
-<div id="cmenu" role="menu" hidden><div class="ch"></div><button class="mi" role="menuitem" data-a="map"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 3 5.5v10.5l4.5-1.5 5 1.5 4.5-1.5V4L12.5 5.5z"/><path d="M7.5 4v10.5M12.5 5.5V16"/></svg>Vis i kart</button><button class="mi" role="menuitem" data-a="props"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg>Egenskaper</button><button class="mi" role="menuitemcheckbox" data-a="flip" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend profilretning</span></button><div class="cn"></div></div>
+<div id="cmenu" role="menu" hidden><div class="ch"></div><button class="mi" role="menuitem" data-a="map"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 3 5.5v10.5l4.5-1.5 5 1.5 4.5-1.5V4L12.5 5.5z"/><path d="M7.5 4v10.5M12.5 5.5V16"/></svg>Vis i kart</button><button class="mi" role="menuitem" data-a="props"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg>Egenskaper</button><button class="mi" role="menuitemcheckbox" data-a="flip" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend profilretning</span></button><button class="mi" role="menuitemcheckbox" data-a="flipall" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend hele layouten</span></button><div class="cn"></div></div>
 <div id="ohint" hidden role="note"><i class="arr" aria-hidden="true"></i><span>Åpne prosjektfila di her</span><small>.drproj, .tpp eller .xml – eller dra den inn i vinduet</small><button type="button" class="x" aria-label="Skjul hintet" title="Skjul">×</button></div>
 <div id="demo" hidden role="note"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M10 9v4.5M10 6.5v.01"/></svg><span><b>Demoprosjekt.</b> Planen du ser er et fiktivt eksempel (Fv. 998 Nordvik–Sørvik) som viser hva vieweren kan. Den er ikke et ekte prosjekt.</span><button class="btn primary" type="button" id="demoopen">Åpne din egen plan</button></div>
 <main id="main">
@@ -401,6 +402,10 @@ function tpBuild(A,layoutId,filterId,opt={}){
     [...(own?[L0]:[]),...kids].forEach((L,i)=>{const id='__single'+i;synth.push(id);by.set(id,{_cls:'presentation__LocationLayout',_id:id,location:L._id,scale:1,children:[],childIndex:i})})}
   const root=lid?{name:get(lid)?.name||'Location',children:synth}:get(layoutId);if(!root)throw new Error('Fant ikke visningen');
   kidsOf(root).forEach(k=>place(k,null));
+  if(opt.flipAll){ // mirror the whole layout: A,B,C becomes C,B,A with every location running high to low
+    const XT=X,m=x=>XT-x;
+    for(let i=0;i<sections.length;i++){const q=sections[i];sections[i]={...q,from:m(q.to),to:m(q.from),s0:q.s1,s1:q.s0,rev:!q.rev}}
+    [...maps.keys()].forEach(k=>{const f=maps.get(k);maps.set(k,s=>m(f(s)))})}
   // tasks
   const calC=new Map();const calOf=id=>{if(!calC.has(id))calC.set(id,tpCal(get(id)));return calC.get(id)};
   const acts=[],drawn=new Set();
@@ -485,7 +490,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
   const marks=(tl?.graphicsObjects||[]).map(get).filter(o=>o&&o._cls==='presentation__TextBox'&&o.visible!==false).map(o=>{
     const d=new DOMParser().parseFromString(o.text||'','text/html');const txt=(d.body.innerText||d.body.textContent||o.name||'').trim().split(/\n+/)[0];
     const fs=(o.text||'').match(/font-size:(\d+)pt/g);const size=fs?Math.max(...fs.map(s=>+s.match(/\d+/)[0])):10;
-    return {fx:o.x,fy:o.y,text:txt||o.name||'',size:Math.min(28,size*1.35)}}).filter(m=>m.text);
+    return {fx:opt.flipAll&&o.x!=null?1-o.x:o.x,fy:o.y,text:txt||o.name||'',size:Math.min(28,size*1.35)}}).filter(m=>m.text);
   const project=all.find(o=>o._cls==='domain__Project');
   const vcal=calOf(tl?.calendar)||calOf(project?.defaultCalendar);
   let tmin=Infinity,tmax=-Infinity;acts.forEach(a=>{const ts=a.kind==='block'?a.t:a.pts.map(p=>p[1]);ts.forEach(v=>{tmin=Math.min(tmin,v);tmax=Math.max(tmax,v)})});
@@ -1153,7 +1158,7 @@ function parseCSV(txt){
 let TP=null;
 const lsel=$('#layout');
 const fsel=$('#filter');
-function showLayout(id){const v=view&&TP.shown?{...view}:null;const m=tpBuild(TP.A,id,TP.fl.tl,{flip:flipSet()});load(m,TP.file+' · '+TP.A.app);
+function showLayout(id){queueMicrotask(()=>typeof syncFlipAll==='function'&&syncFlipAll());const v=view&&TP.shown?{...view}:null;const m=tpBuild(TP.A,id,TP.fl.tl,{flip:flipSet(),flipAll:flipSet().has('layout:'+id)});load(m,TP.file+' · '+TP.A.app);
   if(v&&TP.shown===id)view=v,draw();TP.shown=id;
   $('#msg').textContent=`${m.activities.length} oppgaver, ${m.sections.length} locations, ${m.deps.length} avhengigheter`+(m.filterNotes.length?' · filteret inneholder regler vieweren bare tilnærmer':'')
   if(MAP&&MAP.src!==TP)MAP=null;if(MAP)mapBuild();G=null;setMode(mode)}
@@ -1678,6 +1683,7 @@ function openCm(a,x,y,loc){if(a&&a._loc)a=null;if(!a&&!loc){closeCm();return}cmA
   const ln=cmLoc&&P.sections.find(s=>s.id===cmLoc)?.name;cmenu.querySelector('.ch').textContent=a?a.name:ln||'Location';
   const fb=cmenu.querySelector('[data-a=flip]');fb.hidden=!cmLoc||!P.sections.some(s=>s.id===cmLoc)||mode!=='tl';const on=!!cmLoc&&flipSet().has(cmLoc);fb.classList.toggle('on',on);fb.setAttribute('aria-checked',on);
   fb.querySelector('span').textContent=a&&ln?'Speilvend '+ln:'Speilvend profilretning';
+  {const fa=cmenu.querySelector('[data-a=flipall]'),on2=!!TP&&flipSet().has('layout:'+lsel.value);fa.hidden=fb.hidden;fa.classList.toggle('on',on2);fa.setAttribute('aria-checked',on2)}
   cmenu.querySelector('[data-a=props]').hidden=!a;
   const g=a?geoOf(a):null,b=cmenu.querySelector('[data-a=map]');b.hidden=!a;b.disabled=!g;cmenu.querySelector('.cn').textContent=!a||g?'':TP?'Aktiviteten har ingen kartgeometri.':'Kartet krever en .drproj-, .tpp- eller .xml-fil.';
   cmenu.hidden=false;const w=cmenu.offsetWidth,h=cmenu.offsetHeight;cmenu.style.left=Math.min(x,innerWidth-w-8)+'px';cmenu.style.top=Math.min(y,innerHeight-h-8)+'px';(a?b.disabled?cmenu.querySelector('[data-a=props]'):b:fb).focus()}
@@ -1686,7 +1692,7 @@ function showInMap(a){const g=geoOf(a);if(!g)return;
   const i=g.m.info;if(!(mDate>=i.t0&&mDate<=i.t1))mDate=Math.round((i.t0+(i.t1-i.t0)*.6));$('#mdate').value=Math.round(mDate/DAY);
   select(g.m,false);
   setMode('map');const dx=Math.max(x1-x0,60),dy=Math.max(y1-y0,60);mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min(200,(MW-120)/(dx*1.5),(MH-180)/(dy*1.5)),r:0};mv.cy-=30/mv.s;mdraw()}
-cmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=cmA,lc=cmLoc;closeCm();if(b.dataset.a==='flip')toggleFlip(lc);else if(b.dataset.a==='map')showInMap(a);else{select(a,false);setPanel(true)}});
+cmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=cmA,lc=cmLoc;closeCm();if(b.dataset.a==='flip')toggleFlip(lc);else if(b.dataset.a==='flipall')toggleFlip('layout:'+lsel.value);else if(b.dataset.a==='map')showInMap(a);else{select(a,false);setPanel(true)}});
 addEventListener('pointerdown',e=>{if(!cmenu.hidden&&!cmenu.contains(e.target))closeCm()},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!cmenu.hidden){closeCm();e.stopPropagation()}},true);
 addEventListener('blur',closeCm);
@@ -1700,6 +1706,8 @@ let mvMap=null,mvPip=null,mvKind='map';
 function useView(k){if(k===mvKind)return;if(mvKind==='map')mvMap=mv;else mvPip=mv;mv=k==='map'?mvMap:mvPip;mvKind=k;if(k==='pip')pipFocused=!!mv}
 const flipKey=()=>'dv-flip:'+(TP?.file||'')+':'+([...(TP?.A.by.values()||[])].find(o=>o._cls==='domain__Project')?.name||'');
 function flipSet(){if(!TP)return new Set();if(!TP.flip){let v=[];try{v=JSON.parse(store.get(flipKey())||'[]')}catch{}TP.flip=new Set(Array.isArray(v)?v:[])}return TP.flip}
+function syncFlipAll(){const b=$('#tflipall'),on=!!TP&&flipSet().has('layout:'+lsel.value);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);b.disabled=!TP}
+$('#tflipall').addEventListener('click',()=>{if(TP)toggleFlip('layout:'+lsel.value)});
 function toggleFlip(id){const f=flipSet();f.has(id)?f.delete(id):f.add(id);store.set(flipKey(),JSON.stringify([...f]));showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw()}
 const mainKey=()=>'dv-main:'+(TP?.file||'')+':'+([...(TP?.A.by.values()||[])].find(o=>o._cls==='domain__Project')?.name||'');
 // main line: start at the location with most tasks and follow locations whose ends meet and keep the direction

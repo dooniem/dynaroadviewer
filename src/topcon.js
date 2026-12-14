@@ -147,6 +147,10 @@ function tpBuild(A,layoutId,filterId,opt={}){
     [...(own?[L0]:[]),...kids].forEach((L,i)=>{const id='__single'+i;synth.push(id);by.set(id,{_cls:'presentation__LocationLayout',_id:id,location:L._id,scale:1,children:[],childIndex:i})})}
   const root=lid?{name:get(lid)?.name||'Location',children:synth}:get(layoutId);if(!root)throw new Error('Fant ikke visningen');
   kidsOf(root).forEach(k=>place(k,null));
+  if(opt.flipAll){ // mirror the whole layout: A,B,C becomes C,B,A with every location running high to low
+    const XT=X,m=x=>XT-x;
+    for(let i=0;i<sections.length;i++){const q=sections[i];sections[i]={...q,from:m(q.to),to:m(q.from),s0:q.s1,s1:q.s0,rev:!q.rev}}
+    [...maps.keys()].forEach(k=>{const f=maps.get(k);maps.set(k,s=>m(f(s)))})}
   // tasks
   const calC=new Map();const calOf=id=>{if(!calC.has(id))calC.set(id,tpCal(get(id)));return calC.get(id)};
   const acts=[],drawn=new Set();
@@ -231,7 +235,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
   const marks=(tl?.graphicsObjects||[]).map(get).filter(o=>o&&o._cls==='presentation__TextBox'&&o.visible!==false).map(o=>{
     const d=new DOMParser().parseFromString(o.text||'','text/html');const txt=(d.body.innerText||d.body.textContent||o.name||'').trim().split(/\n+/)[0];
     const fs=(o.text||'').match(/font-size:(\d+)pt/g);const size=fs?Math.max(...fs.map(s=>+s.match(/\d+/)[0])):10;
-    return {fx:o.x,fy:o.y,text:txt||o.name||'',size:Math.min(28,size*1.35)}}).filter(m=>m.text);
+    return {fx:opt.flipAll&&o.x!=null?1-o.x:o.x,fy:o.y,text:txt||o.name||'',size:Math.min(28,size*1.35)}}).filter(m=>m.text);
   const project=all.find(o=>o._cls==='domain__Project');
   const vcal=calOf(tl?.calendar)||calOf(project?.defaultCalendar);
   let tmin=Infinity,tmax=-Infinity;acts.forEach(a=>{const ts=a.kind==='block'?a.t:a.pts.map(p=>p[1]);ts.forEach(v=>{tmin=Math.min(tmin,v);tmax=Math.max(tmax,v)})});
