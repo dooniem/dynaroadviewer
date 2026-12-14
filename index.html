@@ -224,13 +224,15 @@ footer{font-size:12.5px}
     <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="lcancel" class="btn">Lukk</button><button type="submit" class="btn primary">Åpne</button></div>
   </form>
 </dialog>
+<style>#pform label.chk{display:flex;justify-content:flex-start;align-items:center;gap:8px}#pform label.chk[hidden]{display:none}#pform label.chk input{margin:0;accent-color:var(--acc)}</style>
 <dialog id="pdlg">
   <h2>Lag PDF</h2>
   <form id="pform" method="dialog" style="display:grid;gap:12px">
     <label>Papir <select id="ppaper"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>
     <label>Retning <select id="porient"><option value="l" selected>Liggende</option><option value="p">Stående</option></select></label>
     <label>Utsnitt <select id="parea"><option value="view" selected>Det du ser nå</option><option value="all">Hele planen</option></select></label>
-    <label><input type="checkbox" id="ptitle" checked> Tittel og dato øverst</label>
+    <label class="chk" id="pmaprow" hidden><input type="checkbox" id="pmap" checked> Ta med kartpanelet over diagrammet</label>
+    <label class="chk"><input type="checkbox" id="ptitle" checked> Tittel og dato øverst</label>
     <p id="pmsg" class="pe" role="status"></p>
     <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="pcancel" class="btn">Avbryt</button><button type="submit" id="pgo" class="btn primary">Lag PDF</button></div>
   </form>
@@ -1074,7 +1076,8 @@ const pdlg=$('#pdlg'),pmsg=$('#pmsg');
 function makePdf(wPt,hPt,jpeg,imgW,imgH,box,texts){return makePdfPages([{wPt,hPt,jpeg,imgW,imgH,box,texts}])}
 function makePdfPages(pages){
   const parts=[],offs=[];let len=0;
-  const push=b=>{if(typeof b==='string'){const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++){const c=b.charCodeAt(i);u[i]=c<256?c:63}b=u}parts.push(b);len+=b.length};
+  const WA={0x2013:0x96,0x2014:0x97,0x2018:0x91,0x2019:0x92,0x201C:0x93,0x201D:0x94,0x2022:0x95,0x2026:0x85,0x20AC:0x80}; // WinAnsi
+  const push=b=>{if(typeof b==='string'){const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++){const c=b.charCodeAt(i);u[i]=c<256?c:(WA[c]||63)}b=u}parts.push(b);len+=b.length};
   const obj=(n,body)=>{offs[n]=len;push(`${n} 0 obj\n`);body();push('\nendobj\n')};
   const pstr=s=>'('+String(s).replace(/[\\()]/g,m=>'\\'+m).replace(/[\r\n]+/g,' ')+')';
   const N=pages.length,pid=i=>4+i*3;   // per page: page, image, content
@@ -1094,8 +1097,14 @@ function makePdfPages(pages){
 }
 
 let dlP=null;const getDownloads=()=>dlP||(dlP=(window.claude?.use?window.claude.use('downloads'):Promise.resolve(null)).catch(()=>null).then(d=>d||{save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement('a');a.href=u;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),4000)}}));
-$('#pdf').onclick=()=>{pmsg.textContent='';pdlg.showModal();getDownloads()};
+$('#pdf').onclick=()=>{pmsg.textContent='';$('#pmaprow').hidden=!pipActive();pdlg.showModal();getDownloads()};
 $('#pcancel').onclick=()=>pdlg.close();
+// draw the map panel off screen at print size: same centre, rotation and horizontal extent as on screen
+function renderMap(wCss,hCss,scale){const off=document.createElement('canvas');off.width=Math.round(wCss*scale);off.height=Math.round(hCss*scale);
+  const sv={mctx,MW,MH,dpr,mv,mHover};const k=wCss/MW;
+  try{mctx=off.getContext('2d');MW=wCss;MH=hCss;dpr=scale;mv={...sv.mv,s:sv.mv.s*k};mHover=null;mdraw()}
+  finally{({mctx,MW,MH,dpr,mv,mHover}=sv);mdraw()}
+  return off}
 function renderChart(wCss,hCss,scale,v){
   const off=document.createElement('canvas');off.width=Math.round(wCss*scale);off.height=Math.round(hCss*scale);
   const sv={ctx,W,H,dpr,view,hover,sel};ctx=off.getContext('2d');W=wCss;H=hCss;dpr=scale;view=v;hover=null;sel=null;
@@ -1118,7 +1127,15 @@ $('#pform').addEventListener('submit',async e=>{e.preventDefault();
       const name=`${base}_Gantt_${$('#ppaper').value}.pdf`;const dl=await getDownloads();
       if(!dl){pmsg.textContent='Nedlasting er ikke tilgjengelig i denne visningen.';return}
       await dl.save({filename:name,data:blob});pmsg.textContent='Lagret '+name+(pages.length>1?` (${pages.length} sider)`:'');setTimeout(()=>pdlg.close(),1200);return}
-    const c=renderChart(wCss,hCss,scale,$('#parea').value==='all'?{...ext}:{...view});
+    const v0=$('#parea').value==='all'?{...ext}:{...view};let c;
+    if(pipActive()&&$('#pmap').checked&&MAP&&mv){ // map panel on top, same share of the height as on screen
+      const gap=8,mapH=Math.round(hCss*MH/(MH+gap+H)),chH=hCss-mapH-gap;
+      const ch=renderChart(wCss,chH,scale,v0),mp=renderMap(wCss,mapH,scale);
+      c=document.createElement('canvas');c.width=Math.round(wCss*scale);c.height=Math.round(hCss*scale);const x=c.getContext('2d');
+      x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(mp,0,0,c.width,Math.round(mapH*scale));
+      x.strokeStyle='#0003';x.lineWidth=scale;x.strokeRect(scale/2,scale/2,c.width-scale,Math.round(mapH*scale)-scale);
+      x.drawImage(ch,0,Math.round((mapH+gap)*scale))}
+    else c=renderChart(wCss,hCss,scale,v0);
     const jb=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));const jpeg=new Uint8Array(await jb.arrayBuffer());
     const texts=[];
     if(withTitle){const lay=$('#layout');
