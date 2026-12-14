@@ -199,7 +199,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
     a.props=[
       ['General',[['ID',t.id],['Name',label],['Comment',t.comment],['Parent',par&&par._cls==='domain__Task'&&par.name?par.name:'(None)']]],
       ['Location',[['Location',locName.get(t.location)||''],['Start station',{m:s0}],['End station',{m:s1}],['Offset',{m:t.offset||0}],['Direction of work',t.mustHaul===false?'Non-linear':DIR[t.order]??t.order]]],
-      ['Quantity',[['Material',mat?.name],['Mass usage',mat?tpMassUsage(mat):''],['Must be hauled',t.mustHaul?'Ja':'Nei'],['Quantity',qty?{q:qty,u:mat?.unit||''}:null]]],
+      ['Quantity',[['Material',mat?.name],['Mass usage',mat?tpMassUsage(mat):''],['Must be hauled',t.mustHaul?'Ja':'Nei'],['Quantity',qty?{q:qty,u:mat?.unit||''}:mat&&tpMassUsage(mat)==='Facility'?'Ubegrenset':null]]],
       ['Schedule',[['Calendar',cal?.name],['Start',{d:pd(t.startTime)}],['Finish',{d:pd(t.finishTime)}],['Duration',isFinite(durH)&&cal?.hoursPerWorkDay?{days:durH/cal.hoursPerWorkDay}:null],
         ['Predecessors',(t.predecessors||[]).map(nm).filter(Boolean).join(', ')],['Successors',(t.successors||[]).map(nm).filter(Boolean).join(', ')],
         ['Early start',{d:pd(t.earlyStart)}],['Late start',{d:pd(t.lateStart)}],['Constraint date',{d:pd(t.constraintDate)}]]],
@@ -376,7 +376,7 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   const iv=(t.intervals||[]).filter(v=>v&&v.length>=2).map(v=>[+v[0],+v[1],+(v[2]||0)]).sort((p,q)=>p[0]-q[0]);
   const qs=iv.map(v=>v[2]*Math.abs(v[1]-v[0]));
   tabs.push({id:'q',label:'Quantities',cols:[['Start station','m'],['End station','m'],['Quantity',unit]],rows:iv.map((v,i)=>[N(v[0]),N(v[1]),N(qs[i])]),
-    foot:iv.length?['Sum','',N(qs.reduce((s,x)=>s+x,0))]:null,empty:'Aktiviteten har ingen mengdeintervaller.'});
+    foot:iv.length?['Sum','',!qs.some(x=>x)&&tpMassUsage(mat)==='Facility'?'Ubegrenset':N(qs.reduce((s,x)=>s+x,0))]:null,empty:'Aktiviteten har ingen mengdeintervaller.'});
   // Hauls: parent = source task, destination = receiving task
   const hs=all.filter(o=>o._cls==='domain__Haul'&&(o.parent===id||o.destination===id));
   const hu=h=>get(h.sourceMaterial)?.unit||unit;const hun=[...new Set(hs.map(hu))];

@@ -189,6 +189,7 @@ footer{font-size:12.5px}
     <select id="mbg" aria-label="Bakgrunnskart"><option value="none">Bakgrunn: ingen</option><option value="topo" selected>Bakgrunn: Kartverket topo</option><option value="topograatone">Bakgrunn: Kartverket gråtone</option></select><span id="mlayers" hidden></span>
     <select id="mspan" aria-label="Periode" title="Vis alle aktiviteter i en periode fra valgt dato"><option value="0">Periode: én dag</option><option value="7">Periode: 1 uke</option><option value="14">Periode: 2 uker</option><option value="30">Periode: 1 måned</option><option value="91">Periode: 3 måneder</option><option value="182">Periode: 6 måneder</option><option value="365">Periode: 1 år</option><option value="all">Hele planen (alt i filteret)</option></select>
     <button id="mdone" class="btn" type="button" aria-pressed="false" title="Behold aktiviteter som er ferdige før valgt dato, dempet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Ferdige</span></button>
+    <button id="mstat" class="btn" type="button" aria-pressed="false" title="Status som i DynaRoad: alle aktiviteter vises – ferdige i full farge, pågående stripet med navn, ikke startet som omriss"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h3m3 0h2m3 0h3"/><rect x="3" y="12.5" width="14" height="3" rx="1.5"/></svg><span>Status</span></button>
     <button id="mnames" class="btn" type="button" aria-pressed="true" title="Vis eller skjul navn på aktivitetene i kartet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h9M3.5 14.5h11"/></svg><span>Navn</span></button>
     <label><input type="checkbox" id="mimg" checked> Bilder</label>
     <span id="mnote" role="status"></span>
@@ -485,7 +486,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
     a.props=[
       ['General',[['ID',t.id],['Name',label],['Comment',t.comment],['Parent',par&&par._cls==='domain__Task'&&par.name?par.name:'(None)']]],
       ['Location',[['Location',locName.get(t.location)||''],['Start station',{m:s0}],['End station',{m:s1}],['Offset',{m:t.offset||0}],['Direction of work',t.mustHaul===false?'Non-linear':DIR[t.order]??t.order]]],
-      ['Quantity',[['Material',mat?.name],['Mass usage',mat?tpMassUsage(mat):''],['Must be hauled',t.mustHaul?'Ja':'Nei'],['Quantity',qty?{q:qty,u:mat?.unit||''}:null]]],
+      ['Quantity',[['Material',mat?.name],['Mass usage',mat?tpMassUsage(mat):''],['Must be hauled',t.mustHaul?'Ja':'Nei'],['Quantity',qty?{q:qty,u:mat?.unit||''}:mat&&tpMassUsage(mat)==='Facility'?'Ubegrenset':null]]],
       ['Schedule',[['Calendar',cal?.name],['Start',{d:pd(t.startTime)}],['Finish',{d:pd(t.finishTime)}],['Duration',isFinite(durH)&&cal?.hoursPerWorkDay?{days:durH/cal.hoursPerWorkDay}:null],
         ['Predecessors',(t.predecessors||[]).map(nm).filter(Boolean).join(', ')],['Successors',(t.successors||[]).map(nm).filter(Boolean).join(', ')],
         ['Early start',{d:pd(t.earlyStart)}],['Late start',{d:pd(t.lateStart)}],['Constraint date',{d:pd(t.constraintDate)}]]],
@@ -662,7 +663,7 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   const iv=(t.intervals||[]).filter(v=>v&&v.length>=2).map(v=>[+v[0],+v[1],+(v[2]||0)]).sort((p,q)=>p[0]-q[0]);
   const qs=iv.map(v=>v[2]*Math.abs(v[1]-v[0]));
   tabs.push({id:'q',label:'Quantities',cols:[['Start station','m'],['End station','m'],['Quantity',unit]],rows:iv.map((v,i)=>[N(v[0]),N(v[1]),N(qs[i])]),
-    foot:iv.length?['Sum','',N(qs.reduce((s,x)=>s+x,0))]:null,empty:'Aktiviteten har ingen mengdeintervaller.'});
+    foot:iv.length?['Sum','',!qs.some(x=>x)&&tpMassUsage(mat)==='Facility'?'Ubegrenset':N(qs.reduce((s,x)=>s+x,0))]:null,empty:'Aktiviteten har ingen mengdeintervaller.'});
   // Hauls: parent = source task, destination = receiving task
   const hs=all.filter(o=>o._cls==='domain__Haul'&&(o.parent===id||o.destination===id));
   const hu=h=>get(h.sourceMaterial)?.unit||unit;const hun=[...new Set(hs.map(hu))];
@@ -1101,7 +1102,7 @@ function tipCard(title,sub,rows,after){
 function taskRows(a){const i=a.info,g=k=>{for(const [,rows] of a.props||[])for(const [n,v] of rows)if(n===k)return v;return null};
   const du=g('Duration'),q=g('Quantity');
   return [['Start',fmtD(i.t0)],['Slutt',fmtD(i.t1)],['Varighet',du?.days!=null?nb(du.days)+' d':Math.max(1,Math.round((i.t1-i.t0)/DAY))+' d'],
-    ['Pel',`${nb(Math.min(i.s0,i.s1),0)} – ${nb(Math.max(i.s0,i.s1),0)}`],['Materiale',i.material||''],['Mengde',q&&q.q?nb(q.q)+' '+q.u:i.qty>0?nb(i.qty):'']]}
+    ['Pel',`${nb(Math.min(i.s0,i.s1),0)} – ${nb(Math.max(i.s0,i.s1),0)}`],['Materiale',i.material||''],['Mengde',typeof q==='string'?q:q&&q.q?nb(q.q)+' '+q.u:i.qty>0?nb(i.qty):'']]}
 function tipHtml(a){
   if(a.info){const i=a.info;const pre=P.deps.filter(d=>d.to===a.id).map(d=>P.byId.get(d.from)?.name||'').filter(Boolean);
     return tipCard(a.name,i.loc,taskRows(a),pre)}
@@ -1568,7 +1569,7 @@ $('#copyCsv').onclick=async e=>{try{await navigator.clipboard.writeText(CSV_T);e
 /* ---------- map view ---------- */
 const mc=$('#mc'),mbar=$('#mbar');let mctx=mc.getContext('2d');
 const PLAYI='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg>',PAUSEI='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5v11M13.5 4.5v11" stroke-width="2.5"/></svg>';
-let mSpan=0,mDone=false,mNames=true,mode='tl',MAP=null,mv=null,mDate=Date.now(),mHover=null,mHits=[],mPlay=null,bgBlocked=false;
+let mSpan=0,mDone=false,mStat=false,mNames=true,mode='tl',MAP=null,mv=null,mDate=Date.now(),mHover=null,mHits=[],mPlay=null,bgBlocked=false;
 const tiles=new Map();
 let MW=0,MH=0;
 const unrot=(x,y)=>{const r=mv&&mv.r||0;if(!r)return [x,y];const c=Math.cos(r),s_=Math.sin(r),x0=x-MW/2,y0=y-MH/2;return [MW/2+x0*c+y0*s_,MH/2-x0*s_+y0*c]};
@@ -1654,6 +1655,7 @@ function taskSpan(a,D0,D1=D0){const i=a.info;if(!i||D1<i.t0||D0>i.t1)return null
   if(a.kind==='block'||!a.ptsS)return {all:[i.s0,i.s1],win:[i.s0,i.s1],block:true};
   const st=a.ptsS[0][0],f1=frontAt(a,D1),f0=D0>i.t0&&D1>D0?frontAt(a,D0):st;
   return {all:[i.s0,i.s1],pre:f0!==st?[st,f0]:null,win:[f0,f1],done:[st,f1],front:D1<i.t1?f1:null}}
+function isLight(c){const m=/^#?([0-9a-f]{6})/i.exec(c||'');if(!m){const r=/(\d+)\D+(\d+)\D+(\d+)/.exec(c||'');return r?(.3*r[1]+.59*r[2]+.11*r[3])>170:false}const v=parseInt(m[1],16);return (.3*(v>>16)+.59*(v>>8&255)+.11*(v&255))>170}
 function mdraw(){
   const pip=pipActive();if(!(mode==='map'||pip)||!MW)return;if(!MAP)mapBuild();if(!MAP)return;if(pip&&(!pipFocused||!mv))pipFocus(true);if(!mv)mfit();if(!mv)return;
   const c=mctx,bg=css('--bg'),ink=css('--ink'),mute=css('--mute'),ln=css('--line');
@@ -1685,18 +1687,21 @@ function mdraw(){
   // active work at the chosen date
   mHits=[];const mLab=[];const mAll=mSpan==='all',D=mAll?MAP.t[0]-DAY:mDate,D1=mAll?MAP.t[1]+DAY:mDate+mSpan*DAY;let nAct=0,nDone=0;
   // lanes: only tasks whose station ranges overlap on the same location are pushed sideways
-  const onlySel=pip&&(!pipLive||!pipNear);const act=[];const qm=!pip&&!!q;let nQ=0;MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const nr=pip&&!onlySel&&pipNear.has(a.id);if(pip&&!onlySel&&!nr&&!(selSet.has(a.id)||sel&&sel.id===a.id))return;let sp=onlySel?null:taskSpan(a,D,D1);if(!sp&&nr&&a.info){const i=a.info;sp={all:[i.s0,i.s1],done:[],win:[i.s0,i.s1]}}if(qm){nQ++;if(!sp&&a.info){const i=a.info;sp={all:[i.s0,i.s1],done:[],win:[i.s0,i.s1]}}}if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)});else if(a.info&&(selSet.has(a.id)||sel&&sel.id===a.id)){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],whole:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}
+  const onlySel=pip&&(!pipLive||!pipNear);const act=[];const qm=!pip&&!!q;const stat=mStat&&!pip&&!mAll&&!qm;let nNs=0;let nQ=0;MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const nr=pip&&!onlySel&&pipNear.has(a.id);if(pip&&!onlySel&&!nr&&!(selSet.has(a.id)||sel&&sel.id===a.id))return;let sp=onlySel?null:taskSpan(a,D,D1);if(!sp&&nr&&a.info){const i=a.info;sp={all:[i.s0,i.s1],done:[],win:[i.s0,i.s1]}}if(qm){nQ++;if(!sp&&a.info){const i=a.info;sp={all:[i.s0,i.s1],done:[],win:[i.s0,i.s1]}}}if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)});else if(a.info&&(selSet.has(a.id)||sel&&sel.id===a.id)){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],whole:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}
+    else if(stat&&a.info){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:i.t1<D?[i.s0,i.s1]:[],win:[i.s0,i.s1],fin:i.t1<D,ns:i.t1>=D},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}
     else if(!onlySel&&mDone&&a.info&&a.info.t1<D){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],fin:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}});
-  const lanes=new Map(),gap=4/mv.s;act.slice().sort((u,v)=>(u.sp.fin?1:0)-(v.sp.fin?1:0)||u.lo-v.lo||v.hi-u.hi).forEach(t=>{const L_=lanes.get(t.l.id)||[];lanes.set(t.l.id,L_);let k=L_.findIndex(iv=>iv.every(([lo,hi])=>t.hi<lo-gap||t.lo>hi+gap));if(k<0){k=L_.length;L_.push([])}L_[k].push([t.lo,t.hi]);t.k=k});
-  act.forEach(({a,l,sp,k})=>{if(sp.fin)nDone++;else nAct++;const off=(k%2?1:-1)*(4+Math.floor(k/2)*5);
+  const lanes=new Map(),gap=4/mv.s;act.slice().sort((u,v)=>(u.sp.fin||u.sp.ns?1:0)-(v.sp.fin||v.sp.ns?1:0)||u.lo-v.lo||v.hi-u.hi).forEach(t=>{const L_=lanes.get(t.l.id)||[];lanes.set(t.l.id,L_);let k=L_.findIndex(iv=>iv.every(([lo,hi])=>t.hi<lo-gap||t.lo>hi+gap));if(k<0){k=L_.length;L_.push([])}L_[k].push([t.lo,t.hi]);t.k=k});
+  (stat?act.slice().sort((u,v)=>(u.sp.fin||u.sp.ns?0:1)-(v.sp.fin||v.sp.ns?0:1)):act).forEach(({a,l,sp,k})=>{if(sp.fin)nDone++;else if(sp.ns)nNs++;else nAct++;const off=(k%2?1:-1)*(4+Math.floor(k/2)*5);
     const toS=r=>offsetPath(clSub(l.cl,r[0],r[1]).map(p=>[MX(p[0]),MY(p[1])]),off);
     const all=toS(sp.all),done=toS(sp.block?sp.win:sp.done),on=sel&&sel.id===a.id||selSet.has(a.id)||mHover&&mHover.id===a.id;
     const line=(pts,w,al,dash,col)=>{c.beginPath();pts.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.globalAlpha=al;c.lineWidth=w;c.strokeStyle=col||a.color;c.setLineDash(dash||[]);c.lineCap='round';c.lineJoin='round';c.stroke();c.setLineDash([]);c.globalAlpha=1;c.lineCap='butt'};
     // a light casing under every stroke keeps grey and pale colours readable on the background map
     const w=on?6:4;line(all,w+3,.5,null,bg);line(all,w,.38);line(done,w+3.5,.92,null,bg);
-    if(sp.fin||sp.whole)line(all,w,sp.whole?1:.72);else if(sp.block)line(done,w,.8,[8,5]);else{if(sp.pre)line(toS(sp.pre),w,.55);line(toS(sp.win),w,1)}
+    if(sp.ns){line(all,w+1,.95);line(all,Math.max(1.5,w-2.5),1,null,bg)}
+    else if(stat&&!sp.fin&&!sp.whole){line(all,w+6,1,null,bg);line(all,w+4,.85,null,ink);line(all,w+2,1);{c.beginPath();all.forEach((p,i)=>i?c.lineTo(p[0],p[1]):c.moveTo(p[0],p[1]));c.lineWidth=w+2;c.lineCap='butt';c.setLineDash([3,4]);c.globalAlpha=isLight(a.color)?.55:.85;c.strokeStyle=isLight(a.color)?ink:bg;c.stroke();c.setLineDash([]);c.globalAlpha=1}}
+    else if(sp.fin||sp.whole)line(all,w,sp.whole||stat?1:.72);else if(sp.block)line(done,w,.8,[8,5]);else{if(sp.pre)line(toS(sp.pre),w,stat?1:.55);line(toS(sp.win),w,1)}
     if(sp.front!=null){const f=toS([sp.front,sp.front])[0];c.beginPath();c.arc(f[0],f[1],on?6:4.5,0,7);c.fillStyle=a.color;c.fill();c.lineWidth=1.5;c.strokeStyle=bg;c.stroke()}
-    mHits.push({a,pts:all});if(!isDummy(a)||on)mLab.push({a,on,fin:!!sp.fin,pts:done.length>1?done:all,front:sp.front!=null?toS([sp.front,sp.front])[0]:null})});
+    mHits.push({a,pts:all});if((!isDummy(a)||on)&&(!stat||on||!(sp.fin||sp.ns)))mLab.push({a,on,fin:!!sp.fin,pts:done.length>1?done:all,front:sp.front!=null?toS([sp.front,sp.front])[0]:null})});
   if(mHover&&mHover._loc&&mHover.pt){const l=MAP.locById.get(mHover.id),s0=mHover.st,a=clAt(l.cl,s0-.5),b=clAt(l.cl,s0+.5),dx=MX(b[0])-MX(a[0]),dy=MY(b[1])-MY(a[1]),n=Math.hypot(dx,dy)||1,x=MX(mHover.pt[0]),y=MY(mHover.pt[1]),k=Math.max(10,(l.width||0)/2*mv.s+4);
     c.beginPath();c.moveTo(x+dy/n*k,y-dx/n*k);c.lineTo(x-dy/n*k,y+dx/n*k);c.lineWidth=2;c.strokeStyle=css('--acc');c.stroke();c.beginPath();c.arc(x,y,3.5,0,7);c.fillStyle=css('--acc');c.fill()}
   c.restore();
@@ -1722,8 +1727,8 @@ function mdraw(){
   if(mv.s>.15)MAP.polys.filter(p=>p.visible&&p.name).forEach(p=>{let sx=0,sy=0;p.pts.forEach(q=>{sx+=q[0];sy+=q[1]});const x=MX(sx/p.pts.length),y=MY(sy/p.pts.length);if(x>0&&y>0&&x<MW&&y<MH)put(x,y,p.name,'11px Inter,sans-serif',mute)});
   // scale bar
   const sb=nice(120/mv.s,120,120);const sw=sb*mv.s;c.fillStyle=ink;const sbY=pip?MH-14:MH-76;c.fillRect(MW-sw-16,sbY,sw,3);c.font='11px Inter,sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText((sb>=1000?sb/1000+' km':sb+' m')+(MAP.proj&&!pip?' · '+MAP.proj.name:''),MW-16,sbY-4);
-  $('#mdl').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);$('#mact').textContent=qm?`${nQ} treff på «${q}» (vises uansett dato)`:mAll?nAct+' aktiviteter':(mSpan?nAct+' aktive i perioden':nAct+' aktive oppgaver')+(mDone?` · ${nDone} ferdige`:'');
-  for(const id of ['#mdate','#mplay','#mtoday','#mdone'])$(id).disabled=mAll;
+  $('#mdl').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);$('#mact').textContent=qm?`${nQ} treff på «${q}» (vises uansett dato)`:mAll?nAct+' aktiviteter':(stat?`${nDone} ferdige · ${nAct} pågår · ${nNs} ikke startet`:(mSpan?nAct+' aktive i perioden':nAct+' aktive oppgaver')+(mDone?` · ${nDone} ferdige`:''));
+  for(const id of ['#mdate','#mplay','#mtoday','#mdone','#mstat'])$(id).disabled=mAll;if(!mAll)$('#mdone').disabled=mStat;
   if(!pip)drawDemo(c,0,0,MW,MH-80);drawZB(c);if(pip)$('#pipdate').hidden=!pipLive;drawNorth(c,R_);if(pip)$('#pipdate').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);
 }
 function mhit(px,py){let best=null,bd=8;
@@ -1761,6 +1766,7 @@ $('#mlayers').addEventListener('click',e=>{const b=e.target.closest('[data-l]');
 $('#mbg').onchange=e=>{store.set('dv-bg',e.target.value);bgBlocked=false;$('#mnote').textContent='';tiles.forEach((t,k)=>{if(t.bad)tiles.delete(k)});mdraw()};
 $('#mimg').onchange=mdraw;
 {const sp=$('#mspan');sp.value=store.get('dv-mspan')||'0';if(!sp.value)sp.value='0';const pv=v=>v==='all'?'all':+v;mSpan=pv(sp.value);sp.onchange=()=>{mSpan=pv(sp.value);if(mSpan==='all'&&mPlay)$('#mplay').click();store.set('dv-mspan',sp.value);mdraw()};
+ {const b=$('#mstat');const set=on=>{mStat=on;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);store.set('dv-mstat',on?'1':'0')};set(store.get('dv-mstat')==='1');b.onclick=()=>{set(!mStat);mdraw()}}
  const b=$('#mdone');const set=on=>{mDone=on;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);store.set('dv-mdone',on?'1':'0')};set(store.get('dv-mdone')==='1');b.onclick=()=>{set(!mDone);mdraw()}}
 {const b=$('#mnames');const set=on=>{mNames=on;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);store.set('dv-mnames',on?'1':'0')};set(store.get('dv-mnames')!=='0');b.onclick=()=>{set(!mNames);mdraw()}}
 {const mp=new Map();let pin=null,down=null;
