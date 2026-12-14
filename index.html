@@ -22,7 +22,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 #demotag{flex:none;margin-left:4px;padding:2px 7px;border-radius:4px;background:#e8a317;color:#1d1400;font:700 11px/1.4 Inter,sans-serif;letter-spacing:.06em}
 #wrap.pip #mc{height:var(--pipH);bottom:auto}#wrap.pip #c{top:calc(var(--pipH) + 8px);height:calc(100% - var(--pipH) - 8px)}
 #pipgrip{position:absolute;left:0;right:0;top:var(--pipH);height:8px;z-index:3;display:grid;place-items:center;cursor:row-resize;background:var(--panel);border-block:1px solid var(--line);touch-action:none}#pipgrip[hidden]{display:none}#pipgrip i{width:40px;height:3px;border-radius:2px;background:color-mix(in srgb,var(--ink) 25%,transparent)}#pipgrip:hover i,#pipgrip.drag i{background:var(--acc)}
-#pipbar{position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:6px;align-items:center}#pipbar[hidden]{display:none}#pipbar .btn{height:28px;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 2px 6px -2px #0002}#pipbar .btn.ib{width:28px}#pipbar .btn.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--bg))}#pipbar .pipsep{width:1px;height:18px;background:var(--line);margin:0 2px}#pipdate[hidden]{display:none}
+#pipbar{position:absolute;top:8px;left:8px;z-index:3;display:flex;gap:6px;align-items:center}#pipbar[hidden],#pipbar select[hidden]{display:none}#pipbar select{height:28px;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 2px 6px -2px #0002}#pipbar .btn{height:28px;background:color-mix(in srgb,var(--bg) 94%,transparent);box-shadow:0 2px 6px -2px #0002}#pipbar .btn.ib{width:28px}#pipbar .btn.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--bg))}#pipbar .pipsep{width:1px;height:18px;background:var(--line);margin:0 2px}#pipdate[hidden]{display:none}
 #pipdate{padding:4px 8px;border-radius:6px;background:color-mix(in srgb,var(--bg) 94%,transparent);border:1px solid var(--line);font:500 12px/1.2 Inter,sans-serif;font-variant-numeric:tabular-nums;box-shadow:0 2px 6px -2px #0002}#pipdate:empty{display:none}
 #mlmenu,#flmenu{margin:0;inset:auto;position:fixed;width:320px;max-height:min(70vh,520px);padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002}#mlmenu:popover-open,#flmenu:popover-open{display:flex;flex-direction:column}#flmenu{width:420px}#tflipn{margin-left:auto;padding:0 6px;border-radius:9px;background:color-mix(in srgb,var(--acc) 14%,transparent);color:var(--acc);font:600 11px/18px Inter,sans-serif}#tflipn:empty{display:none}#fllist .all span{font-weight:600}
 #mlmenu .mlh,#flmenu .mlh{display:grid;gap:3px;padding:12px 14px 10px;border-bottom:1px solid var(--line);font-size:13.5px}#mlmenu .mlh span,#flmenu .mlh span{color:var(--mute);font-size:12.5px;line-height:1.4}
@@ -176,7 +176,7 @@ footer{font-size:12.5px}
   <canvas id="c" aria-label="Tid-sted-diagram"></canvas>
   <canvas id="gc" aria-label="Gantt" hidden></canvas>
   <div id="pipgrip" hidden title="Dra for å endre høyden på kartet. Dobbeltklikk gir standardhøyden tilbake." role="separator" aria-orientation="horizontal"><i></i></div>
-  <div id="pipbar" hidden><button id="pipmain" class="btn" popovertarget="mlmenu" title="Velg hvilke locations som er hovedlinjen kartet retter seg etter"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5c3-1 4.5-6 7.5-6s3.5 3 6.5 2"/><circle cx="3" cy="13.5" r="1.25"/><circle cx="17" cy="9.5" r="1.25"/></svg><span>Hovedlinje</span></button><button id="pipfit" class="btn ib" aria-label="Tilpass kartet" title="Tilpass kartet til valgt aktivitet eller hovedlinjen (dobbeltklikk i kartet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button><span class="pipsep"></span><button id="piplive" class="btn" aria-pressed="false" title="Vis aktivitetene som pågår på datoen under musepekeren i Time-location"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg><span>Følg tid</span></button><button id="pipfrz" class="btn" aria-pressed="false" title="Lås zoom og rotasjon. Valgte aktiviteter markeres fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>Frys</span></button><span id="pipdate"></span></div>
+  <div id="pipbar" hidden><button id="pipmain" class="btn" popovertarget="mlmenu" title="Velg hvilke locations som er hovedlinjen kartet retter seg etter"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5c3-1 4.5-6 7.5-6s3.5 3 6.5 2"/><circle cx="3" cy="13.5" r="1.25"/><circle cx="17" cy="9.5" r="1.25"/></svg><span>Hovedlinje</span></button><button id="pipfit" class="btn ib" aria-label="Tilpass kartet" title="Tilpass kartet til valgt aktivitet eller hovedlinjen (dobbeltklikk i kartet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button><span class="pipsep"></span><button id="piplive" class="btn" aria-pressed="false" title="Vis aktivitetene som ligger nær musepekeren i Time-location (innenfor radiusen)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg><span>Følg tid</span></button><button id="pipfrz" class="btn" aria-pressed="false" title="Lås zoom og rotasjon. Valgte aktiviteter markeres fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>Frys</span></button><select id="piprad" title="Hvor langt fra musepekeren i Time-location aktiviteter tas med i kartet" aria-label="Radius rundt musepekeren"><option value="40">Radius: liten</option><option value="70">Radius: middels</option><option value="120">Radius: stor</option></select><span id="pipdate"></span></div>
   <canvas id="mc" aria-label="Kart" hidden></canvas>
   <div id="mbar" hidden>
     <button id="mplay" class="btn ib" title="Spill av framdriften" aria-label="Spill av"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg></button>
@@ -819,8 +819,8 @@ const DEPN={hard:'Hard',material:'Material',soft:'Myk'};
 /* ---------- sample data ---------- */
 
 /* ---------- state ---------- */
-let zb=null,zmode=false,DEMO=false,pipOn=false,pipH=260,pipFocused=false,pipNoFocus=false,pipLive=false,pipFreeze=false,pipTarget='';
-{try{pipOn=localStorage.getItem('dv-pip')==='1';pipH=+localStorage.getItem('dv-piph')||260;pipLive=localStorage.getItem('dv-piplive')==='1';pipFreeze=localStorage.getItem('dv-pipfrz')==='1'}catch{}}
+let zb=null,zmode=false,DEMO=false,pipOn=false,pipH=260,pipFocused=false,pipNoFocus=false,pipLive=false,pipFreeze=false,pipTarget='',pipNear=null,pipRad=70,tlMouse=null;
+{try{pipOn=localStorage.getItem('dv-pip')==='1';pipH=+localStorage.getItem('dv-piph')||260;pipLive=localStorage.getItem('dv-piplive')==='1';pipFreeze=localStorage.getItem('dv-pipfrz')==='1';pipRad=+localStorage.getItem('dv-piprad')||70}catch{}}
 function pipActive(){return pipOn&&mode==='tl'&&!!TP}
 let P,ext,view,opts={today:false,deps:true,lab:'file',names:true},q='',hover=null,sel=null;
 function norm(p){
@@ -972,6 +972,7 @@ function draw(){if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)&&isFinite(v
   P.marks.forEach(mk=>{ctx.font=`600 ${mk.size||13}px "Inter Tight",Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(mk.text,X(mk.ch),Y(mk.t));ctx.fillStyle=ink;ctx.fillText(mk.text,X(mk.ch),Y(mk.t))});
   ctx.restore();
   drawDemo(ctx,M.l,M.t,W-M.l-M.r,H-M.t-M.b);drawZB(ctx);
+  if(tlMouse&&pipLive&&pipActive()){ctx.save();ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();ctx.beginPath();ctx.arc(tlMouse.x,tlMouse.y,pipRad,0,7);const ac=css('--acc');ctx.fillStyle=ac;ctx.globalAlpha=.06;ctx.fill();ctx.globalAlpha=.6;ctx.setLineDash([4,4]);ctx.lineWidth=1;ctx.strokeStyle=ac;ctx.stroke();ctx.restore()}
 }
 function drawDemo(c,x,y,w,h){if(!DEMO)return;c.save();c.translate(x+w/2,y+h/2);c.rotate(-.35);c.textAlign='center';c.textBaseline='middle';c.fillStyle=css('--ink');c.globalAlpha=.06;
   const fs=Math.max(48,Math.min(180,w/5));c.font=`800 ${fs}px Inter,sans-serif`;c.fillText('DEMO',0,0);c.font=`600 ${Math.round(fs/6)}px Inter,sans-serif`;c.fillText('Fiktivt eksempelprosjekt',0,fs*.62);c.restore()}
@@ -1507,7 +1508,7 @@ function mdraw(){
   // active work at the chosen date
   mHits=[];const mLab=[];const mAll=mSpan==='all',D=mAll?MAP.t[0]-DAY:mDate,D1=mAll?MAP.t[1]+DAY:mDate+mSpan*DAY;let nAct=0,nDone=0;
   // lanes: only tasks whose station ranges overlap on the same location are pushed sideways
-  const onlySel=pip&&!pipLive;const act=[];MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const sp=onlySel?null:taskSpan(a,D,D1);if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)});else if(a.info&&(selSet.has(a.id)||sel&&sel.id===a.id)){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],whole:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}
+  const onlySel=pip&&(!pipLive||!pipNear);const act=[];MAP.acts.forEach(a=>{if(q&&!a.name.toLowerCase().includes(q))return;const l=MAP.locById.get(a.loc);if(!l||l.cl.length<2)return;const nr=pip&&!onlySel&&pipNear.has(a.id);if(pip&&!onlySel&&!nr&&!(selSet.has(a.id)||sel&&sel.id===a.id))return;let sp=onlySel?null:taskSpan(a,D,D1);if(!sp&&nr&&a.info){const i=a.info;sp={all:[i.s0,i.s1],done:[],win:[i.s0,i.s1]}}if(sp)act.push({a,l,sp,lo:Math.min(...sp.all),hi:Math.max(...sp.all)});else if(a.info&&(selSet.has(a.id)||sel&&sel.id===a.id)){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],whole:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}
     else if(!onlySel&&mDone&&a.info&&a.info.t1<D){const i=a.info;act.push({a,l,sp:{all:[i.s0,i.s1],done:[i.s0,i.s1],win:[i.s0,i.s1],fin:true},lo:Math.min(i.s0,i.s1),hi:Math.max(i.s0,i.s1)})}});
   const lanes=new Map(),gap=4/mv.s;act.slice().sort((u,v)=>(u.sp.fin?1:0)-(v.sp.fin?1:0)||u.lo-v.lo||v.hi-u.hi).forEach(t=>{const L_=lanes.get(t.l.id)||[];lanes.set(t.l.id,L_);let k=L_.findIndex(iv=>iv.every(([lo,hi])=>t.hi<lo-gap||t.lo>hi+gap));if(k<0){k=L_.length;L_.push([])}L_[k].push([t.lo,t.hi]);t.k=k});
   act.forEach(({a,l,sp,k})=>{if(sp.fin)nDone++;else nAct++;const off=(k%2?1:-1)*(4+Math.floor(k/2)*5);
@@ -1908,18 +1909,26 @@ function pipFocus(force){if(!MAP||!MW)return;if(pipFreeze&&mv&&force!=='btn'){pi
   if(!pts.length){mfit();return}
   fitWorld(pts,Math.hypot(dir[0],dir[1])>0?dir:null,ids.size?2.2:1)}
 let pipRaf=0;const pipDraw=()=>{if(!pipRaf)pipRaf=requestAnimationFrame(()=>{pipRaf=0;mdraw()})};
+function nearTasks(px,py,R){const r=[];for(const a of P.activities){if(!match(a)||!a.info)continue;let d=1e9;
+    if(a.kind==='block'){const x=Math.min(X(a.ch[0]),X(a.ch[1])),x2=Math.max(X(a.ch[0]),X(a.ch[1])),y=Math.min(Y(a.t[0]),Y(a.t[1])),y2=Math.max(Y(a.t[0]),Y(a.t[1]));d=Math.hypot(Math.max(x-px,0,px-x2),Math.max(y-py,0,py-y2))}
+    else for(let i=1;i<a.pts.length;i++)d=Math.min(d,segD(px,py,X(a.pts[i-1][0]),Y(a.pts[i-1][1]),X(a.pts[i][0]),Y(a.pts[i][1])));
+    if(d<=R)r.push([d,a.id])}
+  return new Set(r.sort((a,b)=>a[0]-b[0]).slice(0,25).map(x=>x[1]))}
 function pipHover(px,py,a){if(!MAP)return;let ch=false;if(!pipLive)a=null;
+  if(pipLive){const inside=px>M.l&&py>M.t;const n=inside?nearTasks(px,py,pipRad):null;const k=n?[...n].join():'',k0=pipNear?[...pipNear].join():'';if(k!==k0||!!n!==!!pipNear){pipNear=n;ch=true}
+    const tm=inside?{x:px,y:py}:null;if(tm||tlMouse){tlMouse=tm;draw()}}
   if(pipLive&&py>M.t){const t=Math.min(MAP.t[1],Math.max(MAP.t[0],iY(py)));if(Math.abs(t-mDate)>DAY/2){mDate=t;ch=true}}
   let h=null;if(a){h=MAP.acts.find(x=>x.id===a.id)||null}
   else if(px>M.l&&py>M.t){const c=iX(px),sc=P.sections.find(s=>!s.stacked&&c>=Math.min(s.from,s.to)&&c<=Math.max(s.from,s.to));const l=sc&&MAP.locById.get(sc.id);
     if(l&&l.cl.length>1){const st=sc.s0+(c-sc.from)/((sc.to-sc.from)||1)*(sc.s1-sc.s0);h={_loc:true,id:l.id,name:l.name,st,pt:clAt(l.cl,st)}}}
   if((h&&(h.id+(h.st||'')))!==(mHover&&(mHover.id+(mHover.st||''))))ch=true;mHover=h;if(ch)pipDraw()}
-cv.addEventListener('pointerleave',()=>{if(pipActive()&&mHover){mHover=null;pipDraw()}});
+cv.addEventListener('pointerleave',()=>{if(tlMouse){tlMouse=null;draw()}if(pipNear){pipNear=null;pipDraw()}if(pipActive()&&mHover){mHover=null;pipDraw()}});
 {const b=$('#tpip');const sync=()=>{b.setAttribute('aria-pressed',pipOn);b.classList.toggle('on',pipOn)};sync();
  b.onclick=()=>{pipOn=!pipOn;store.set('dv-pip',pipOn?'1':'0');sync();setMode(mode)}}
 $('#pipfit').onclick=()=>{pipFocus('btn');mdraw()};
-{const tg=(id,key,get,set)=>{const b=$(id);const sync=()=>{b.setAttribute('aria-pressed',get());b.classList.toggle('on',get())};sync();b.onclick=()=>{set(!get());store.set(key,get()?'1':'0');sync();if(!get()&&id==='#piplive')mHover=null;mdraw()}};
+{const tg=(id,key,get,set)=>{const b=$(id);const sync=()=>{b.setAttribute('aria-pressed',get());b.classList.toggle('on',get())};sync();b.onclick=()=>{set(!get());store.set(key,get()?'1':'0');sync();if(!get()&&id==='#piplive'){mHover=null;pipNear=null;tlMouse=null;draw()}$('#piprad').hidden=!pipLive;mdraw()}};
  tg('#piplive','dv-piplive',()=>pipLive,v=>pipLive=v);tg('#pipfrz','dv-pipfrz',()=>pipFreeze,v=>pipFreeze=v)}
+{const s=$('#piprad');if(![...s.options].some(o=>+o.value===pipRad))pipRad=70;s.value=String(pipRad);s.hidden=!pipLive;s.onchange=()=>{pipRad=+s.value;store.set('dv-piprad',s.value);draw()}}
 function drawNorth(c,r){const x=MW-30,y=32;c.save();c.translate(x,y);c.beginPath();c.arc(0,0,15,0,7);c.fillStyle='#ffffffe8';c.fill();c.strokeStyle='#0003';c.lineWidth=1;c.stroke();
   c.rotate(r);c.beginPath();c.moveTo(0,-11);c.lineTo(4,1);c.lineTo(-4,1);c.closePath();c.fillStyle='#c62828';c.fill();c.beginPath();c.moveTo(0,11);c.lineTo(4,1);c.lineTo(-4,1);c.closePath();c.fillStyle='#9aa0a6';c.fill();
   c.rotate(-r);c.font='600 9px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#c62828';c.fillText('N',19.5*Math.sin(r),-19.5*Math.cos(r));c.restore()}
