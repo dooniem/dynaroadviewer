@@ -329,6 +329,9 @@ function tpCal(c){
 }
 const DAY_MS=864e5;
 /* ---------- saved filters ---------- */
+// DynaRoad task name: with «Auto-name» on, the name is always material name + material-based number (the stored name can be stale)
+function tpTaskName(t,get){const m=get(t.material);if(t.autoname&&m?.name)return m.name+' '+t.materialBasedId;
+  return t.name||(m?.name?m.name+' '+t.materialBasedId:'Task '+(t.materialBasedId??t.id))}
 function tpFilters(A){
   const all=[...A.by.values()];
   const list=all.filter(o=>o._cls==='presentation__Filter'&&o.name).map(o=>({id:o._id,name:o.name})).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
@@ -449,7 +452,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
     const iv=(t.intervals||[]).filter(v=>v&&v.length>=2).map(v=>[+v[0],+v[1],+(v[2]||0)]).sort((p,q)=>p[0]-q[0]);
     const t0=tpTime(t.startTime),t1=tpTime(t.finishTime);if(!iv.length||!isFinite(t0)||!isFinite(t1))continue;
     const dyn=t.__dynamic||{};
-    const base=t.name||(matName(t)?matName(t)+' '+t.materialBasedId:'Task '+(t.materialBasedId||t.id));
+    const base=tpTaskName(t,get);
     // label template: missing = [name]; empty = no label in the file's own setting
     const hasT=Object.prototype.hasOwnProperty.call(dyn,'TimeLocationView/label'),tmpl=hasT?(dyn['TimeLocationView/label']||''):'[name]';
     const d2=v=>{const x=tpTime(v);if(!isFinite(x))return '';const D=new Date(x);return String(D.getUTCDate()).padStart(2,'0')+'.'+String(D.getUTCMonth()+1).padStart(2,'0')+'.'+String(D.getUTCFullYear()).slice(2)};
@@ -471,7 +474,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
     const mat=get(t.material),cal=get(t.calendar),par=get(t.parent);
     const hrs=(String(t.duration||'').match(/^(-?\d+):(\d+):(\d+)/)||[]).slice(1).map(Number);
     const durH=hrs.length?hrs[0]+hrs[1]/60+hrs[2]/3600:NaN;
-    const nm=id=>{const o=get(id);return o?(o.name||(get(o.material)?.name?get(o.material).name+' '+o.materialBasedId:'Task '+(o.materialBasedId||o.id))):''};
+    const nm=id=>{const o=get(id);return o?tpTaskName(o,get):''};
     const DIR=['Low station to high station','High station to low station','Non-linear'];
     const pd=v=>{const x=tpTime(v);return isFinite(x)?x:null};
     a.props=[
@@ -590,7 +593,7 @@ function tpGantt(A,filterId){
   const project=all.find(o=>o._cls==='domain__Project');
   const tl=all.find(o=>o._cls==='presentation__TimeLocationViewSettings');
   const calC=new Map();const calOf=id=>{if(!calC.has(id))calC.set(id,tpCal(get(id)));return calC.get(id)};
-  const nm=t=>t.name||(get(t.material)?.name?get(t.material).name+' '+t.materialBasedId:'Task '+(t.materialBasedId??t.id));
+  const nm=t=>tpTaskName(t,get);
   const hrs=t=>{const m=String(t.duration||'').match(/^(-?\d+):(\d+):(\d+)/);return m?+m[1]+m[2]/60+m[3]/3600:NaN};
   const rows=[],keep=new Set();
   const qtyOf=t=>(t.intervals||[]).reduce((s,v)=>s+(+v[2]||0)*Math.abs(v[1]-v[0]),0);
@@ -646,7 +649,7 @@ function tpPrint(A){const ps=[...A.by.values()].find(o=>o._cls==='presentation__
 // cells: number {n,d} | date {t} | string. Units go in the column header, not in the cells.
 function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._cls!=='domain__Task')return null;
   const all=[...by.values()],mat=get(t.material),unit=mat?.unit||'';
-  const nm=k=>{const o=get(k);if(!o)return '';return o.name||(get(o.material)?.name?get(o.material).name+' '+o.materialBasedId:(o._cls==='domain__Task'?'Task ':'')+(o.materialBasedId||o.id||''))};
+  const nm=k=>{const o=get(k);if(!o)return '';return o._cls==='domain__Task'?tpTaskName(o,get):o.name||String(o.id??'')};
   const hrs=s=>{const m=String(s||'').match(/^(-?\d+):(\d+):(\d+)/);return m?+m[1]+m[2]/60+m[3]/3600:null};
   const pd=v=>{const x=tpTime(v);return isFinite(x)?{t:x}:''};const N=(n,d=2)=>n==null||!isFinite(n)?'':{n:+n,d};
   const tabs=[];
