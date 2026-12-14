@@ -893,10 +893,13 @@ function norm(p){
   p.sections.forEach(s=>{inc(s.from);inc(s.to)});
   p.activities.forEach(a=>a.kind==='block'?(inc(a.ch[0],a.t[0]),inc(a.ch[1],a.t[1])):a.pts.forEach(([c,t])=>inc(c,t)));
   if(!isFinite(x0)){x0=0;x1=1000}if(!isFinite(t0)){t0=Date.now();t1=t0+365*DAY}
+  // outlier dates (a stray milestone decades away) would squash the whole plan into a dark strip: fit the bulk of the plan instead
+  const all=[t0,t1];{const ts=[];p.activities.forEach(a=>a.kind==='block'?ts.push(a.t[0],a.t[1]):a.pts.forEach(q=>ts.push(q[1])));const T_=ts.filter(isFinite).sort((a,b)=>a-b);
+    if(T_.length>20){const lo=T_[Math.floor(T_.length*.01)],hi=T_[Math.ceil(T_.length*.99)-1];if(hi>lo&&(t1-t0)>3*(hi-lo)){const pd=(hi-lo)*.05;t0=lo-pd;t1=hi+pd}}}
   const y0=new Date(t0).getUTCFullYear(),y1=new Date(t1).getUTCFullYear();
   t0=Date.UTC(y0,new Date(t0).getUTCMonth()-1,1);t1=Date.UTC(y1,new Date(t1).getUTCMonth()+2,1);if(p.xspan){[x0,x1]=p.xspan}else{const px=(x1-x0)*.01;x0-=px;x1+=px}
   p.marks=p.marks.map(m=>m.fx!=null?{...m,ch:x0+m.fx*(x1-x0),t:t0+m.fy*(t1-t0)}:{...m,t:T(m.t)});
-  return {p,ext:{x0,x1,t0,t1}};
+  return {p,ext:{x0,x1,t0,t1,all}};
 }
 function load(p,label){
   sel=null;selSet.clear();$('#selsum').hidden=true;showProps();
@@ -920,7 +923,7 @@ function resize(){const r=wrap.getBoundingClientRect();if(r.width<80||r.height<8
 function match(a){return !q||a.name.toLowerCase().includes(q)}
 function nice(span,px,minPx){const raw=span/(px/minPx),p=10**Math.floor(Math.log10(raw));return [1,2,5,10].map(m=>m*p).find(s=>s>=raw)}
 
-function draw(){if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)&&isFinite(view.t0)&&isFinite(view.t1)&&view.x1-view.x0>1e-3&&view.t1-view.t0>3600e3))view={...ext};
+function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)&&isFinite(view.t0)&&isFinite(view.t1)&&view.x1-view.x0>1e-3&&view.t1-view.t0>3600e3))view={...ext};
   if(!P||!W)return;
   const bg=css('--bg'),ink=css('--ink'),mute=css('--mute'),ln=css('--line');
   const dark=(()=>{const m=bg.match(/\d+/g)||[255];return (+m[0]+ +m[1]+ +m[2])<300})();
@@ -1074,6 +1077,13 @@ function tipHtml(a){
   return tipCard(a.name,'',[['Start',fmtD(t0)],['Slutt',fmtD(t1)],['Varighet',Math.round((t1-t0)/DAY)+' d'],['Pel',`${nb(c0,0)} – ${nb(c1,0)}`],['Mengde',a.qty||'']],pre)}
 
 /* ---------- interaction ---------- */
+// keep the time-location view sensible for the active layout: at most ~2x the layout's extent (or the full plan span if wider), and never panned off the plan
+function clampView(){if(!view||!ext||!isFinite(view.x0)||!isFinite(view.t0))return;
+  const lo=ext.all?Math.min(ext.t0,ext.all[0]):ext.t0,hi=ext.all?Math.max(ext.t1,ext.all[1]):ext.t1;
+  // a view wider than the content (at most 20% wider) keeps all content in view; a narrower one may only pan 10% past the edges
+  const ax=(a,b,L,H)=>{const E=H-L,max=E*1.2;let w=b-a;if(w>max){const c=(a+b)/2;a=c-max/2;b=c+max/2;w=max}
+    if(w>=E){if(a>L)[a,b]=[L,L+w];if(b<H)[a,b]=[H-w,H]}else{const m=w*.1;if(a<L-m)[a,b]=[L-m,L-m+w];if(b>H+m)[a,b]=[H+m-w,H+m]}return [a,b]};
+  [view.x0,view.x1]=ax(view.x0,view.x1,ext.x0,ext.x1);[view.t0,view.t1]=ax(view.t0,view.t1,lo,hi)}
 function zoom(cx,cy,f,ax){const c=iX(cx),t=iY(cy);
   if(ax!=='y'){const nx0=c-(c-view.x0)*f,nx1=c+(view.x1-c)*f;if(nx1-nx0>20)[view.x0,view.x1]=[nx0,nx1]}
   if(ax!=='x'){const nt0=t-(t-view.t0)*f,nt1=t+(view.t1-t)*f;if(nt1-nt0>2*DAY)[view.t0,view.t1]=[nt0,nt1]}
