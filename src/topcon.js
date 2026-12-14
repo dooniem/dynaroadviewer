@@ -353,3 +353,51 @@ function tpPrint(A){const ps=[...A.by.values()].find(o=>o._cls==='presentation__
   if(w&&h){const shortMm=Math.min(w,h)*25.4/72;const P={A4:210,A3:297,A2:420,A1:594,A0:841};o.paper=Object.keys(P).find(k=>Math.abs(P[k]-shortMm)<6)||null}
   o.orient=ps.layoutPageOrientation===0?'p':ps.layoutPageOrientation===1?'l':null;
   return o}
+/* ---------- task details (DynaRoad's task property dialog: Quantities, Hauls, Allowed hauls, Resources, Predecessors, Successors, Actuals, Label, Comment) ---------- */
+// cells: number {n,d} | date {t} | string. Units go in the column header, not in the cells.
+function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._cls!=='domain__Task')return null;
+  const all=[...by.values()],mat=get(t.material),unit=mat?.unit||'';
+  const nm=k=>{const o=get(k);if(!o)return '';return o.name||(get(o.material)?.name?get(o.material).name+' '+o.materialBasedId:(o._cls==='domain__Task'?'Task ':'')+(o.materialBasedId||o.id||''))};
+  const hrs=s=>{const m=String(s||'').match(/^(-?\d+):(\d+):(\d+)/);return m?+m[1]+m[2]/60+m[3]/3600:null};
+  const pd=v=>{const x=tpTime(v);return isFinite(x)?{t:x}:''};const N=(n,d=2)=>n==null||!isFinite(n)?'':{n:+n,d};
+  const tabs=[];
+  // Quantities: interval value is quantity per metre
+  const iv=(t.intervals||[]).filter(v=>v&&v.length>=2).map(v=>[+v[0],+v[1],+(v[2]||0)]).sort((p,q)=>p[0]-q[0]);
+  const qs=iv.map(v=>v[2]*Math.abs(v[1]-v[0]));
+  tabs.push({id:'q',label:'Quantities',cols:[['Start station','m'],['End station','m'],['Quantity',unit]],rows:iv.map((v,i)=>[N(v[0]),N(v[1]),N(qs[i])]),
+    foot:iv.length?['Sum','',N(qs.reduce((s,x)=>s+x,0))]:null,empty:'Aktiviteten har ingen mengdeintervaller.'});
+  // Hauls: parent = source task, destination = receiving task
+  const hs=all.filter(o=>o._cls==='domain__Haul'&&(o.parent===id||o.destination===id));
+  const hu=h=>get(h.sourceMaterial)?.unit||unit;const hun=[...new Set(hs.map(hu))];
+  const rng=(a,b)=>a==null?'':(Math.round(a*100)/100).toLocaleString('nb-NO')+' – '+(Math.round(b*100)/100).toLocaleString('nb-NO');
+  tabs.push({id:'h',label:'Hauls',cols:[['Retning'],['Fra / til aktivitet'],['Materiale'],['Uttak','m'],['Mottak','m'],['Quantity',hun.length===1?hun[0]:''],['Distance','m'],['Start'],['Finish']],
+    rows:hs.sort((a,b)=>(a.sourceStartStation||0)-(b.sourceStartStation||0)).map(h=>{const out=h.parent===id;return [out?'Ut':'Inn',nm(out?h.destination:h.parent),get(h.sourceMaterial)?.name||'',
+      rng(h.sourceStartStation,h.sourceEndStation),rng(h.destinationStartStation,h.destinationEndStation),N(h.quantity),N(h.distance,1),pd(h.startTime),pd(h.finishTime)]}),
+    empty:'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
+  // Allowed hauls: the material's allowed sources (with conversion factor) and destinations, plus task exceptions
+  const src=(mat?.sources||[]).map(e=>[get(e[0])?.name||'?',N(Array.isArray(e[1])?e[1][0]:e[1],3)]);
+  const dst=(mat?.destinations||[]).map(e=>[get(Array.isArray(e)?e[0]:e)?.name||'?',N(Array.isArray(e)&&Array.isArray(e[1])?e[1][0]:null,3)]);
+  tabs.push({id:'a',label:'Allowed hauls',parts:[
+    {title:'Kan motta masser fra (kilder for '+(mat?.name||'materialet')+')',cols:[['Material'],['Conversion factor']],rows:src,empty:'Ingen kilder.'},
+    {title:'Kan levere masser til',cols:[['Material'],['Conversion factor']],rows:dst,empty:'Ingen mottakere.'},
+    {title:'Unntak for denne aktiviteten',cols:[['Aktivitet']],rows:(t.haulExceptions||[]).map(e=>[nm(Array.isArray(e)?e[0]:e)]),empty:'Ingen unntak.'}],
+    kv:[['Maksimal transportavstand',t.maximumHaulDistance!=null?N(t.maximumHaulDistance,0):(mat?.maximumHaulDistance!=null?N(mat.maximumHaulDistance,0):'Ingen grense')]]});
+  // Resources: production rate is per second in the file; show per hour
+  tabs.push({id:'r',label:'Resources',cols:[['Resource'],['Units'],['Description'],['Production rate',unit?unit+'/h':'/h']],
+    rows:(t.resourceUnits||[]).map(([r,u])=>{const R=get(r);const pr=(R?.productionRates||[]).find(p=>p[0]===t.material);return [R?.name||'?',N(u,2),R?.__dynamic?.['custom/Description']||'',pr?N(pr[1]*3600,2):'']}),
+    empty:'Ingen ressurser er tildelt.'});
+  // Predecessors / successors from Dependency objects (parent = predecessor)
+  const TY=['FF','SF','FS','SS'];const dep=(o,other)=>{const cal=get(o.calendar),h=hrs(o.delay);const tt=get(other);
+    return [tt?.id??'',nm(other),TY[o.type]??o.type,o.hard?'Hard':'Myk',h==null?'':N(cal?.hoursPerWorkDay?h/cal.hoursPerWorkDay:h/24,2),pd(tt?.startTime),pd(tt?.finishTime)]};
+  const deps=all.filter(o=>o._cls==='domain__Dependency');
+  const dc=[['ID'],['Name'],['Type'],['Hard/myk'],['Delay','d'],['Start'],['Finish']];
+  tabs.push({id:'p',label:'Predecessors',cols:dc,rows:deps.filter(o=>o.successor===id).map(o=>dep(o,o.parent)),empty:'Ingen forgjengere.'});
+  tabs.push({id:'s',label:'Successors',cols:dc,rows:deps.filter(o=>o.parent===id).map(o=>dep(o,o.successor)),empty:'Ingen etterfølgere.'});
+  // Actuals
+  const ac=(t.actuals||[]).map(x=>Array.isArray(x)?x.map(v=>typeof v==='string'&&isFinite(tpTime(v))?{t:tpTime(v)}:typeof v==='number'?N(v):String(v??'')):[String(x)]);
+  tabs.push({id:'x',label:'Actuals',kv:[['Actual start',pd(t.actualStartTime)||'–'],['Actual finish',pd(t.actualFinishTime)||'–'],['Completion',Math.round((t.completion||0)*100)+' %'],['Status',t.status==null||t.status<0?'Ikke rapportert':String(t.status)]],
+    cols:ac.length?ac[0].map((_,i)=>['Verdi '+(i+1)]):null,rows:ac,empty:'Ingen rapporterte actuals.'});
+  const dyn=t.__dynamic||{},hasL=Object.prototype.hasOwnProperty.call(dyn,'TimeLocationView/label');
+  tabs.push({id:'l',label:'Label',kv:[['Etikettmal',hasL?(dyn['TimeLocationView/label']||'(tom = ingen etikett)'):'[name] (standard)'],['Plassering',dyn['TimeLocationView/labelPosition']??'Standard']]});
+  tabs.push({id:'c',label:'Comment',text:t.comment||'',empty:'Ingen kommentar.'});
+  return {title:nm(id),sub:get(t.location)?.name||'',tabs}}
