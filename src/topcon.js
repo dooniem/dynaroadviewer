@@ -369,11 +369,22 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   // Hauls: parent = source task, destination = receiving task
   const hs=all.filter(o=>o._cls==='domain__Haul'&&(o.parent===id||o.destination===id));
   const hu=h=>get(h.sourceMaterial)?.unit||unit;const hun=[...new Set(hs.map(hu))];
-  const rng=(a,b)=>a==null?'':(Math.round(a*100)/100).toLocaleString('nb-NO')+' – '+(Math.round(b*100)/100).toLocaleString('nb-NO');
-  tabs.push({id:'h',label:'Hauls',cols:[['Retning'],['Fra / til aktivitet'],['Materiale'],['Uttak','m'],['Mottak','m'],['Quantity',hun.length===1?hun[0]:''],['Distance','m'],['Start'],['Finish']],
-    rows:hs.sort((a,b)=>(a.sourceStartStation||0)-(b.sourceStartStation||0)).map(h=>{const out=h.parent===id;return [out?'Ut':'Inn',nm(out?h.destination:h.parent),get(h.sourceMaterial)?.name||'',
-      rng(h.sourceStartStation,h.sourceEndStation),rng(h.destinationStartStation,h.destinationEndStation),N(h.quantity),N(h.distance,1),pd(h.startTime),pd(h.finishTime)]}),
-    empty:'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
+  const f2=v=>(Math.round(v*100)/100).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
+  const rng=(a,b)=>a==null||!isFinite(a)?'':f2(a)+' – '+f2(b);
+  // tree like Topcon/DynaRoad: source task > destination task > single hauls; amounts summed, station ranges joined, distance quantity-weighted
+  const agg=list=>{const q=list.reduce((s,h)=>s+(h.quantity||0),0);const w=q?list.reduce((s,h)=>s+(h.quantity||0)*(h.distance||0),0)/q:list.reduce((s,h)=>s+(h.distance||0),0)/(list.length||1);
+    const mn=(k)=>Math.min(...list.map(h=>h[k]).filter(v=>v!=null)),mx=k=>Math.max(...list.map(h=>h[k]).filter(v=>v!=null));
+    const mats=[...new Set(list.map(h=>get(h.sourceMaterial)?.name||''))].join(', ');
+    const t0=Math.min(...list.map(h=>tpTime(h.startTime)).filter(isFinite)),t1=Math.max(...list.map(h=>tpTime(h.finishTime)).filter(isFinite));
+    return {q,w,mats,src:rng(mn('sourceStartStation'),mx('sourceEndStation')),dst:rng(mn('destinationStartStation'),mx('destinationEndStation')),t0:isFinite(t0)?{t:t0}:'',t1:isFinite(t1)?{t:t1}:''}};
+  const grp=(list,k)=>{const m=new Map();list.forEach(h=>{const v=h[k];if(!m.has(v))m.set(v,[]);m.get(v).push(h)});return [...m]};
+  const hrows=[];const row=(cells,lvl,key,kids)=>{cells.lvl=lvl;cells.key=key;cells.kids=kids;hrows.push(cells)};
+  const byS=(a,b)=>(a.sourceStartStation||0)-(b.sourceStartStation||0);
+  grp(hs.sort(byS),'parent').forEach(([sid,L])=>{const A=agg(L);row([nm(sid),N(A.q),A.mats,A.src,'',N(A.w),A.t0,A.t1,''],0,'s:'+sid,true);
+    grp(L,'destination').forEach(([did,L2])=>{const B=agg(L2);row([nm(did),N(B.q),B.mats,'',B.dst,N(B.w),B.t0,B.t1,''],1,'d:'+sid+':'+did,true);
+      L2.forEach(h=>row(['Haul '+(h.id??''),N(h.quantity),get(h.sourceMaterial)?.name||'',rng(h.sourceStartStation,h.sourceEndStation),rng(h.destinationStartStation,h.destinationEndStation),N(h.distance),pd(h.startTime),pd(h.finishTime),h.calculated===false?'Ja':''],2,'h:'+h._id,false))})});
+  tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,cols:[['Source/Destination'],['Amount',hun.length===1?hun[0]:''],['Source material'],['From station','m'],['To station','m'],['Distance','m'],['Start time'],['Finish time'],['Manual']],
+    rows:hrows,empty:'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
   // Allowed hauls: the material's allowed sources (with conversion factor) and destinations, plus task exceptions
   const src=(mat?.sources||[]).map(e=>[get(e[0])?.name||'?',N(Array.isArray(e[1])?e[1][0]:e[1],3)]);
   const dst=(mat?.destinations||[]).map(e=>[get(Array.isArray(e)?e[0]:e)?.name||'?',N(Array.isArray(e)&&Array.isArray(e[1])?e[1][0]:null,3)]);
