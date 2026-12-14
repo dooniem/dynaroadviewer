@@ -225,10 +225,10 @@ footer{font-size:12.5px}
   </form>
 </dialog>
 <style>#pdlg{max-width:1180px;width:calc(100% - 32px);max-height:calc(100vh - 32px)}#pform{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:20px;min-height:0}#pform .pset{display:grid;gap:10px;align-content:start;overflow:auto;max-height:calc(100vh - 80px);padding:4px 6px 4px 4px;margin:-4px -2px -4px -4px}#pform h2{margin:0 0 4px}#pform .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pform .pgrid label,#pform .pm label{display:grid;gap:4px;font-size:12.5px;color:var(--mute)}#pform .pgrid .wide{grid-column:1/-1}#pform select,#pform input:not([type=checkbox]){width:100%;box-sizing:border-box;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;min-width:0}#pform fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;margin:0;display:grid;gap:8px}#pform legend{padding:0 4px;font-size:13px;font-weight:600}#pform .hf{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;align-items:center}#pform .hf .hl{font-size:12px;color:var(--mute)}#pform .hf[aria-disabled=true]{opacity:.45;pointer-events:none}#pform .pm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pform .pmb,#pform .pbtn{display:flex;gap:6px;flex-wrap:wrap}#pform .pbtn{justify-content:flex-end}#pform .phint{margin:0;font-size:12px;color:var(--mute)}#pform .pprev{display:grid;align-content:start;justify-items:center;gap:6px;background:var(--panel);border-radius:8px;padding:14px;min-height:0}#pcv{position:static;inset:auto;cursor:default;touch-action:auto;max-width:100%;box-shadow:0 2px 10px #0002;background:#fff}@media (max-width:820px){#pform{grid-template-columns:1fr}}#pform label.chk{display:flex;justify-content:flex-start;align-items:center;gap:8px}#pform label.chk[hidden]{display:none}#pform label.chk input{margin:0;accent-color:var(--acc)}</style>
-<dialog id="ddlg" aria-labelledby="dtitle"><div class="dhead"><div><h2 id="dtitle"></h2><div id="dsub"></div></div><button class="btn ib" id="dclose" aria-label="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div><div id="dtabs" role="tablist"></div><div id="dbody" role="tabpanel"></div></dialog>
+<dialog id="ddlg" aria-labelledby="dtitle"><div class="dhead"><div><h2 id="dtitle"></h2><div id="dsub"></div></div><button class="btn ib" id="dclose" aria-label="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div><div class="dtbar"><div id="dtabs" role="tablist"></div><button class="btn" id="dcopy" title="Kopier tabellen med overskrifter, klar til å limes inn i Excel"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9.5" height="10" rx="1.5"/><path d="M4.5 13V4.5A1.5 1.5 0 0 1 6 3h7"/></svg><span>Kopier tabell</span></button></div><div id="dbody" role="tabpanel"></div></dialog>
 <style>#ddlg{max-width:1100px;width:calc(100% - 32px);height:min(780px,calc(100vh - 32px));padding:0;display:none;flex-direction:column}#ddlg[open]{display:flex}
 .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px 8px}.dhead h2{margin:0}#dsub{color:var(--mute);margin-top:4px}
-#dtabs{display:flex;gap:2px;padding:0 14px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none}#dtabs button{border:0;background:none;color:var(--mute);font:500 13.5px Inter,sans-serif;padding:9px 10px 8px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+.dtbar{display:flex;align-items:center;gap:8px;padding-right:14px;border-bottom:1px solid var(--line);flex:none}#dcopy{height:28px;flex:none}#dtabs{display:flex;gap:2px;padding:0 14px;overflow-x:auto;flex:1;min-width:0}#dtabs button{border:0;background:none;color:var(--mute);font:500 13.5px Inter,sans-serif;padding:9px 10px 8px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
 #dtabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}#dtabs button small{color:var(--mute);font-weight:400;margin-left:4px}
 #dbody{flex:1;overflow:auto;padding:0 18px 18px;min-height:0}#dbody h4{font:600 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:18px 0 6px}
 #dbody table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}#dbody th{position:sticky;top:0;background:var(--panel);font-weight:600;text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
@@ -637,7 +637,7 @@ function tpPrint(A){const ps=[...A.by.values()].find(o=>o._cls==='presentation__
   if(w&&h){const shortMm=Math.min(w,h)*25.4/72;const P={A4:210,A3:297,A2:420,A1:594,A0:841};o.paper=Object.keys(P).find(k=>Math.abs(P[k]-shortMm)<6)||null}
   o.orient=ps.layoutPageOrientation===0?'p':ps.layoutPageOrientation===1?'l':null;
   return o}
-/* ---------- task details (DynaRoad's task property dialog: Quantities, Hauls, Allowed hauls, Resources, Predecessors, Successors, Actuals, Label, Comment) ---------- */
+/* ---------- task details (DynaRoad's task property dialog: Quantities, Hauls, Allowed hauls, Resources, Predecessors, Successors, Actuals, Comment) ---------- */
 // cells: number {n,d} | date {t} | string. Units go in the column header, not in the cells.
 function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._cls!=='domain__Task')return null;
   const all=[...by.values()],mat=get(t.material),unit=mat?.unit||'';
@@ -681,8 +681,6 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   const ac=(t.actuals||[]).map(x=>Array.isArray(x)?x.map(v=>typeof v==='string'&&isFinite(tpTime(v))?{t:tpTime(v)}:typeof v==='number'?N(v):String(v??'')):[String(x)]);
   tabs.push({id:'x',label:'Actuals',kv:[['Actual start',pd(t.actualStartTime)||'–'],['Actual finish',pd(t.actualFinishTime)||'–'],['Completion',Math.round((t.completion||0)*100)+' %'],['Status',t.status==null||t.status<0?'Ikke rapportert':String(t.status)]],
     cols:ac.length?ac[0].map((_,i)=>['Verdi '+(i+1)]):null,rows:ac,empty:'Ingen rapporterte actuals.'});
-  const dyn=t.__dynamic||{},hasL=Object.prototype.hasOwnProperty.call(dyn,'TimeLocationView/label');
-  tabs.push({id:'l',label:'Label',kv:[['Etikettmal',hasL?(dyn['TimeLocationView/label']||'(tom = ingen etikett)'):'[name] (standard)'],['Plassering',dyn['TimeLocationView/labelPosition']??'Standard']]});
   tabs.push({id:'c',label:'Comment',text:t.comment||'',empty:'Ingen kommentar.'});
   return {title:nm(id),sub:get(t.location)?.name||'',tabs}}
 
@@ -1162,11 +1160,17 @@ function detRender(){const T=DET.tabs.find(x=>x.id===detTab)||DET.tabs[0];detTab
   if(T.parts)h+=T.parts.map(p=>`<div class="dpart"><h4>${esc(p.title)}</h4>${dTable(p.cols,p.rows,null,p.empty)}</div>`).join('');
   if(T.cols)h+=dTable(T.cols,T.rows,T.foot,T.empty);else if(T.rows&&!T.rows.length&&T.empty)h+=`<p class="de">${esc(T.empty)}</p>`;
   if('text' in T)h+=T.text?`<p class="dt">${esc(T.text)}</p>`:`<p class="de">${esc(T.empty)}</p>`;
-  $('#dbody').innerHTML=h;$('#dbody').scrollTop=0}
+  $('#dbody').innerHTML=h;$('#dbody').scrollTop=0;$('#dcopy').hidden=!(T.cols&&T.rows.length);$('#dcopy span').textContent='Kopier tabell'}
+// tab-separated, headers with units, numbers without thousand separators and with the locale's decimal comma, so Excel splits into columns
+function detTSV(T){const keep=T.cols.map((_,i)=>i===0||T.rows.some(r=>cellTxt(r[i])!==''));const num=c=>(Math.round(c.n*1e6)/1e6).toLocaleString('nb-NO',{useGrouping:false,maximumFractionDigits:6});
+  const cell=c=>isNum(c)?num(c):cellTxt(c).replace(/[\t\n]+/g,' ');
+  return [T.cols.filter((_,i)=>keep[i]).map(([h,u])=>u?`${h} [${u}]`:h).join('\t'),...T.rows.map(r=>r.filter((_,i)=>keep[i]).map(cell).join('\t'))].join('\r\n')}
+async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';$('#ddlg').append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();return ok}}
+$('#dcopy').onclick=async()=>{const T=DET.tabs.find(x=>x.id===detTab);if(!T?.cols)return;const ok=await copyText(detTSV(T));$('#dcopy span').textContent=ok?`Kopiert ${T.rows.length} rader`:'Kunne ikke kopiere';setTimeout(()=>{$('#dcopy span').textContent='Kopier tabell'},2500)};
 function openDetails(a){if(!TP||!a)return;const d=tpDetails(TP.A,a.id);if(!d)return;DET=d;select(a,false);$('#dtitle').textContent=d.title;$('#dsub').textContent=d.sub;detRender();const g=$('#ddlg');if(!g.open)g.showModal();g.querySelector('[aria-selected=true]')?.focus()}
 $('#dtabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;detTab=b.dataset.t;try{localStorage.setItem('dv-dtab',detTab)}catch{}detRender();$('#dtabs [aria-selected=true]').focus()});
 $('#dtabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=DET.tabs.findIndex(x=>x.id===detTab),n=DET.tabs.length;detTab=DET.tabs[(i+(e.key==='ArrowRight'?1:n-1))%n].id;detRender();$('#dtabs [aria-selected=true]').focus();e.preventDefault()});
-window.__det={open:openDetails,find:n=>P.activities.find(x=>x.name===n),any:()=>{const H=new Set([...TP.A.by.values()].filter(o=>o._cls==='domain__Haul').map(o=>o.parent));return P.activities.find(x=>H.has(x.id))}};$('#dclose').onclick=()=>$('#ddlg').close();$('#ddlg').addEventListener('click',e=>{if(e.target.id==='ddlg')e.target.close()});
+window.__det={tsv:()=>detTSV(DET.tabs[0]),open:openDetails,find:n=>P.activities.find(x=>x.name===n),any:()=>{const H=new Set([...TP.A.by.values()].filter(o=>o._cls==='domain__Haul').map(o=>o.parent));return P.activities.find(x=>H.has(x.id))}};$('#dclose').onclick=()=>$('#ddlg').close();$('#ddlg').addEventListener('click',e=>{if(e.target.id==='ddlg')e.target.close()});
 function showProps(){
   if(!sel){pbody.innerHTML=tipsHtml();return}
   let groups=sel.props;

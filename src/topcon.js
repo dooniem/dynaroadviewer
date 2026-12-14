@@ -353,7 +353,7 @@ function tpPrint(A){const ps=[...A.by.values()].find(o=>o._cls==='presentation__
   if(w&&h){const shortMm=Math.min(w,h)*25.4/72;const P={A4:210,A3:297,A2:420,A1:594,A0:841};o.paper=Object.keys(P).find(k=>Math.abs(P[k]-shortMm)<6)||null}
   o.orient=ps.layoutPageOrientation===0?'p':ps.layoutPageOrientation===1?'l':null;
   return o}
-/* ---------- task details (DynaRoad's task property dialog: Quantities, Hauls, Allowed hauls, Resources, Predecessors, Successors, Actuals, Label, Comment) ---------- */
+/* ---------- task details (DynaRoad's task property dialog: Quantities, Hauls, Allowed hauls, Resources, Predecessors, Successors, Actuals, Comment) ---------- */
 // cells: number {n,d} | date {t} | string. Units go in the column header, not in the cells.
 function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._cls!=='domain__Task')return null;
   const all=[...by.values()],mat=get(t.material),unit=mat?.unit||'';
@@ -397,7 +397,5 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   const ac=(t.actuals||[]).map(x=>Array.isArray(x)?x.map(v=>typeof v==='string'&&isFinite(tpTime(v))?{t:tpTime(v)}:typeof v==='number'?N(v):String(v??'')):[String(x)]);
   tabs.push({id:'x',label:'Actuals',kv:[['Actual start',pd(t.actualStartTime)||'–'],['Actual finish',pd(t.actualFinishTime)||'–'],['Completion',Math.round((t.completion||0)*100)+' %'],['Status',t.status==null||t.status<0?'Ikke rapportert':String(t.status)]],
     cols:ac.length?ac[0].map((_,i)=>['Verdi '+(i+1)]):null,rows:ac,empty:'Ingen rapporterte actuals.'});
-  const dyn=t.__dynamic||{},hasL=Object.prototype.hasOwnProperty.call(dyn,'TimeLocationView/label');
-  tabs.push({id:'l',label:'Label',kv:[['Etikettmal',hasL?(dyn['TimeLocationView/label']||'(tom = ingen etikett)'):'[name] (standard)'],['Plassering',dyn['TimeLocationView/labelPosition']??'Standard']]});
   tabs.push({id:'c',label:'Comment',text:t.comment||'',empty:'Ingen kommentar.'});
   return {title:nm(id),sub:get(t.location)?.name||'',tabs}}
