@@ -1421,6 +1421,8 @@ function openArchive(A,file){setDemo(A.app==='fiktiv eksempelplan');
    vieweren som redirect-URI og delegert Microsoft Graph-tillatelse Files.Read.All. Lim inn
    Application (client) ID under. msTenant kan byttes til organisasjonens tenant-id. */
 const DV_CONFIG={msClientId:'',msTenant:'organizations'};
+// the «Åpne fra lenke» button only makes sense once the app is registered in Entra ID (SharePoint/OneDrive); ?<url> links still work
+$('#openlink').hidden=!DV_CONFIG.msClientId;
 const isMs=u=>/(^|\.)sharepoint\.com$|(^|\.)onedrive\.live\.com$|^1drv\.ms$|(^|\.)sharepoint\.us$/i.test(u.hostname);
 function linkFromQuery(){
   const q=location.search.slice(1);if(!q)return null;
