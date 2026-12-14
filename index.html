@@ -19,6 +19,11 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 #appbar{display:flex;align-items:center;gap:12px;height:48px;padding:0 12px 0 16px;border-bottom:1px solid var(--line)}
 .brand{display:flex;align-items:center;gap:8px;font:600 15px/1 Inter,sans-serif;letter-spacing:-.01em;white-space:nowrap}
 .logo{width:20px;height:20px;fill:none;stroke:var(--acc);stroke-width:1.75;stroke-linecap:round}
+#demotag{flex:none;margin-left:4px;padding:2px 7px;border-radius:4px;background:#e8a317;color:#1d1400;font:700 11px/1.4 Inter,sans-serif;letter-spacing:.06em}
+#ohint{position:fixed;z-index:1000;display:grid;gap:2px;padding:9px 30px 9px 12px;border-radius:8px;background:#e8a317;color:#1d1400;font:600 13px/1.3 Inter,sans-serif;box-shadow:0 6px 18px -4px #0004;animation:hintbob 1.6s ease-in-out infinite}#ohint[hidden]{display:none}#ohint small{font-weight:500;font-size:12px;opacity:.85}#ohint i.arr{position:absolute;top:-13px;right:var(--ax,40px);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:14px solid #e8a317}#ohint .x{position:absolute;top:4px;right:6px;border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer}
+@keyframes hintbob{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){#ohint{animation:none}}
+.btn.file.pulse{box-shadow:0 0 0 3px #e8a31799}
+#demo{display:flex;align-items:center;gap:10px;padding:8px 16px;background:light-dark(#fff3d1,#3a2c0c);border-bottom:1px solid light-dark(#efc66a,#6b5216);color:var(--ink);font-size:13.5px}#demo[hidden]{display:none}#demo>span{flex:1}#demo .ic{flex:none;color:light-dark(#a86b00,#f0b740)}#demo .btn{height:28px}
 #sub{color:var(--mute);font-size:13px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-left:12px;border-left:1px solid var(--line)}
 .acts{display:flex;gap:6px;align-items:center}
 #toolbar{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px 0 8px;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
@@ -119,6 +124,7 @@ footer{font-size:12.5px}
 <body>
 <header id="appbar">
   <div class="brand"><svg class="logo" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14h14"/><path d="M6 6l4.5 8M9 5l5 9"/></svg><span class="bname">Skråstreksplan</span></div>
+  <span id="demotag" hidden title="Den fiktive eksempelplanen vises">DEMO</span>
   <span id="sub" title="">Eksempeldata. Åpne en .drproj-, .tpp- eller .xml-fil for å se en ekte plan.</span>
   <div class="acts">
     <label class="btn primary file"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/></svg><span>Åpne fil</span><input id="f" type="file" accept=".drproj,.tpp,.xml,.json,.csv,.txt"></label>
@@ -149,6 +155,8 @@ footer{font-size:12.5px}
     <label class="mi sel">Etiketter på strekene<select id="tlab"><option value="file">Som i filen</option><option value="all">Vis alle</option><option value="none">Skjul alle</option></select></label>
   </div>
 </div>
+<div id="ohint" hidden role="note"><i class="arr" aria-hidden="true"></i><span>Åpne prosjektfila di her</span><small>.drproj, .tpp eller .xml – eller dra den inn i vinduet</small><button type="button" class="x" aria-label="Skjul hintet" title="Skjul">×</button></div>
+<div id="demo" hidden role="note"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M10 9v4.5M10 6.5v.01"/></svg><span><b>Demoprosjekt.</b> Planen du ser er et fiktivt eksempel (Fv. 998 Nordvik–Sørvik) som viser hva vieweren kan. Den er ikke et ekte prosjekt.</span><button class="btn primary" type="button" id="demoopen">Åpne din egen plan</button></div>
 <main id="main">
 <div id="wrap">
   <canvas id="c" aria-label="Tid-sted-diagram"></canvas>
@@ -747,7 +755,7 @@ const DEPN={hard:'Hard',material:'Material',soft:'Myk'};
 /* ---------- sample data ---------- */
 
 /* ---------- state ---------- */
-let zb=null,zmode=false;
+let zb=null,zmode=false,DEMO=false;
 let P,ext,view,opts={today:false,deps:true,lab:'file',names:true},q='',hover=null,sel=null;
 function norm(p){
   p.sections=(p.sections||[]).map(s=>({...s,from:+s.from,to:+s.to,s0:s.s0??+s.from,s1:s.s1??+s.to}));
@@ -895,8 +903,10 @@ function draw(){
   // marks
   P.marks.forEach(mk=>{ctx.font=`600 ${mk.size||13}px "Inter Tight",Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(mk.text,X(mk.ch),Y(mk.t));ctx.fillStyle=ink;ctx.fillText(mk.text,X(mk.ch),Y(mk.t))});
   ctx.restore();
-  drawZB(ctx);
+  drawDemo(ctx,M.l,M.t,W-M.l-M.r,H-M.t-M.b);drawZB(ctx);
 }
+function drawDemo(c,x,y,w,h){if(!DEMO)return;c.save();c.translate(x+w/2,y+h/2);c.rotate(-.35);c.textAlign='center';c.textBaseline='middle';c.fillStyle=css('--ink');c.globalAlpha=.06;
+  const fs=Math.max(48,Math.min(180,w/5));c.font=`800 ${fs}px Inter,sans-serif`;c.fillText('DEMO',0,0);c.font=`600 ${Math.round(fs/6)}px Inter,sans-serif`;c.fillText('Fiktivt eksempelprosjekt',0,fs*.62);c.restore()}
 function drawZB(c){if(!zb)return;const x=Math.min(zb.x0,zb.x1),y=Math.min(zb.y0,zb.y1),w=Math.abs(zb.x1-zb.x0),h=Math.abs(zb.y1-zb.y0);
   c.save();c.setTransform(dpr,0,0,dpr,0,0);c.fillStyle='rgba(29,43,216,.08)';c.fillRect(x,y,w,h);c.setLineDash([5,4]);c.lineWidth=1.5;c.strokeStyle=css('--acc');c.strokeRect(x+.5,y+.5,w,h);c.restore()}
 // Qt pen styles: 1 solid, 2 dash, 3 dot, 4 dash-dot, 5 dash-dot-dot
@@ -1127,11 +1137,17 @@ async function openFile(file){
     if(buf[0]===0x1f&&buf[1]===0x8b){txt=await new Response(new Blob([buf]).stream().pipeThrough(new DecompressionStream('gzip'))).text()}
     else txt=new TextDecoder().decode(buf);
     if(/^\s*</.test(txt)){openArchive(tpParse(txt),file.name);return}
-    TP=null;MAP=null;lsel.hidden=true;fsel.hidden=true;mbar.hidden=true;
+    setDemo(false);TP=null;MAP=null;lsel.hidden=true;fsel.hidden=true;mbar.hidden=true;
     const p=/^\s*[{[]/.test(txt)?JSON.parse(txt):parseCSV(txt);
     load(p,file.name);msg.textContent=`Lastet ${P.activities.length} aktiviteter, ${P.sections.length} seksjoner`}
   catch(err){msg.textContent='Kunne ikke lese filen: '+err.message;console.error(err)}}
-function openArchive(A,file){
+let hintOff=false;
+function placeHint(){const h=$('#ohint'),b=$('label.btn.file');const show=DEMO&&!hintOff;h.hidden=!show;b.classList.toggle('pulse',show);if(!show)return;
+  const r=b.getBoundingClientRect(),w=h.offsetWidth;const left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w+40));h.style.left=left+'px';h.style.top=(r.bottom+14)+'px';h.style.setProperty('--ax',Math.max(12,left+w-(r.left+r.width/2)-13)+"px")}
+$('#ohint .x').onclick=()=>{hintOff=true;placeHint()};addEventListener('resize',placeHint);
+function setDemo(on){DEMO=on;$('#demo').hidden=!on;$('#demotag').hidden=!on;placeHint()}
+$('#demoopen').onclick=()=>$('#f').click();
+function openArchive(A,file){setDemo(A.app==='fiktiv eksempelplan');
       TP={A,file};const L=tpLayouts(A);
       if(!L.list.length&&!L.locs.length)throw new Error('Fant verken location layouts eller locations i filen');
       const opt=l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`;lsel.innerHTML=(L.list.length?`<optgroup label="Location layouts">${L.list.map(opt).join('')}</optgroup>`:'')+(L.locs.length?`<optgroup label="Locations">${L.locs.map(opt).join('')}</optgroup>`:'');
@@ -1352,7 +1368,7 @@ function mdraw(){
   // scale bar
   const sb=nice(120/mv.s,120,120);const sw=sb*mv.s;c.fillStyle=ink;c.fillRect(W-sw-16,H-76,sw,3);c.font='11px Inter,sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText((sb>=1000?sb/1000+' km':sb+' m')+(MAP.proj?' · '+MAP.proj.name:''),W-16,H-80);
   $('#mdl').textContent=fmtD(D);$('#mact').textContent=nAct+' aktive oppgaver';
-  drawZB(c);
+  drawDemo(c,0,0,W,H-80);drawZB(c);
 }
 function mhit(px,py){let best=null,bd=8;
   mHits.forEach(h=>{for(let i=1;i<h.pts.length;i++){const d=segD(px,py,h.pts[i-1][0],h.pts[i-1][1],h.pts[i][0],h.pts[i][1]);if(d<bd){bd=d;best=h.a}}});
@@ -1544,6 +1560,7 @@ function gdraw(){
     x+=col.w;c.strokeStyle=ln;c.beginPath();c.moveTo(Math.round(x)-.5,GHH);c.lineTo(Math.round(x)-.5,GHD);c.stroke()})}
   c.strokeStyle=ln;c.beginPath();c.moveTo(0,GHD-.5);c.lineTo(W,GHD-.5);c.stroke();
   c.strokeStyle=dark?'#ffffff40':'#00000033';c.lineWidth=1;c.beginPath();c.moveTo(TW-.5,0);c.lineTo(TW-.5,H);c.stroke();
+  drawDemo(c,gTW(),GHD,W-gTW(),H-GHD);
   if(!gPrint&&!gList.length){c.fillStyle=mute;c.font='13px Inter,sans-serif';c.textAlign='left';c.fillText(q?'Ingen oppgaver passer søket.':'Ingen oppgaver passer filteret.',16,GHD+24)}
 }
 function gRowAt(py){if(py<GHD)return null;return gList[Math.floor((py-GHD+gy)/GRH)]||null}
