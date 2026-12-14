@@ -338,3 +338,12 @@ function tpGantt(A,filterId){
     gapC.set(r.id,g);return g};
   return {rows,deps,bands,t:[tmin,tmax],gaps,filterNotes:FL.notes};
 }
+
+// header/footer from the file's print setup (Qt rich text): text, size (pt), bold and an optional inline image
+function tpPrint(A){const ps=[...A.by.values()].find(o=>o._cls==='presentation__PrintSettings');if(!ps)return null;
+  const slot=h=>{if(!h||!String(h).trim())return null;const d=new DOMParser().parseFromString(h,'text/html');
+    const img=d.querySelector('img')?.getAttribute('src')||null;const text=(d.body.textContent||'').replace(/\s+/g,' ').trim();
+    const fs=h.match(/font-size:([\d.]+)pt/);const bold=/font-weight:(6|7|8|9)00|font-weight:bold/.test(h);
+    return text||img?{text,img:img&&/^data:image\/jpe?g;base64,/.test(img)?img:null,size:fs?+fs[1]:10,bold}:null};
+  const o={hl:slot(ps.headerLeft),hc:slot(ps.headerCenter),hr:slot(ps.headerRight),fl:slot(ps.footerLeft),fc:slot(ps.footerCenter),fr:slot(ps.footerRight)};
+  return Object.values(o).some(Boolean)?o:null}

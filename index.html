@@ -597,6 +597,15 @@ function tpGantt(A,filterId){
   return {rows,deps,bands,t:[tmin,tmax],gaps,filterNotes:FL.notes};
 }
 
+// header/footer from the file's print setup (Qt rich text): text, size (pt), bold and an optional inline image
+function tpPrint(A){const ps=[...A.by.values()].find(o=>o._cls==='presentation__PrintSettings');if(!ps)return null;
+  const slot=h=>{if(!h||!String(h).trim())return null;const d=new DOMParser().parseFromString(h,'text/html');
+    const img=d.querySelector('img')?.getAttribute('src')||null;const text=(d.body.textContent||'').replace(/\s+/g,' ').trim();
+    const fs=h.match(/font-size:([\d.]+)pt/);const bold=/font-weight:(6|7|8|9)00|font-weight:bold/.test(h);
+    return text||img?{text,img:img&&/^data:image\/jpe?g;base64,/.test(img)?img:null,size:fs?+fs[1]:10,bold}:null};
+  const o={hl:slot(ps.headerLeft),hc:slot(ps.headerCenter),hr:slot(ps.headerRight),fl:slot(ps.footerLeft),fc:slot(ps.footerCenter),fr:slot(ps.footerRight)};
+  return Object.values(o).some(Boolean)?o:null}
+
 /* ---------- built-in example plan (fictional project, same archive shape as a DynaRoad file) ---------- */
 function sampleArchive(){
   const by=new Map();let n=0;
@@ -1080,18 +1089,21 @@ function makePdfPages(pages){
   const push=b=>{if(typeof b==='string'){const u=new Uint8Array(b.length);for(let i=0;i<b.length;i++){const c=b.charCodeAt(i);u[i]=c<256?c:(WA[c]||63)}b=u}parts.push(b);len+=b.length};
   const obj=(n,body)=>{offs[n]=len;push(`${n} 0 obj\n`);body();push('\nendobj\n')};
   const pstr=s=>'('+String(s).replace(/[\\()]/g,m=>'\\'+m).replace(/[\r\n]+/g,' ')+')';
-  const N=pages.length,pid=i=>4+i*3;   // per page: page, image, content
+  const N=pages.length,pid=i=>4+i*3,fB=4+N*3,lid=i=>5+N*3+i;   // per page: page, image, content; then bold font, logos
   push('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');
   obj(1,()=>push('<< /Type /Catalog /Pages 2 0 R >>'));
   obj(2,()=>push(`<< /Type /Pages /Kids [${pages.map((_,i)=>pid(i)+' 0 R').join(' ')}] /Count ${N} >>`));
   obj(3,()=>push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'));
   pages.forEach((pg,i)=>{const n=pid(i),box=pg.box;
     let cs=`q ${box.w.toFixed(2)} 0 0 ${box.h.toFixed(2)} ${box.x.toFixed(2)} ${box.y.toFixed(2)} cm /Im0 Do Q\n`;
-    (pg.texts||[]).forEach(t=>{const w=t.align==='right'?String(t.str).length*t.size*.5:0;cs+=`BT /F1 ${t.size} Tf ${t.gray??0} g ${(t.x-w).toFixed(2)} ${t.y.toFixed(2)} Td ${pstr(t.str)} Tj ET\n`});
-    obj(n,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pg.wPt.toFixed(2)} ${pg.hPt.toFixed(2)}] /Resources << /XObject << /Im0 ${n+1} 0 R >> /Font << /F1 3 0 R >> >> /Contents ${n+2} 0 R >>`));
+    if(pg.logo){const b=pg.logo.box;cs+=`q ${b.w.toFixed(2)} 0 0 ${b.h.toFixed(2)} ${b.x.toFixed(2)} ${b.y.toFixed(2)} cm /Im1 Do Q\n`}
+    (pg.texts||[]).forEach(t=>{const w0=t.w??String(t.str).length*t.size*.5,w=t.align==='right'?w0:t.align==='center'?w0/2:0;cs+=`BT /${t.bold?'F2':'F1'} ${t.size} Tf ${t.gray??0} g ${(t.x-w).toFixed(2)} ${t.y.toFixed(2)} Td ${pstr(t.str)} Tj ET\n`});
+    obj(n,()=>push(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${pg.wPt.toFixed(2)} ${pg.hPt.toFixed(2)}] /Resources << /XObject << /Im0 ${n+1} 0 R${pg.logo?` /Im1 ${lid(i)} 0 R`:''} >> /Font << /F1 3 0 R /F2 ${fB} 0 R >> >> /Contents ${n+2} 0 R >>`));
     obj(n+1,()=>{push(`<< /Type /XObject /Subtype /Image /Width ${pg.imgW} /Height ${pg.imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${pg.jpeg.length} >>\nstream\n`);push(pg.jpeg);push('\nendstream')});
     obj(n+2,()=>{push(`<< /Length ${cs.length} >>\nstream\n`);push(cs);push('endstream')})});
-  const total=pid(N),x=len;let xr=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let i=1;i<total;i++)xr+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  obj(fB,()=>push('<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>'));
+  pages.forEach((pg,i)=>{if(!pg.logo)return;const L=pg.logo;obj(lid(i),()=>{push(`<< /Type /XObject /Subtype /Image /Width ${L.imgW} /Height ${L.imgH} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${L.jpeg.length} >>\nstream\n`);push(L.jpeg);push('\nendstream')})});
+  const total=offs.length,x=len;let xr=`xref\n0 ${total}\n0000000000 65535 f \n`;for(let i=1;i<total;i++)xr+=offs[i]!=null?String(offs[i]).padStart(10,'0')+' 00000 n \n':'0000000000 65535 f \n';
   push(xr+`trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${x}\n%%EOF`);
   return new Blob(parts,{type:'application/pdf'});
 }
@@ -1110,19 +1122,41 @@ function renderChart(wCss,hCss,scale,v){
   const sv={ctx,W,H,dpr,view,hover,sel};ctx=off.getContext('2d');W=wCss;H=hCss;dpr=scale;view=v;hover=null;sel=null;
   try{draw()}finally{({ctx,W,H,dpr,view,hover,sel}=sv)}
   return off}
+/* page frame for PDF: the file's own print header/footer (logo, centred title, [date] …) when it has one,
+   otherwise the plan's file name and an info line. Sizes in mm, text in pt. */
+async function pdfFrame(pw,ph,m,on){const pt=mm=>mm*72/25.4;const none={top:m,bot:m,page:()=>({texts:[],logo:null})};if(!on)return none;
+  const PS=TP?(TP.print!==undefined?TP.print:(TP.print=tpPrint(TP.A))):null;
+  const title=(($('#sub').textContent||'').split(' · ')[0]||'').slice(0,140);
+  const mc_=document.createElement('canvas').getContext('2d');const W_=(str,size,bold)=>{mc_.font=`${bold?'bold ':''}${size}px Helvetica, Arial, sans-serif`;return mc_.measureText(str).width};
+  const T=(str,size,x,y,align,o={})=>({x,y,size,str,align,bold:o.bold,gray:o.gray,w:W_(str,size,o.bold)});
+  if(!PS)return {top:14,bot:m,page:(i,n,info,fb)=>({logo:null,texts:[T(title||fb,13,pt(m),pt(ph-m-3),'left'),T(info,9,pt(pw-m),pt(ph-m-3),'right',{gray:.35})]})};
+  let logo=null;const lsrc=PS.hl?.img||PS.hr?.img;
+  if(lsrc){try{const bin=atob(lsrc.split(',')[1]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);
+    const bm=await createImageBitmap(new Blob([u],{type:'image/jpeg'}));logo={jpeg:u,imgW:bm.width,imgH:bm.height,left:!!PS.hl?.img}}catch{logo=null}}
+  const hdrH=logo?12:8,hasF=true,top=m+hdrH+2,bot=m+6;
+  const tok=(s,i,n)=>s.replace(/\[date\]/gi,fmtD(Date.now())).replace(/\[time\]/gi,new Date().toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})).replace(/\[page\]/gi,i+1).replace(/\[pages\]/gi,n).replace(/\[file\]/gi,title).replace(/\[project\]/gi,projName());
+  return {top,bot,page:(i,n,info,fb)=>{const tx=[];const sz=sl=>Math.min(16,Math.max(6,sl.size||10));
+    const hy=pt(ph-m-hdrH/2),fy=pt(m)+3;
+    const put=(sl,x,y,al)=>{if(sl?.text){const z=sz(sl);tx.push(T(tok(sl.text,i,n),z,x,y-z*.35,al,{bold:sl.bold}))}};
+    put(PS.hl,pt(m)+(logo&&logo.left?0:0),hy,'left');if(logo&&logo.left&&PS.hl?.text)tx.pop();
+    put(PS.hc,pt(pw/2),hy,'center');put(PS.hr,pt(pw-m),hy,'right');
+    put(PS.fl,pt(m),fy+3,'left');put(PS.fc,pt(pw/2),fy+3,'center');put(PS.fr,pt(pw-m),fy+3,'right');
+    if(info&&Object.values(PS).some(sl=>/\[date\]/i.test(sl?.text||'')))info=info.replace(/(^| - )Skrevet ut [\d.]+/,'');
+    if(info){const z=7.5;if(!PS.fl?.text)tx.push(T(info,z,pt(m),fy+1,'left',{gray:.4}));else if(!PS.fc?.text)tx.push(T(info,z,pt(pw/2),fy+1,'center',{gray:.4}))}
+    let lg=null;if(logo){const h=pt(hdrH),w=h*logo.imgW/logo.imgH;lg={...logo,box:{x:logo.left?pt(m):pt(pw-m)-w,y:pt(ph-m-hdrH),w,h}}}
+    return {texts:tx,logo:lg}}}}
 $('#pform').addEventListener('submit',async e=>{e.preventDefault();
   const go=$('#pgo');go.disabled=true;pmsg.textContent='Lager PDF …';
   try{
     let [pw,ph]=PAPER[$('#ppaper').value];if($('#porient').value==='p')[pw,ph]=[ph,pw];
-    const withTitle=$('#ptitle').checked,m=8,top=withTitle?14:m,cwMm=pw-2*m,chMm=ph-top-m;
+    const withTitle=$('#ptitle').checked,m=8;const FR=await pdfFrame(pw,ph,m,withTitle);const cwMm=pw-2*m,chMm=ph-FR.top-FR.bot;
     const px=mm=>mm*96/25.4,pt=mm=>mm*72/25.4;const wCss=px(cwMm),hCss=px(chMm);
     const scale=Math.min(200/96,Math.sqrt(36e6/(wCss*hCss)));
     if(mode==='gantt'){if(!G)gBuild();if(!G)throw new Error('ingen plan');
       const cs=ganttPages(wCss,hCss,scale,$('#parea').value==='all'),pages=[];
-      for(let i=0;i<cs.length;i++){const jb=await new Promise(r=>cs[i].toBlob(r,'image/jpeg',.93));const texts=[];
-        if(withTitle){texts.push({x:pt(m),y:pt(ph-m-3),size:13,str:($('#sub').textContent||'Gantt').slice(0,140)});
-          texts.push({x:pt(pw-m),y:pt(ph-m-3),size:9,gray:.35,align:'right',str:['Gantt',fsel.value&&!fsel.hidden?'Filter: '+fsel.selectedOptions[0].textContent:'',q?'Søk: '+q:'','Skrevet ut '+fmtD(Date.now()),cs.length>1?`Side ${i+1} av ${cs.length}`:''].filter(Boolean).join(' - ')})}
-        pages.push({wPt:pt(pw),hPt:pt(ph),jpeg:new Uint8Array(await jb.arrayBuffer()),imgW:cs[i].width,imgH:cs[i].height,box:{x:pt(m),y:pt(m),w:pt(cwMm),h:pt(chMm)},texts})}
+      for(let i=0;i<cs.length;i++){const jb=await new Promise(r=>cs[i].toBlob(r,'image/jpeg',.93));
+        const fr=FR.page(i,cs.length,['Gantt',fsel.value&&!fsel.hidden?'Filter: '+fsel.selectedOptions[0].textContent:'',q?'Søk: '+q:'','Skrevet ut '+fmtD(Date.now()),cs.length>1?`Side ${i+1} av ${cs.length}`:''].filter(Boolean).join(' - '),'Gantt');
+        pages.push({wPt:pt(pw),hPt:pt(ph),jpeg:new Uint8Array(await jb.arrayBuffer()),imgW:cs[i].width,imgH:cs[i].height,box:{x:pt(m),y:pt(FR.bot),w:pt(cwMm),h:pt(chMm)},texts:fr.texts,logo:fr.logo})}
       const blob=makePdfPages(pages);const base=($('#sub').textContent.split(' · ')[0]||'gantt').replace(/\.[^.]+$/,'').replace(/[^\wæøåÆØÅ\- ]+/g,'_');
       const name=`${base}_Gantt_${$('#ppaper').value}.pdf`;const dl=await getDownloads();
       if(!dl){pmsg.textContent='Nedlasting er ikke tilgjengelig i denne visningen.';return}
@@ -1137,11 +1171,8 @@ $('#pform').addEventListener('submit',async e=>{e.preventDefault();
       x.drawImage(ch,0,Math.round((mapH+gap)*scale))}
     else c=renderChart(wCss,hCss,scale,v0);
     const jb=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));const jpeg=new Uint8Array(await jb.arrayBuffer());
-    const texts=[];
-    if(withTitle){const lay=$('#layout');
-      texts.push({x:pt(m),y:pt(ph-m-3),size:13,str:($('#sub').textContent||'Skråstreksplan').slice(0,140)});
-      texts.push({x:pt(pw-m),y:pt(ph-m-3),size:9,gray:.35,align:'right',str:[!lay.hidden&&lay.selectedOptions[0]?lay.selectedOptions[0].textContent:'',!fsel.hidden&&fsel.value?'Filter: '+fsel.selectedOptions[0].textContent:'','Skrevet ut '+fmtD(Date.now())].filter(Boolean).join(' - ')})}
-    const blob=makePdf(pt(pw),pt(ph),jpeg,c.width,c.height,{x:pt(m),y:pt(m),w:pt(cwMm),h:pt(chMm)},texts);
+    const lay=$('#layout');const fr=FR.page(0,1,[!lay.hidden&&lay.selectedOptions[0]?lay.selectedOptions[0].textContent:'',!fsel.hidden&&fsel.value?'Filter: '+fsel.selectedOptions[0].textContent:'','Skrevet ut '+fmtD(Date.now())].filter(Boolean).join(' - '),'Skråstreksplan');
+    const blob=makePdfPages([{wPt:pt(pw),hPt:pt(ph),jpeg,imgW:c.width,imgH:c.height,box:{x:pt(m),y:pt(FR.bot),w:pt(cwMm),h:pt(chMm)},texts:fr.texts,logo:fr.logo}]);
     const base=($('#sub').textContent.split(' · ')[0]||'skrastreksplan').replace(/\.[^.]+$/,'').replace(/[^\wæøåÆØÅ\- ]+/g,'_');
     const name=`${base}_${$('#ppaper').value}.pdf`;
     const dl=await getDownloads();
