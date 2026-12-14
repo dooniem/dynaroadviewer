@@ -80,7 +80,7 @@ aside[hidden]{display:none}
 .pg summary:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
 .pg dl{display:grid;grid-template-columns:40% 1fr;gap:5px 14px;margin:0;padding:2px 12px 10px 28px}
 .pg dt{color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pg dd{margin:0;overflow-wrap:break-word;font-variant-numeric:tabular-nums}.pg dd.nil{color:color-mix(in srgb,var(--mute) 60%,transparent)}
-.pe{color:var(--mute);padding:16px}
+.pe{color:var(--mute);padding:16px}.ptips{padding:14px 16px;color:var(--mute)}.ptips p{margin:0 0 12px;color:var(--ink)}.ptips h3{font:600 .8em/1.2 Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;margin:14px 0 6px}.ptips dl{display:grid;grid-template-columns:auto 1fr;gap:5px 10px;margin:0;align-items:baseline}.ptips dt{white-space:nowrap}.ptips dd{margin:0;color:var(--ink)}.ptips kbd{font:500 .85em Inter,sans-serif;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;padding:0 4px;background:var(--bg);color:var(--ink)}
 .pmulti{margin-top:8px;padding:6px 8px;border-radius:6px;background:color-mix(in srgb,var(--acc) 10%,var(--bg));color:var(--ink)}
 #selsum{color:var(--ink);font-variant-numeric:tabular-nums}#selsum b{font-weight:600}
 dialog label{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:15px}
@@ -1074,8 +1074,14 @@ const fmtV=v=>{if(v==null||v==='')return '';if(typeof v!=='object')return String
   if('d' in v)return v.d==null?'':fmtD(v.d);
   if('q' in v)return v.q.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0'+v.u;
   if('days' in v)return v.days.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0days';return ''};
+const isMac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent);
+function tipsHtml(){const C=isMac?'Cmd':'Ctrl',k=t=>`<kbd>${t}</kbd>`,g=(h,rows)=>`<h3>${h}</h3><dl>${rows.map(([a,b])=>`<dt>${a}</dt><dd>${b}</dd>`).join('')}</dl>`;
+  return '<div class="ptips"><p>Klikk på en aktivitet for å se egenskapene.</p>'+
+   g('Velge',[[k('Klikk'),'Vis egenskaper'],[k(C)+' + '+k('Klikk'),'Velg flere og summer mengdene'],[k('Høyreklikk'),'Vis i kart, egenskaper, speilvend location'],[k('Esc'),'Fjern valget']])+
+   g('Time-location',[[k('Hjul'),'Zoom'],[k('Shift')+' + '+k('Hjul'),'Zoom tid'],[k('Alt')+' + '+k('Hjul'),'Zoom profil'],[k('Dra'),'Panorer'],[k('Shift')+' + '+k('Dra'),'Zoom til rute']])+g('Gantt',[[k('Hjul')+' i diagrammet','Zoom tid'],[k('Hjul')+' i tabellen','Rull']])+
+   g('Kart og kartpanel',[[k(C)+' + '+k('Hjul'),'Roter kartet'],[k('Klikk')+' kompass','Nord opp'],[k('Dobbeltklikk'),'Tilpass kartet'],[k('Dra')+' i kanten','Endre høyden på kartpanelet']])+'</div>'}
 function showProps(){
-  if(!sel){pbody.innerHTML='<p class="pe">Klikk på en oppgave i diagrammet for å se egenskapene. Hold Ctrl (Cmd på Mac) og klikk for å velge flere og summere mengdene.</p>';return}
+  if(!sel){pbody.innerHTML=tipsHtml();return}
   let groups=sel.props;
   if(!groups){let c0,c1,t0,t1;if(sel.kind==='block'){[c0,c1]=sel.ch;[t0,t1]=sel.t}else{const cs=sel.pts.map(p=>p[0]),ts=sel.pts.map(p=>p[1]);c0=Math.min(...cs);c1=Math.max(...cs);t0=Math.min(...ts);t1=Math.max(...ts)}
     groups=[['General',[['ID',sel.id],['Name',sel.name]]],['Location',[['Start station',{m:c0}],['End station',{m:c1}]]],['Schedule',[['Start',{d:t0}],['Finish',{d:t1}],['Predecessors',P.deps.filter(d=>d.to===sel.id).map(d=>P.byId.get(d.from)?.name).filter(Boolean).join(', ')]]]]}
@@ -1549,7 +1555,7 @@ function mdraw(){
   const sb=nice(120/mv.s,120,120);const sw=sb*mv.s;c.fillStyle=ink;const sbY=pip?MH-14:MH-76;c.fillRect(MW-sw-16,sbY,sw,3);c.font='11px Inter,sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText((sb>=1000?sb/1000+' km':sb+' m')+(MAP.proj&&!pip?' · '+MAP.proj.name:''),MW-16,sbY-4);
   $('#mdl').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);$('#mact').textContent=mAll?nAct+' aktiviteter':(mSpan?nAct+' aktive i perioden':nAct+' aktive oppgaver')+(mDone?` · ${nDone} ferdige`:'');
   for(const id of ['#mdate','#mplay','#mtoday','#mdone'])$(id).disabled=mAll;
-  if(!pip)drawDemo(c,0,0,MW,MH-80);drawZB(c);if(pip){$('#pipdate').hidden=!pipLive;if(R_)drawNorth(c,R_)}if(pip)$('#pipdate').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);
+  if(!pip)drawDemo(c,0,0,MW,MH-80);drawZB(c);if(pip)$('#pipdate').hidden=!pipLive;drawNorth(c,R_);if(pip)$('#pipdate').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);
 }
 function mhit(px,py){let best=null,bd=8;
   mHits.forEach(h=>{for(let i=1;i<h.pts.length;i++){const d=segD(px,py,h.pts[i-1][0],h.pts[i-1][1],h.pts[i][0],h.pts[i][1]);if(d<bd){bd=d;best=h.a}}});
@@ -1572,7 +1578,7 @@ function setMode(m){mode=m;const map=m==='map',gan=m==='gantt';if(TP&&TP.fl)fsel
   tip.style.display='none';
   if(gan){$('#msg').textContent='Hjul i diagrammet: zoom tid · Shift+hjul: rull i tid · Hjul i tabellen: rull · Dra: panorer · Klikk på trekanten: lukk/åpne gruppe';gdraw();return}
   if(map){if(!TP){$('#msg').textContent='Åpne en .drproj-, .tpp- eller .xml-fil for å se kartet.';mctx.setTransform(dpr,0,0,dpr,0,0);mctx.fillStyle=css('--bg');mctx.fillRect(0,0,MW,MH);return}
-    $('#msg').textContent='Hjul: zoom · Dra: panorer · Shift+dra: zoom til rute · Klikk: egenskaper';mdraw()}
+    $('#msg').textContent='Hjul: zoom · Ctrl+hjul: roter · Dra: panorer · Shift+dra: zoom til rute · Klikk: egenskaper · Klikk på kompasset: nord opp';mdraw()}
   else{$('#msg').textContent='Hjul: zoom · Shift+hjul: zoom tid · Alt+hjul: zoom profil · Dra: panorer · Shift+dra: zoom til rute · Høyreklikk: speilvend location';draw()}}
 $('#tabTL').onclick=()=>setMode('tl');$('#tabGantt').onclick=()=>setMode('gantt');$('#tabMap').onclick=()=>setMode('map');
 $('#mdate').addEventListener('input',e=>{mDate=+e.target.value*DAY+12*3600e3;mdraw()});
@@ -1598,12 +1604,15 @@ $('#mimg').onchange=mdraw;
    if(mp.has(e.pointerId)){const p=mp.get(e.pointerId);
      if(mp.size===1){const r_=mv.r||0,dx=e.clientX-p.x,dy=e.clientY-p.y,ux=dx*Math.cos(r_)+dy*Math.sin(r_),uy=-dx*Math.sin(r_)+dy*Math.cos(r_);mv.cx-=ux/mv.s;mv.cy+=uy/mv.s;p.x=e.clientX;p.y=e.clientY;mdraw()}
      else{p.x=e.clientX;p.y=e.clientY;const [a,b]=[...mp.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pin&&d>0){mv.s*=d/pin;pin=d;mdraw()}}return}
+   if(onNorth(px,py)){if(mHover){mHover=null;mdraw()}mc.style.cursor='pointer';tip.innerHTML=tipCard('Kompass','',[['Roter',(isMac?'Cmd':'Ctrl')+' + hjul'],['Nord opp','Klikk her'],['Tilpass kartet','Dobbeltklikk i kartet']]);
+     tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(px-tw+10,MW-tw-6))+'px';tip.style.top=(py+18)+'px';return}mc.style.cursor='';
    const [ux,uy]=unrot(px,py);const h=MAP?mhit(ux,uy):null;if((h&&h.id)!==(mHover&&mHover.id)||h&&h._loc){mHover=h;mdraw()}
    if(h){const L=h._loc?null:locAt(ux,uy);tip.innerHTML=h._loc?tipCard(h.name,'',[['Profil',nb(h.st,3)]]):tipCard(h.name,h.info.loc,[...taskRows(h),L?['Profil her',nb(L.s,3)]:null],MAP.preds?.get(h.id));
      tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,MW-tw-6)+'px';tip.style.top=(py+16+th>MH?py-th-10:py+16)+'px'}else tip.style.display='none'});
  const up=e=>{const r=mc.getBoundingClientRect();
    if(zb){const b=zb;zb=null;setZ(false);if(e.type==='pointerup'&&Math.abs(b.x1-b.x0)>6&&Math.abs(b.y1-b.y0)>6){const A_=unrot(b.x0,b.y0),B_=unrot(b.x1,b.y1),x0=iMX(Math.min(A_[0],B_[0])),x1=iMX(Math.max(A_[0],B_[0])),y0=iMY(Math.max(A_[1],B_[1])),y1=iMY(Math.min(A_[1],B_[1]));mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min(MW/(x1-x0),MH/(y1-y0)),r:mv.r||0}}mdraw();return}
-   if(down&&e.type==='pointerup'&&mp.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5&&MAP){const h=mhit(...unrot(e.clientX-r.left,e.clientY-r.top));pipNoFocus=true;select(h,(e.ctrlKey||e.metaKey)&&!(h&&h._loc));pipNoFocus=false}
+   if(down&&e.type==='pointerup'&&mp.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5&&onNorth(e.clientX-r.left,e.clientY-r.top)){if(mv)mv.r=0;mdraw()}
+   else if(down&&e.type==='pointerup'&&mp.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5&&MAP){const h=mhit(...unrot(e.clientX-r.left,e.clientY-r.top));pipNoFocus=true;select(h,(e.ctrlKey||e.metaKey)&&!(h&&h._loc));pipNoFocus=false}
    down=null;mp.delete(e.pointerId);if(mp.size<2)pin=null;if(!mp.size)mc.classList.remove('drag')};
  mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up);
  mc.addEventListener('pointerleave',()=>{if(mHover){mHover=null;mdraw()}tip.style.display='none'});
@@ -1938,6 +1947,7 @@ $('#pipflip').onclick=()=>{if(!TP)return;pset('mapflip',mapFlip()?'0':'1');syncM
 {const tg=(id,key,get,set)=>{const b=$(id);const sync=()=>{b.setAttribute('aria-pressed',get());b.classList.toggle('on',get())};sync();b.onclick=()=>{set(!get());store.set(key,get()?'1':'0');sync();if(!get()&&id==='#piplive'){mHover=null;pipNear=null;tlMouse=null;draw()}$('#piprad').hidden=!pipLive;mdraw()}};
  tg('#piplive','dv-piplive',()=>pipLive,v=>pipLive=v);tg('#pipfrz','dv-pipfrz',()=>pipFreeze,v=>pipFreeze=v)}
 {const s=$('#piprad');if(![...s.options].some(o=>+o.value===pipRad))pipRad=70;s.value=String(pipRad);s.hidden=!pipLive;s.onchange=()=>{pipRad=+s.value;store.set('dv-piprad',s.value);draw()}}
+const onNorth=(px,py)=>Math.hypot(px-(MW-30),py-32)<=17;
 function drawNorth(c,r){const x=MW-30,y=32;c.save();c.translate(x,y);c.beginPath();c.arc(0,0,15,0,7);c.fillStyle='#ffffffe8';c.fill();c.strokeStyle='#0003';c.lineWidth=1;c.stroke();
   c.rotate(r);c.beginPath();c.moveTo(0,-11);c.lineTo(4,1);c.lineTo(-4,1);c.closePath();c.fillStyle='#c62828';c.fill();c.beginPath();c.moveTo(0,11);c.lineTo(4,1);c.lineTo(-4,1);c.closePath();c.fillStyle='#9aa0a6';c.fill();
   c.rotate(-r);c.font='600 9px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#c62828';c.fillText('N',19.5*Math.sin(r),-19.5*Math.cos(r));c.restore()}
