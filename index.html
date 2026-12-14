@@ -28,7 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 #mlmenu .mlh{display:grid;gap:3px;padding:12px 14px 10px;border-bottom:1px solid var(--line);font-size:13.5px}#mlmenu .mlh span{color:var(--mute);font-size:12.5px;line-height:1.4}
 #mllist{overflow:auto;padding:6px}#mllist label{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-height:32px;padding:0 8px;border-radius:5px;font-size:13px;cursor:pointer}#mllist label:hover{background:var(--panel)}#mllist small{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}#mllist input{accent-color:var(--acc);margin:0}#mllist .mlsep{height:1px;background:var(--line);margin:4px 6px}
 #mlmenu .mlf{display:flex;justify-content:flex-end;padding:8px 10px;border-top:1px solid var(--line)}
-#cmenu{position:fixed;z-index:1001;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;display:grid;gap:2px}#cmenu[hidden]{display:none}#cmenu .ch{padding:4px 10px 6px;font:600 12px Inter,sans-serif;color:var(--mute);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line);margin-bottom:2px}#cmenu .mi .ic{visibility:visible}#cmenu .mi:disabled{opacity:.5;cursor:default}#cmenu .cn{font-size:12px;color:var(--mute);padding:2px 10px}#cmenu .cn:empty{display:none}
+#cmenu{position:fixed;z-index:1001;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;display:grid;gap:2px}#cmenu[hidden],#cmenu [hidden]{display:none}#cmenu .ch{padding:4px 10px 6px;font:600 12px Inter,sans-serif;color:var(--mute);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line);margin-bottom:2px}#cmenu .mi .ic{visibility:visible}#cmenu .mi[data-a=flip]:not(.on) .ic{visibility:hidden}#cmenu .mi:disabled{opacity:.5;cursor:default}#cmenu .cn{font-size:12px;color:var(--mute);padding:2px 10px}#cmenu .cn:empty{display:none}
 #ohint{position:fixed;z-index:1000;display:grid;gap:2px;padding:9px 30px 9px 12px;border-radius:8px;background:#e8a317;color:#1d1400;font:600 13px/1.3 Inter,sans-serif;box-shadow:0 6px 18px -4px #0004;animation:hintbob 1.6s ease-in-out infinite}#ohint[hidden]{display:none}#ohint small{font-weight:500;font-size:12px;opacity:.85}#ohint i.arr{position:absolute;top:-13px;right:var(--ax,40px);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:14px solid #e8a317}#ohint .x{position:absolute;top:4px;right:6px;border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer}
 @keyframes hintbob{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){#ohint{animation:none}}
 .btn.file.pulse{box-shadow:0 0 0 3px #e8a31799}
@@ -166,7 +166,7 @@ footer{font-size:12.5px}
     <label class="mi sel">Etiketter på strekene<select id="tlab"><option value="file">Som i filen</option><option value="all">Vis alle</option><option value="none">Skjul alle</option></select></label>
   </div>
 </div>
-<div id="cmenu" role="menu" hidden><div class="ch"></div><button class="mi" role="menuitem" data-a="map"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 3 5.5v10.5l4.5-1.5 5 1.5 4.5-1.5V4L12.5 5.5z"/><path d="M7.5 4v10.5M12.5 5.5V16"/></svg>Vis i kart</button><button class="mi" role="menuitem" data-a="props"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg>Egenskaper</button><div class="cn"></div></div>
+<div id="cmenu" role="menu" hidden><div class="ch"></div><button class="mi" role="menuitem" data-a="map"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 3 5.5v10.5l4.5-1.5 5 1.5 4.5-1.5V4L12.5 5.5z"/><path d="M7.5 4v10.5M12.5 5.5V16"/></svg>Vis i kart</button><button class="mi" role="menuitem" data-a="props"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg>Egenskaper</button><button class="mi" role="menuitemcheckbox" data-a="flip" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend profilretning</span></button><div class="cn"></div></div>
 <div id="ohint" hidden role="note"><i class="arr" aria-hidden="true"></i><span>Åpne prosjektfila di her</span><small>.drproj, .tpp eller .xml – eller dra den inn i vinduet</small><button type="button" class="x" aria-label="Skjul hintet" title="Skjul">×</button></div>
 <div id="demo" hidden role="note"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M10 9v4.5M10 6.5v.01"/></svg><span><b>Demoprosjekt.</b> Planen du ser er et fiktivt eksempel (Fv. 998 Nordvik–Sørvik) som viser hva vieweren kan. Den er ikke et ekte prosjekt.</span><button class="btn primary" type="button" id="demoopen">Åpne din egen plan</button></div>
 <main id="main">
@@ -368,11 +368,13 @@ function tpBuild(A,layoutId,filterId,opt={}){
     const [a,b]=locRange(ly.location);
     if(L)locName.set(L._id,L.name||'(uten navn)');
     const kids=kidsOf(ly);
+    const flip=!!(opt.flip&&opt.flip.has(ly.location));
     if(parentMap){ // stacked onto parent's axis
       const ss=ly.stackStation||0,sp=ly.stationParent||0;
-      maps.set(ly.location,s=>parentMap(sp+(s-ss)*sc));
-      {const mp=maps.get(ly.location);sections.push({from:mp(a),to:mp(b),s0:a,s1:b,name:L?.name||'',color:tpColor(L?.__dynamic?.color),id:ly.location,stacked:true})}
+      maps.set(ly.location,flip?s=>parentMap(sp+((a+b-s)-ss)*sc):s=>parentMap(sp+(s-ss)*sc));
+      {const mp=maps.get(ly.location),fa=mp(a),fb=mp(b);sections.push({from:Math.min(fa,fb),to:Math.max(fa,fb),s0:fa<=fb?a:b,s1:fa<=fb?b:a,rev:fa>fb,name:L?.name||'',color:tpColor(L?.__dynamic?.color),id:ly.location,stacked:true})}
       kids.forEach(k=>place(k,maps.get(ly.location)));return}
+    const X0=X,sec0=sections.length,key0=new Set(maps.keys());
     const ins=kids.filter(k=>k.stackStation==null).sort((p,q)=>p.stationParent-q.stationParent);
     const stk=kids.filter(k=>k.stackStation!=null);
     const cuts=[a,...ins.map(k=>Math.min(b,Math.max(a,k.stationParent))),b];
@@ -386,6 +388,10 @@ function tpBuild(A,layoutId,filterId,opt={}){
     const map=s=>{let p=pieces.find(p=>s>=p.s0&&s<=p.s1)||(s<a?pieces[0]:pieces.at(-1));return p.x0+(s-p.s0)*p.sc};
     if(ly.location)maps.set(ly.location,map);
     stk.forEach(k=>place(k,map));
+    if(flip){ // mirror the whole column (with inserted/stacked children): stations run right to left
+      const X1=X,m=x=>X0+X1-x;
+      for(let i=sec0;i<sections.length;i++){const q=sections[i];sections[i]={...q,from:Math.min(m(q.from),m(q.to)),to:Math.max(m(q.from),m(q.to)),s0:m(q.from)<m(q.to)?q.s0:q.s1,s1:m(q.from)<m(q.to)?q.s1:q.s0,rev:!q.rev}}
+      [...maps.keys()].filter(k=>!key0.has(k)).forEach(k=>{const f=maps.get(k);maps.set(k,s=>m(f(s)))})}
   }
   const lid=String(layoutId||'').startsWith('loc:')?layoutId.slice(4):null;
   const synth=[];
@@ -442,7 +448,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
       ['Actuals',[['Actual start',{d:pd(t.actualStartTime)}],['Actual finish',{d:pd(t.actualFinishTime)}],['Completion',Math.round((t.completion||0)*100)+'%']]]
     ];
     // order 2 = non-linear; DynaRoad also draws tasks with 'Must be hauled' off as boxes
-    if(t.order===2||t.mustHaul===false){a.kind='block';a.ch=[map(s0),map(s1)];a.s=[s0,s1];a.t=[t0,t1];a.fill=.2}
+    if(t.order===2||t.mustHaul===false){a.kind='block';{const u=map(s0),v=map(s1);a.ch=[Math.min(u,v),Math.max(u,v)]}a.s=[s0,s1];a.t=[t0,t1];a.fill=.2}
     else{
       let seq=t.order===1?iv.slice().reverse():iv;
       // trim empty ends
@@ -844,14 +850,15 @@ function draw(){
       const L=isMaj?th*.55:isHalf?th*.38:th*.2;ctx.moveTo(x,bot);ctx.lineTo(x,bot-L)}
     ctx.stroke();
     ctx.font=`${h>24?11:9}px Inter,sans-serif`;ctx.textAlign='left';ctx.textBaseline='top';let lastEnd=-1e9;
-    for(let k=Math.ceil(lo/major-1e-9);k*major<=hi+1e-9;k++){const c=k*major,x=sx(c),t=String(Math.round(c*100)/100),tw=ctx.measureText(t).width;if(x+2<lastEnd)continue;ctx.fillText(t,x+2,y0+2);lastEnd=x+2+tw+6}
+    const lab=[];for(let k=Math.ceil(lo/major-1e-9);k*major<=hi+1e-9;k++){const c=k*major;lab.push([sx(c),c])}lab.sort((p,q)=>p[0]-q[0]);
+    for(const [x,c] of lab){const t=String(Math.round(c*100)/100),tw=ctx.measureText(t).width;if(x+2<lastEnd)continue;ctx.fillText(t,x+2,y0+2);lastEnd=x+2+tw+6}
     ctx.restore();
     ctx.strokeStyle=dark?'#000a':'#0008';ctx.strokeRect(Math.max(a,M.l-1)+.5,y0+.5,Math.min(b,W)-Math.max(a,M.l-1)-1,h-1)};
   const stk=P.sections.filter(s=>s.stacked);
   P.sections.forEach(s=>{if(s.stacked)return;const lo=Math.min(s.from,s.to),hi=Math.max(s.from,s.to);ruler(s,0,RH,stk.some(k=>Math.max(k.from,k.to)>lo&&Math.min(k.from,k.to)<hi)?RH/2:RH)});
   P.sections.forEach(s=>{if(s.stacked)ruler(s,RH/2,RH/2)});
   if(opts.names){ctx.font='500 11px Inter,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=ink;
-    P.sections.forEach(s=>{if(s.stacked)return;const a=X(s.from),b=X(s.to);if(b<M.l||a>W||b-a<14)return;ctx.save();ctx.beginPath();ctx.rect(a,RH,b-a,18);ctx.clip();ctx.fillText(s.name,Math.max(a,M.l)+3,RH+9);ctx.restore()})}
+    P.sections.forEach(s=>{if(s.stacked)return;const a=X(s.from),b=X(s.to);if(b<M.l||a>W||b-a<14)return;ctx.save();ctx.beginPath();ctx.rect(a,RH,b-a,18);ctx.clip();ctx.fillText((s.rev?'⇆ ':'')+s.name,Math.max(a,M.l)+3,RH+9);ctx.restore()})}
   ctx.restore();
   // time axis
   ctx.save();ctx.beginPath();ctx.rect(0,M.t,W,ch);ctx.clip();
@@ -1146,7 +1153,7 @@ function parseCSV(txt){
 let TP=null;
 const lsel=$('#layout');
 const fsel=$('#filter');
-function showLayout(id){const v=view&&TP.shown?{...view}:null;const m=tpBuild(TP.A,id,TP.fl.tl);load(m,TP.file+' · '+TP.A.app);
+function showLayout(id){const v=view&&TP.shown?{...view}:null;const m=tpBuild(TP.A,id,TP.fl.tl,{flip:flipSet()});load(m,TP.file+' · '+TP.A.app);
   if(v&&TP.shown===id)view=v,draw();TP.shown=id;
   $('#msg').textContent=`${m.activities.length} oppgaver, ${m.sections.length} locations, ${m.deps.length} avhengigheter`+(m.filterNotes.length?' · filteret inneholder regler vieweren bare tilnærmer':'')
   if(MAP&&MAP.src!==TP)MAP=null;if(MAP)mapBuild();G=null;setMode(mode)}
@@ -1439,7 +1446,7 @@ function setMode(m){mode=m;const map=m==='map',gan=m==='gantt';if(TP&&TP.fl)fsel
   if(gan){$('#msg').textContent='Hjul i diagrammet: zoom tid · Shift+hjul: rull i tid · Hjul i tabellen: rull · Dra: panorer · Klikk på trekanten: lukk/åpne gruppe';gdraw();return}
   if(map){if(!TP){$('#msg').textContent='Åpne en .drproj-, .tpp- eller .xml-fil for å se kartet.';mctx.setTransform(dpr,0,0,dpr,0,0);mctx.fillStyle=css('--bg');mctx.fillRect(0,0,MW,MH);return}
     $('#msg').textContent='Hjul: zoom · Dra: panorer · Shift+dra: zoom til rute · Klikk: egenskaper';mdraw()}
-  else{$('#msg').textContent='Hjul: zoom · Shift+hjul: zoom tid · Alt+hjul: zoom profil · Dra: panorer · Shift+dra: zoom til rute';draw()}}
+  else{$('#msg').textContent='Hjul: zoom · Shift+hjul: zoom tid · Alt+hjul: zoom profil · Dra: panorer · Shift+dra: zoom til rute · Høyreklikk: speilvend location';draw()}}
 $('#tabTL').onclick=()=>setMode('tl');$('#tabGantt').onclick=()=>setMode('gantt');$('#tabMap').onclick=()=>setMode('map');
 $('#mdate').addEventListener('input',e=>{mDate=+e.target.value*DAY+12*3600e3;mdraw()});
 $('#mtoday').onclick=()=>{mDate=Date.now();$('#mdate').value=Math.round(mDate/DAY);mdraw()};
@@ -1665,24 +1672,34 @@ let cmA=null;const cmenu=$('#cmenu');
 function closeCm(){cmenu.hidden=true;cmA=null}
 function geoOf(a){if(!a||!TP)return null;if(!MAP)mapBuild();if(!MAP)return null;const m=MAP.acts.find(x=>x.id===a.id);const l=m&&MAP.locById.get(m.loc);if(!l||l.cl.length<2)return null;
   const i=m.info;const pts=clSub(l.cl,Math.min(i.s0,i.s1),Math.max(i.s0,i.s1));return {m,pts}}
-function openCm(a,x,y){if(!a||a._loc){closeCm();return}cmA=a;cmenu.querySelector('.ch').textContent=a.name;
-  const g=geoOf(a),b=cmenu.querySelector('[data-a=map]');b.disabled=!g;cmenu.querySelector('.cn').textContent=g?'':TP?'Aktiviteten har ingen kartgeometri.':'Kartet krever en .drproj-, .tpp- eller .xml-fil.';
-  cmenu.hidden=false;const w=cmenu.offsetWidth,h=cmenu.offsetHeight;cmenu.style.left=Math.min(x,innerWidth-w-8)+'px';cmenu.style.top=Math.min(y,innerHeight-h-8)+'px';b.disabled?cmenu.querySelector('[data-a=props]').focus():b.focus()}
+let cmLoc=null;
+function openCm(a,x,y,loc){if(a&&a._loc)a=null;if(!a&&!loc){closeCm();return}cmA=a;cmLoc=loc||(TP&&a?.loc)||null;
+  const ln=cmLoc&&P.sections.find(s=>s.id===cmLoc)?.name;cmenu.querySelector('.ch').textContent=a?a.name:ln||'Location';
+  const fb=cmenu.querySelector('[data-a=flip]');fb.hidden=!cmLoc||!P.sections.some(s=>s.id===cmLoc)||mode!=='tl';const on=!!cmLoc&&flipSet().has(cmLoc);fb.classList.toggle('on',on);fb.setAttribute('aria-checked',on);
+  fb.querySelector('span').textContent=a&&ln?'Speilvend '+ln:'Speilvend profilretning';
+  cmenu.querySelector('[data-a=props]').hidden=!a;
+  const g=a?geoOf(a):null,b=cmenu.querySelector('[data-a=map]');b.hidden=!a;b.disabled=!g;cmenu.querySelector('.cn').textContent=!a||g?'':TP?'Aktiviteten har ingen kartgeometri.':'Kartet krever en .drproj-, .tpp- eller .xml-fil.';
+  cmenu.hidden=false;const w=cmenu.offsetWidth,h=cmenu.offsetHeight;cmenu.style.left=Math.min(x,innerWidth-w-8)+'px';cmenu.style.top=Math.min(y,innerHeight-h-8)+'px';(a?b.disabled?cmenu.querySelector('[data-a=props]'):b:fb).focus()}
 function showInMap(a){const g=geoOf(a);if(!g)return;
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;g.pts.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
   const i=g.m.info;if(!(mDate>=i.t0&&mDate<=i.t1))mDate=Math.round((i.t0+(i.t1-i.t0)*.6));$('#mdate').value=Math.round(mDate/DAY);
   select(g.m,false);
   setMode('map');const dx=Math.max(x1-x0,60),dy=Math.max(y1-y0,60);mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min(200,(MW-120)/(dx*1.5),(MH-180)/(dy*1.5)),r:0};mv.cy-=30/mv.s;mdraw()}
-cmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=cmA;closeCm();if(b.dataset.a==='map')showInMap(a);else{select(a,false);setPanel(true)}});
+cmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=cmA,lc=cmLoc;closeCm();if(b.dataset.a==='flip')toggleFlip(lc);else if(b.dataset.a==='map')showInMap(a);else{select(a,false);setPanel(true)}});
 addEventListener('pointerdown',e=>{if(!cmenu.hidden&&!cmenu.contains(e.target))closeCm()},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!cmenu.hidden){closeCm();e.stopPropagation()}},true);
 addEventListener('blur',closeCm);
-cv.addEventListener('contextmenu',e=>{const r=cv.getBoundingClientRect();const a=P?hit(e.clientX-r.left,e.clientY-r.top):null;if(!a)return;e.preventDefault();tip.style.display='none';openCm(a,e.clientX,e.clientY)});
+cv.addEventListener('contextmenu',e=>{if(!P)return;const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;const a=py>M.t?hit(px,py):null;
+  let loc=null;if(TP&&px>M.l){const c=iX(px),ss=P.sections.filter(s=>c>=s.from&&c<=s.to);const sc=(py<40&&py>20&&ss.find(s=>s.stacked))||ss.find(s=>!s.stacked);loc=sc?.id||null}
+  if(!a&&!loc)return;e.preventDefault();tip.style.display='none';openCm(a,e.clientX,e.clientY,loc)});
 gc.addEventListener('contextmenu',e=>{const r=gc.getBoundingClientRect();const row=gRowAt(e.clientY-r.top);if(!row||row.sum)return;e.preventDefault();tip.style.display='none';openCm(gAct(row),e.clientX,e.clientY)});
 
 /* ---------- map above the time-location view ---------- */
 let mvMap=null,mvPip=null,mvKind='map';
 function useView(k){if(k===mvKind)return;if(mvKind==='map')mvMap=mv;else mvPip=mv;mv=k==='map'?mvMap:mvPip;mvKind=k;if(k==='pip')pipFocused=!!mv}
+const flipKey=()=>'dv-flip:'+(TP?.file||'')+':'+([...(TP?.A.by.values()||[])].find(o=>o._cls==='domain__Project')?.name||'');
+function flipSet(){if(!TP)return new Set();if(!TP.flip){let v=[];try{v=JSON.parse(store.get(flipKey())||'[]')}catch{}TP.flip=new Set(Array.isArray(v)?v:[])}return TP.flip}
+function toggleFlip(id){const f=flipSet();f.has(id)?f.delete(id):f.add(id);store.set(flipKey(),JSON.stringify([...f]));showLayout(lsel.value);if(pipActive()&&!selSet.size&&!sel)pipFocus(true);mdraw()}
 const mainKey=()=>'dv-main:'+(TP?.file||'')+':'+([...(TP?.A.by.values()||[])].find(o=>o._cls==='domain__Project')?.name||'');
 // main line: start at the location with most tasks and follow locations whose ends meet and keep the direction
 function mainLine(m){
@@ -1710,8 +1727,10 @@ function fitWorld(pts,dir){if(!pts.length||!MW)return;
 function pipFocus(force){if(!MAP||!MW)return;pipFocused=true;
   const ids=new Set(selSet.size?[...selSet.keys()]:sel&&!sel._loc?[sel.id]:[]);const pts=[];let dir=[0,0];
   if(ids.size){MAP.acts.forEach(m=>{if(!ids.has(m.id))return;const l=MAP.locById.get(m.loc);if(!l||l.cl.length<2)return;const i=m.info,a=Math.min(i.s0,i.s1),b=Math.max(i.s0,i.s1);
-      clSub(l.cl,a,b).forEach(p=>pts.push(p));const A_=clAt(l.cl,Math.max(l.s0,a-1)),B_=clAt(l.cl,Math.min(l.s1,b+1));dir[0]+=B_[0]-A_[0];dir[1]+=B_[1]-A_[1]})}
-  if(!pts.length){const M_=MAP.main;(M_?.ids||[]).forEach(id=>{const l=MAP.locById.get(id);l.cl.forEach(p=>pts.push([p[1],p[2]]));const rv=M_.rev?.get(id)?-1:1;dir[0]+=rv*(l.cl.at(-1)[1]-l.cl[0][1]);dir[1]+=rv*(l.cl.at(-1)[2]-l.cl[0][2])})}
+      clSub(l.cl,a,b).forEach(p=>pts.push(p));const A_=clAt(l.cl,Math.max(l.s0,a-1)),B_=clAt(l.cl,Math.min(l.s1,b+1));const rv=P?.sections?.find(s=>s.id===l.id)?.rev?-1:1;dir[0]+=rv*(B_[0]-A_[0]);dir[1]+=rv*(B_[1]-A_[1])})}
+  if(!pts.length){const M_=MAP.main;(M_?.ids||[]).forEach(id=>{const l=MAP.locById.get(id);l.cl.forEach(p=>pts.push([p[1],p[2]]));const scs=(P?.sections||[]).filter(s=>s.id===id&&!s.stacked);
+    if(scs.length)scs.forEach(sc=>{const A_=clAt(l.cl,sc.s0),B_=clAt(l.cl,sc.s1);dir[0]+=B_[0]-A_[0];dir[1]+=B_[1]-A_[1]});
+    else{const rv=M_.rev?.get(id)?-1:1;dir[0]+=rv*(l.cl.at(-1)[1]-l.cl[0][1]);dir[1]+=rv*(l.cl.at(-1)[2]-l.cl[0][2])}})}
   if(!pts.length){mfit();return}
   fitWorld(pts,Math.hypot(dir[0],dir[1])>0?dir:null)}
 let pipRaf=0;const pipDraw=()=>{if(!pipRaf)pipRaf=requestAnimationFrame(()=>{pipRaf=0;mdraw()})};
@@ -1742,7 +1761,7 @@ $('#mllist').addEventListener('change',()=>{const ids=[...$('#mllist').querySele
   store.set(mainKey(),JSON.stringify(ord));MAP.main={ids:ord,manual:true,rev:MAP.main?.rev};if(!selSet.size&&!sel){pipFocus(true)}mdraw();$('#mlauto').disabled=false});
 $('#mlauto').onclick=()=>{try{localStorage.removeItem(mainKey())}catch{}MAP.main=mainLine(MAP);mlRender();if(!selSet.size&&!sel)pipFocus(true);mdraw()};
 {const m=$('#mlmenu'),b=$('#pipmain');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;mlRender();const r=b.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6)+'px'})}
-window.__pip={pipFocus,get MAP(){return MAP},get mv(){return mv},mainLine};window.__gantt={get G(){return G},get gv(){return gv},set gv(v){gv=v;gdraw()},gdraw,gShut};
+window.__flip={toggleFlip,flipSet,get P(){return P}};window.__pip={pipFocus,get MAP(){return MAP},get mv(){return mv},mainLine};window.__gantt={get G(){return G},get gv(){return gv},set gv(v){gv=v;gdraw()},gdraw,gShut};
 window.__map={setMode,get MAP(){return MAP},setDate:d=>{mDate=d;mdraw()},get mv(){return mv},set mv(v){mv=v;mdraw()}};
 
 {const lk=linkFromQuery();if(lk)openLink(lk)}

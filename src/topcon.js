@@ -114,11 +114,13 @@ function tpBuild(A,layoutId,filterId,opt={}){
     const [a,b]=locRange(ly.location);
     if(L)locName.set(L._id,L.name||'(uten navn)');
     const kids=kidsOf(ly);
+    const flip=!!(opt.flip&&opt.flip.has(ly.location));
     if(parentMap){ // stacked onto parent's axis
       const ss=ly.stackStation||0,sp=ly.stationParent||0;
-      maps.set(ly.location,s=>parentMap(sp+(s-ss)*sc));
-      {const mp=maps.get(ly.location);sections.push({from:mp(a),to:mp(b),s0:a,s1:b,name:L?.name||'',color:tpColor(L?.__dynamic?.color),id:ly.location,stacked:true})}
+      maps.set(ly.location,flip?s=>parentMap(sp+((a+b-s)-ss)*sc):s=>parentMap(sp+(s-ss)*sc));
+      {const mp=maps.get(ly.location),fa=mp(a),fb=mp(b);sections.push({from:Math.min(fa,fb),to:Math.max(fa,fb),s0:fa<=fb?a:b,s1:fa<=fb?b:a,rev:fa>fb,name:L?.name||'',color:tpColor(L?.__dynamic?.color),id:ly.location,stacked:true})}
       kids.forEach(k=>place(k,maps.get(ly.location)));return}
+    const X0=X,sec0=sections.length,key0=new Set(maps.keys());
     const ins=kids.filter(k=>k.stackStation==null).sort((p,q)=>p.stationParent-q.stationParent);
     const stk=kids.filter(k=>k.stackStation!=null);
     const cuts=[a,...ins.map(k=>Math.min(b,Math.max(a,k.stationParent))),b];
@@ -132,6 +134,10 @@ function tpBuild(A,layoutId,filterId,opt={}){
     const map=s=>{let p=pieces.find(p=>s>=p.s0&&s<=p.s1)||(s<a?pieces[0]:pieces.at(-1));return p.x0+(s-p.s0)*p.sc};
     if(ly.location)maps.set(ly.location,map);
     stk.forEach(k=>place(k,map));
+    if(flip){ // mirror the whole column (with inserted/stacked children): stations run right to left
+      const X1=X,m=x=>X0+X1-x;
+      for(let i=sec0;i<sections.length;i++){const q=sections[i];sections[i]={...q,from:Math.min(m(q.from),m(q.to)),to:Math.max(m(q.from),m(q.to)),s0:m(q.from)<m(q.to)?q.s0:q.s1,s1:m(q.from)<m(q.to)?q.s1:q.s0,rev:!q.rev}}
+      [...maps.keys()].filter(k=>!key0.has(k)).forEach(k=>{const f=maps.get(k);maps.set(k,s=>m(f(s)))})}
   }
   const lid=String(layoutId||'').startsWith('loc:')?layoutId.slice(4):null;
   const synth=[];
@@ -188,7 +194,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
       ['Actuals',[['Actual start',{d:pd(t.actualStartTime)}],['Actual finish',{d:pd(t.actualFinishTime)}],['Completion',Math.round((t.completion||0)*100)+'%']]]
     ];
     // order 2 = non-linear; DynaRoad also draws tasks with 'Must be hauled' off as boxes
-    if(t.order===2||t.mustHaul===false){a.kind='block';a.ch=[map(s0),map(s1)];a.s=[s0,s1];a.t=[t0,t1];a.fill=.2}
+    if(t.order===2||t.mustHaul===false){a.kind='block';{const u=map(s0),v=map(s1);a.ch=[Math.min(u,v),Math.max(u,v)]}a.s=[s0,s1];a.t=[t0,t1];a.fill=.2}
     else{
       let seq=t.order===1?iv.slice().reverse():iv;
       // trim empty ends
