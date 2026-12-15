@@ -113,7 +113,7 @@ function preview(){if(!pdlg.open||!PC)return;pcFromForm();const [pw,ph]=paperMm(
   $('#pcap').textContent=`${$('#ppaper').value} ${$('#porient').value==='p'?'stående':'liggende'} · ${pw} × ${ph} mm · stiplet linje = marger`}
 async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive()||mode==='rep';$('#parearow').hidden=mode==='rep';$('#prep').hidden=mode!=='rep';
   if(mode==='rep'){const X=repLast?.X,ok=!!(X?.split&&X.chain?.length),hasMap=ok&&!!MAP;$('#prmap').disabled=!hasMap;$('#prch').disabled=!ok;$('#prmap').checked=hasMap&&(rpView==='split'||rpView==='bal'&&rpShow.map);$('#prch').checked=ok&&rpView==='bal'&&rpShow.chart;$('#prprof').disabled=!ok;$('#prprof').checked=ok&&rpView==='prof';$('#prmat').checked=false;
-    $('#prnote').textContent=ok?'Kart, massekurve og masseprofil kommer øverst på første side, tabellen under.':'Kart, massekurve og masseprofil finnes bare når områdene lages med «Del hovedlinja».';prepSync()}
+    $('#prnote').textContent=ok?'Kart, massekurve og masseprofil kommer øverst på første side, tabellen under. Kartbladet tas med over masseprofilet når det er på.':'Kart, massekurve og masseprofil finnes bare når områdene lages med «Del hovedlinja».';prepSync()}
   const key=TP?TP.file+'|'+projName():'-';if(!PC||PC.key!==key){PC=pcDefaults();PC.key=key;if(PC.paper)$('#ppaper').value=PC.paper;if(PC.orient)$('#porient').value=PC.orient}
   await ensureLogo();pcToForm();prevKey='';pdlg.showModal();getDownloads();preview()}
 function prepSync(){$('#prmzrow').hidden=!$('#prmap').checked}

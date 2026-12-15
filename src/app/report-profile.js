@@ -271,8 +271,8 @@ function ppSelectTasks(ids,what){const am=new Map((P?.activities||[]).map(a=>[St
   if(isFinite(x0)&&isFinite(t0)&&ext){const dx=Math.max(x1-x0,(ext.x1-ext.x0)*.05),dt=Math.max(t1-t0,30*864e5),cx=(x0+x1)/2,ct=(t0+t1)/2;view={...view,x0:cx-dx*.8,x1:cx+dx*.8,t0:ct-dt*.8,t1:ct+dt*.8}}draw()}
 /* --- kartblad: a small map turned so the line runs left to right like the profile; shows the part in view, the pointer, the selection --- */
 let ppMapOn=store.get('dv-ppmap')==='1';
-function ppMapDraw(){const w=$('#rppmapw');if(!w)return;w.hidden=!ppMapOn;$('#rppmgrip').hidden=!ppMapOn;if(!ppMapOn||!ppCtx||!MAP)return;const c=$('#rppmap'),r=c.getBoundingClientRect();if(r.width<40)return;const d=devicePixelRatio||1,W_=r.width,H_=r.height;
-  if(c.width!==Math.round(W_*d)||c.height!==Math.round(H_*d)){c.width=Math.round(W_*d);c.height=Math.round(H_*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W_,H_);
+function ppMapDraw(o){let c,d,W_,H_;if(o){if(!ppCtx||!MAP)return;({c,w:W_,h:H_,sc:d}=o)}else{const w=$('#rppmapw');if(!w)return;w.hidden=!ppMapOn;$('#rppmgrip').hidden=!ppMapOn;if(!ppMapOn||!ppCtx||!MAP)return;c=$('#rppmap');const r=c.getBoundingClientRect();if(r.width<40)return;d=devicePixelRatio||1;W_=r.width;H_=r.height;
+  if(c.width!==Math.round(W_*d)||c.height!==Math.round(H_*d)){c.width=Math.round(W_*d);c.height=Math.round(H_*d)}}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W_,H_);
   const {X,a,b,W,bodies,bins}=ppCtx,ink=css('--ink'),mute=css('--mute'),acc=css('--acc');const at=(x,p)=>clAt(x.c.l.cl,ppStOf(x,p));
   const inV=bins.filter(x=>x.c.l.cl.length>1).map(x=>at(x,x.p));if(inV.length<2){g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Ingen koordinater',W_/2,H_/2);return}
   // like the map panel in Time-location: the background map and the plan, turned so the line runs left to right as in the profile
@@ -287,7 +287,7 @@ function ppMapDraw(){const w=$('#rppmapw');if(!w)return;w.hidden=!ppMapOn;$('#rp
     X.chain.forEach(cc=>{line(cc.l.cl.map(p=>[p[1],p[2]]),'#ffffffcc',5);line(cc.l.cl.map(p=>[p[1],p[2]]),'#9aa0ab',3)});line(inV,'#ffffff',6.5);line(inV,'#14110f',3.5);
     if(W)bins.forEach(x=>{const f=Object.values(x.fw||{}).some(v=>v>.01);if(f&&x.c.l.cl.length>1)line([at(x,x.p-x.len/2),at(x,x.p+x.len/2)],PPACC,6)});
     const selB=ppSelBody(bodies);if(selB)line(selB.bins.map(x=>at(x,x.p)),acc,7);
-    if(ppHover&&ppCtx.pos!=null){const x=bins.reduce((m,v)=>!m||Math.abs(v.p-ppCtx.pos)<Math.abs(m.p-ppCtx.pos)?v:m,null);if(x&&x.c.l.cl.length>1){const q=at(x,ppCtx.pos);g.beginPath();g.arc(MX(q[0]),MY(q[1]),5.5,0,7);g.fillStyle=acc;g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}}
+    if(!o&&ppHover&&ppCtx.pos!=null){const x=bins.reduce((m,v)=>!m||Math.abs(v.p-ppCtx.pos)<Math.abs(m.p-ppCtx.pos)?v:m,null);if(x&&x.c.l.cl.length>1){const q=at(x,ppCtx.pos);g.beginPath();g.arc(MX(q[0]),MY(q[1]),5.5,0,7);g.fillStyle=acc;g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}}
     g.restore()}finally{[MW,MH,mv]=sv}
   // north arrow and the pel at each end
   {const nx=Math.sin(th),ny=-Math.cos(th),cx=W_-18,cy=19;g.beginPath();g.arc(cx,cy,13,0,7);g.fillStyle='#ffffffe0';g.fill();g.strokeStyle='#14110f';g.fillStyle='#14110f';g.lineWidth=1.5;g.beginPath();g.moveTo(cx-nx*7,cy-ny*7);g.lineTo(cx+nx*7,cy+ny*7);g.stroke();
