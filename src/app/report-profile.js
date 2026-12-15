@@ -37,9 +37,9 @@ function ppBar(){const X=repLast?.X,bar=$('#rppbar');if(!X?.chain?.length){bar.i
     try{const n=await ppFetch(X.chain,(d,t)=>{ppBusy=`Henter terreng … ${Math.round(d/t*100)} %`;const sp=$('#rppbar span');if(sp)sp.textContent=ppBusy});repNote(n?'Terrenghøyder hentet fra Kartverket':'Terrenget var allerede hentet')}
     catch(e){repNote(e.message)}finally{ppBusy=null;ppBar();ppDraw()}};
   const Mo=ppModel(X),tun=Mo.tun.v>0?' Tunnelen er tegnet som et hull med såle på traubunn og høyde lik tverrsnittet delt på bredden.':'';
-  $('#rppcap').innerHTML=`<span class="pplg">${Object.entries(PPC).filter(([k])=>k!=='ov'||ppOver).map(([k,[n,c]])=>`<span><i style="background:${c}${k==='tun'?';outline:1px solid #888':''}${k==='hs'?';background-image:repeating-linear-gradient(135deg,#fff8 0 1px,transparent 1px 4px)':''}"></i>${n}</span>`).join('')}<span><i class="tb"></i>Traubunn</span><span><i class="tb est"></i>Anslått</span></span> Volum per meter delt på bredden til locationen, med skråning 1:1,5 i fylling, 1:2 i jord og 10:1 i fjell. Vegetasjon er et 20 cm topplag. Høyden er overdrevet.${tun}`}
+  $('#rppcap').innerHTML=`<span class="pplg">${Object.entries(PPC).filter(([k])=>k!=='ov'||ppOver).map(([k,[n,c]])=>`<span><i style="background:${c}${k==='tun'?';outline:1px solid #888':''}${k==='hs'?';background-image:repeating-linear-gradient(135deg,#fff8 0 1px,transparent 1px 4px)':''}"></i>${n}</span>`).join('')}<span><i class="tb"></i>Traubunn</span><span><i class="tb est"></i>Anslått</span></span> Volum per meter delt på bredden til locationen, med skråning 1:1,5 i fylling, 1:2 i jord og 10:1 i fjell. Vegetasjon er et 20 cm topplag. Høyden er overdrevet.${X.chain.some(c=>!ppCached(c.name))?' Uten høydedata ligger traubunn flatt på 0, og terrenget (stiplet) er utledet fra massene: skjæring over linja, fylling under.':''}${tun}`}
 // terrain as [[pos,z]] along the main line, between a and b (positions)
-function ppTerrain(X,a,b){const out=[];X.chain.forEach(c=>{const T=ppCached(c.name);if(!T)return;const seg=[];T.pts.forEach(([st,z])=>{const p=X.pos(c.name,st);if(p!=null&&p>=a-1e-6&&p<=b+1e-6)seg.push([p,z])});seg.sort((u,v)=>u[0]-v[0]);if(seg.length)out.push({c,pts:seg})});return out}
+function ppTerrain(X,a,b,bins){const out=[];X.chain.forEach(c=>{const T=ppCached(c.name);if(!T){const pts=(bins||[]).filter(x=>x.c===c&&x.p>=a-1e-6&&x.p<=b+1e-6).map(x=>[x.p,x.z]);if(pts.length)out.push({c,pts,est:true});return}const seg=[];T.pts.forEach(([st,z])=>{const p=X.pos(c.name,st);if(p!=null&&p>=a-1e-6&&p<=b+1e-6)seg.push([p,z])});seg.sort((u,v)=>u[0]-v[0]);if(seg.length)out.push({c,pts:seg})});return out}
 /* --- the mass model: volumes per metre in short bins along the main line, stacked into layers, and a traubunn line ---
    Classes come from material names (Statens vegvesen process codes) and mass usage. Depth from area per metre with the
    location width as bottom width and fixed side slopes (horizontal per vertical): fill 1:1,5, soil 1:2, rock 10:1. */
@@ -62,6 +62,10 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
       L.forEach(b=>{const o=Math.min(hi,b.s1)-Math.max(lo,b.s0);if(o<=0)return;b.a[cl]=(b.a[cl]||0)+q*o/b.len;(b.t[cl]=b.t[cl]||new Set()).add(t._id);b.u=b.u||{};b.u[cl]=info.unit})})});
   bins.sort((u,v)=>u.p-v.p);
   // layers and traubunn per bin
+  // no terrain (no coordinates, or no height data): keep traubunn flat at 0 and put the ground where the masses say it is:
+  // cuts rise above the line, fills hang below it. The ground line is then drawn dashed as «utledet».
+  bins.forEach(b=>{if(b.z!=null)return;const a=b.a,w=b.w,sf=(a.myr||0)+(a.jo||0),F=(a.fst||0)+(a.fjo||0),v=a.veg?.2:0,dS=ppH(sf,w,PPS.soil),dR=ppH(a.fj||0,w+2*PPS.soil*dS,PPS.rock),hF=ppH(F,w,PPS.fill);
+    b.zd=true;b.z=a.fj&&F?v+dS+(dR-hF)/2:F?v+dS-hF:(a.fj||sf||a.veg)?v+dS+dR:0});
   bins.forEach(b=>{const a=b.a,w=b.w,z=b.z??0,soft=(a.myr||0)+(a.jo||0),F=(a.fst||0)+(a.fjo||0),dv=a.veg?Math.min(.2,ppH(a.veg,w,PPS.soil)||.2):0;
     const dMyr=ppH(a.myr||0,w,PPS.soil),dSoft=ppH(soft,w,PPS.soil),dRock=ppH(a.fj||0,w+2*PPS.soil*dSoft,PPS.rock);b.L={};
     const top=z,veg0=top,veg1=top-(a.veg?.2:0);if(a.veg)b.L.veg=[veg0,veg1];
@@ -95,8 +99,8 @@ function ppBodiesOf(bins){const out=[];Object.keys(PPC).forEach(cl=>{let cur=nul
 function ppDraw(o){const X=repLast?.X;const c=o?.c||$('#rpprof');if(!c||!X?.chain?.length||(!o&&$('#rpprw').hidden))return;
   let W,H,d;if(o){W=o.w;H=o.h;d=o.sc}else{const r=c.getBoundingClientRect();if(r.width<60)return;W=r.width;H=r.height;d=devicePixelRatio||1;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}}
   const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);const ink=css('--ink'),mute=css('--mute'),line=css('--line');
-  const ai=ppArea==='all'?-1:+ppArea,a=ai<0?0:X.bounds[ai],b=ai<0?X.tot:X.bounds[ai+1],T=ppTerrain(X,a,b),Mo=ppModel(X),bins=Mo.bins.filter(x=>x.p>=a-1e-6&&x.p<=b+1e-6);
-  const hasT=T.length>0;
+  const ai=ppArea==='all'?-1:+ppArea,a=ai<0?0:X.bounds[ai],b=ai<0?X.tot:X.bounds[ai+1],Mo=ppModel(X),bins=Mo.bins.filter(x=>x.p>=a-1e-6&&x.p<=b+1e-6),T=ppTerrain(X,a,b,Mo.bins);
+  const hasT=T.some(s=>!s.est);
   let z0=Infinity,z1=-Infinity;const ext=v=>{if(v!=null&&isFinite(v)){z0=Math.min(z0,v);z1=Math.max(z1,v)}};T.forEach(s=>s.pts.forEach(p=>ext(p[1])));
   bins.forEach(x=>{ext(x.tb);Object.entries(x.L).forEach(([k,L])=>{if(k==='ov'&&!ppOver)return;ext(L[0]);ext(L[1])})});
   if(!isFinite(z0)){g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Ingen masser på hovedlinja i dette området.',W/2,H/2);ppBodies=[];return}
@@ -104,7 +108,7 @@ function ppDraw(o){const X=repLast?.X;const c=o?.c||$('#rpprof');if(!c||!X?.chai
   const l=56,rr=12,t=14,bm=34,pw=W-l-rr,ph=H-t-bm,sx=p=>l+(p-a)/((b-a)||1)*pw,sy=z=>t+(z1-z)/((z1-z0)||1)*ph;
   const step=(()=>{const raw=(z1-z0)/4,p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p})();g.textAlign='right';g.textBaseline='middle';g.font='11px Inter,sans-serif';
   for(let v=Math.ceil(z0/step)*step;v<=z1;v+=step){const y=Math.round(sy(v))+.5;g.fillStyle=line;g.fillRect(l,y,pw,.6);g.fillStyle=mute;g.fillText(v.toLocaleString('nb-NO'),l-6,y)}
-  g.save();g.translate(12,t+ph/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText(hasT?'kote (moh.)':'høyde (uten terreng)',0,0);g.restore();
+  g.save();g.translate(12,t+ph/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText(hasT?'kote (moh.)':'høyde over traubunn (m)',0,0);g.restore();
   g.save();g.beginPath();g.rect(l,t,pw,ph);g.clip();
   // terrain ground
   T.forEach(s=>{g.beginPath();g.moveTo(sx(s.pts[0][0]),t+ph);s.pts.forEach(p=>g.lineTo(sx(p[0]),sy(p[1])));g.lineTo(sx(s.pts.at(-1)[0]),t+ph);g.closePath();g.fillStyle=css('--panel');g.fill()});
@@ -113,7 +117,7 @@ function ppDraw(o){const X=repLast?.X;const c=o?.c||$('#rpprof');if(!c||!X?.chai
   const poly=B=>{const pts=[];B.bins.forEach(x=>{pts.push([sx(x.p-x.len/2),sy(x.L[B.cl][0])],[sx(x.p+x.len/2),sy(x.L[B.cl][0])])});for(let i=B.bins.length-1;i>=0;i--){const x=B.bins[i];pts.push([sx(x.p+x.len/2),sy(x.L[B.cl][1])],[sx(x.p-x.len/2),sy(x.L[B.cl][1])])}return pts};
   ppBodies.forEach(B=>{B.poly=poly(B);g.beginPath();B.poly.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();const col=PPC[B.cl][1];g.fillStyle=B.cl==='tun'?col:col+(ppHit===B?'':'cc');g.fill();if(B.cl==='hs'){g.save();g.clip();g.strokeStyle='#ffffffaa';g.lineWidth=1;const bb=B.poly.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[1e9,1e9,-1e9,-1e9]);for(let x=bb[0]-(bb[3]-bb[1]);x<bb[2];x+=6){g.beginPath();g.moveTo(x,bb[3]);g.lineTo(x+(bb[3]-bb[1]),bb[1]);g.stroke()}g.restore()}if(ppHit===B||B.cl==='tun'){g.strokeStyle=B.cl==='tun'&&ppHit!==B?mute:ink;g.lineWidth=ppHit===B?1.5:1;g.stroke()}});
   // terrain line on top
-  T.forEach(s=>{g.beginPath();s.pts.forEach((p,i)=>i?g.lineTo(sx(p[0]),sy(p[1])):g.moveTo(sx(p[0]),sy(p[1])));g.strokeStyle=mute;g.lineWidth=1.2;g.stroke()});
+  T.forEach(s=>{g.beginPath();s.pts.forEach((p,i)=>i?g.lineTo(sx(p[0]),sy(p[1])):g.moveTo(sx(p[0]),sy(p[1])));g.setLineDash(s.est?[3,3]:[]);g.strokeStyle=mute;g.lineWidth=1.2;g.stroke();g.setLineDash([])});
   // traubunn: solid where computed from the masses, dashed where estimated (no masses / halvskjæring)
   {let run=null;const flush=()=>{if(run&&run.pts.length>1){g.beginPath();run.pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.setLineDash(run.est?[6,4]:[]);g.strokeStyle='#111318';g.lineWidth=2.4;g.stroke()}};
     bins.forEach((v,i)=>{const u=bins[i-1],gap=u&&Math.abs(v.p-u.p)>(u.len+v.len),q=[sx(v.p),sy(v.tb)];if(!run||gap||run.est!==v.est){const last=run&&!gap?run.pts.at(-1):null;flush();run={est:v.est,pts:last?[last]:[]}}run.pts.push(q)});flush();g.setLineDash([])}
@@ -141,7 +145,7 @@ function ppDraw(o){const X=repLast?.X;const c=o?.c||$('#rpprof');if(!c||!X?.chai
   if(hb){const f=hb.bins[0],e=hb.bins.at(-1),st=x=>x.c.rev?x.c.s1-(x.p-x.c.base):x.c.s0+(x.p-x.c.base);const locs=[...new Set(hb.bins.map(x=>x.c.name))];
     lines=[PPC[hb.cl][0]+(hb.cl==='hs'?': skjæring og fylling i samme profil':''),locs.join(', ')+' · pel '+Math.round(Math.min(st(f),st(e))).toLocaleString('nb-NO')+'–'+Math.round(Math.max(st(f),st(e))).toLocaleString('nb-NO'),Object.entries(hb.vols).map(([k,v])=>(hb.cl==='hs'?k.split('|')[0]+' ':'')+Math.round(v).toLocaleString('nb-NO')+' '+k.split('|')[1]).join(' · ')+' · '+hb.tasks.size+' aktivitet'+(hb.tasks.size===1?'':'er'),'Klikk for aktivitetene']}
   else if(hx!=null&&hx>=l&&hx<=l+pw){const p=a+(hx-l)/pw*(b-a),x=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);if(x){const st=x.c.rev?x.c.s1-(p-x.c.base):x.c.s0+(p-x.c.base);
-    g.fillStyle=ink;g.fillRect(Math.round(hx),t,1,ph);lines=[x.c.name+' · pel '+Math.round(st).toLocaleString('nb-NO'),(x.z!=null?'Terreng '+x.z.toFixed(1).replace('.',',')+' · ':'')+'Traubunn '+x.tb.toFixed(1).replace('.',',')+(x.est?' (anslått)':'')]}}
+    g.fillStyle=ink;g.fillRect(Math.round(hx),t,1,ph);lines=[x.c.name+' · pel '+Math.round(st).toLocaleString('nb-NO'),(x.z!=null?(x.zd?'Terreng (utledet) ':'Terreng ')+x.z.toFixed(1).replace('.',',')+' · ':'')+'Traubunn '+x.tb.toFixed(1).replace('.',',')+(x.est?' (anslått)':'')]}}
   if(lines){g.font='500 11.5px Inter,sans-serif';const w=Math.max(...lines.map(s=>g.measureText(s).width))+16,h=lines.length*16+8;let bx=hx+12;if(bx+w>W-4)bx=hx-12-w;const by=t+6;
     g.fillStyle=css('--bg');g.strokeStyle=line;g.lineWidth=1;g.beginPath();g.roundRect(bx,by,w,h,6);g.fill();g.stroke();g.textAlign='left';g.textBaseline='top';lines.forEach((s,i)=>{g.fillStyle=i===lines.length-1&&(hb||hk)?mute:ink;g.font=(i?'':'600 ')+'11.5px Inter,sans-serif';g.fillText(s,bx+8,by+5+i*16)})}}
 function ppPick(x,y){const inP=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/((yj-yi)||1e-9)+xi)c=!c}return c};
