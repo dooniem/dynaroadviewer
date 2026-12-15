@@ -1,9 +1,15 @@
 /* --- views above the table: map (areas or balance colours) and mass curve along the main line --- */
-let rpShow=(()=>{try{return {map:true,chart:false,prof:false,...JSON.parse(store.get('dv-rshow')||'{}')}}catch{return {map:true,chart:false,prof:false}}})(),rmCol=store.get('dv-rmcol')||'area',rcHover=null;
+let rpShow=(()=>{try{return {map:false,chart:false,prof:false,...JSON.parse(store.get('dv-rshow')||'{}')}}catch{return {map:true,chart:false,prof:false}}})(),rmCol=store.get('dv-rmcol')||'area',rcHover=null;
 const GCOL=['#26324a','#a2601f','#3f7d52','#7a4fa0'];
-function rpViews(){const X=repLast?.X,on=!!X?.split;$('#rpviews').hidden=!on||!X.chain?.length&&!on;
-  $('#rpviews').querySelectorAll('[data-v]').forEach(b=>{const v=rpShow[b.dataset.v];b.setAttribute('aria-pressed',v);b.classList.toggle('on',v);b.disabled=(b.dataset.v==='chart'||b.dataset.v==='prof')&&!X?.chain?.length});
-  $('#rpmapw').hidden=!on||!rpShow.map;$('#rpchw').hidden=!on||!rpShow.chart||!X.chain?.length;$('#rpprw').hidden=!on||!rpShow.prof||!X.chain?.length;if(!$('#rpprw').hidden)ppBar()}
+// three views of one mass balance: Oppdeling (the area map, large), Massebalanse (table, with map and curve on/off), Masseprofil (the profile, large)
+let rpView=store.get('dv-rpview')||'bal';
+function rpViews(){const X=repLast?.X,on=!!X?.split&&repLast?.kind==='bal',hasC=!!X?.chain?.length,R=$('.rpright');
+  $('#rpvsel').hidden=!on;let v=on?rpView:'bal';if(v==='prof'&&!hasC)v='bal';$('#rpvsel').querySelectorAll('[data-w]').forEach(b=>{const o=b.dataset.w===v;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o);b.disabled=b.dataset.w==='prof'&&!hasC});
+  R.classList.toggle('vsplit',v==='split');R.classList.toggle('vprof',v==='prof');
+  $('#rpviews').hidden=!on||v!=='bal';$('#rpviews').querySelectorAll('[data-v]').forEach(b=>{const s=rpShow[b.dataset.v];b.setAttribute('aria-pressed',s);b.classList.toggle('on',s);b.disabled=b.dataset.v==='chart'&&!hasC});
+  $('#rpmapw').hidden=!on||!(v==='split'||v==='bal'&&rpShow.map);$('#rpchw').hidden=!on||v!=='bal'||!rpShow.chart||!hasC;$('#rpprw').hidden=!on||v!=='prof'||!hasC;$('#rpout').hidden=on&&v!=='bal';
+  $('#rpunit').hidden=!repLast?.r||on&&v==='prof';if(!$('#rpprw').hidden)ppBar()}
+$('#rpvsel').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||b.disabled)return;rpView=b.dataset.w;store.set('dv-rpview',rpView);rpViews();requestAnimationFrame(()=>{rmDraw();rcDraw();ppDraw()})});
 $('#rpviews').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;rpShow[b.dataset.v]=!rpShow[b.dataset.v];store.set('dv-rshow',JSON.stringify(rpShow));rpViews();requestAnimationFrame(()=>{rmDraw();rcDraw();ppDraw()})});
 // colour of area i on the map: by area, or diverging by that area's balance in a group
 function rmColFn(){const B=repLast?.B;if(rmCol==='area'||!B)return i=>rpCol(i);const G=B.groups[+rmCol.slice(1)];if(!G)return i=>rpCol(i);
