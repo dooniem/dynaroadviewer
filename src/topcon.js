@@ -468,3 +468,116 @@ function tpDetails(A,id,ids){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||
     cols:ac.length?ac[0].map((_,i)=>['Verdi '+(i+1)]):null,rows:ac,empty:'Ingen rapporterte actuals.'});
   tabs.push({id:'c',label:'Comment',text:t.comment||'',empty:'Ingen kommentar.'});
   return {title:nm(id),sub:get(t.location)?.name||'',tabs}}
+/* ---------- Reports: mass balance per area (own engine) + the file's built-in reports ---------- */
+const TP_VOL=u=>/^(p?[fal]m3|m3)$/i.test(String(u||'').trim());
+function tpLeaves(A){const get=k=>k&&A.by.get(k),isT=o=>o&&o._cls==='domain__Task';
+  return [...A.by.values()].filter(t=>isT(t)&&!(t.children||[]).some(c=>isT(get(c)))&&(t.intervals||[]).length)}
+// quantity of a task inside [a,b] (null = open). Interval value is quantity per metre.
+function tpQtyIn(t,a,b){let s=0;for(const v of t.intervals||[]){if(!v||v.length<3)continue;const lo=Math.min(v[0],v[1]),hi=Math.max(v[0],v[1]),q=+v[2]||0;
+  if(hi===lo){if((a==null||lo>=a)&&(b==null||lo<=b))s+=0;continue}const x=Math.max(lo,a==null?-Infinity:a),y=Math.min(hi,b==null?Infinity:b);if(y>x)s+=(y-x)*q}return s}
+// one row per material name: unit, usage, total, typical coefficient (fills: most frequent coefficient from CUT sources)
+function tpMatInfo(A){const get=k=>k&&A.by.get(k),M=new Map();
+  for(const t of tpLeaves(A)){const m=get(t.material);if(!m||!m.name)continue;let r=M.get(m.name);if(!r)M.set(m.name,r={name:m.name,unit:m.unit||'',usage:tpMassUsage(m),qty:0,n:0,m});r.qty+=tpQtyIn(t);r.n++}
+  for(const r of M.values()){const c={};(r.m.sources||[]).forEach(s=>{const src=get(s[0]),k=Array.isArray(s[1])?+s[1][0]:NaN;if(!src||!isFinite(k))return;if(tpMassUsage(src)!=='Cut'&&!/fjell|stein|jord|tunnel/i.test(src.name||''))return;c[k]=(c[k]||0)+1});
+    const best=Object.entries(c).sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0];r.coef=best?+best[0]:1;r.feeds=(r.m.sources||[]).map(s=>get(s[0])?.name).filter(Boolean);delete r.m}
+  return M}
+// first-guess groups for a new balance report: «Stein» (rock cut + rock fills + forsterkningslag) and «Jord» (soil cut incl. vegetation + soil fills)
+function tpBalSuggest(A){const M=tpMatInfo(A),V=[...M.values()].filter(r=>TP_VOL(r.unit)&&r.qty>0&&r.usage!=='Facility'&&!/mellomlager|lager|deponi.*mottak/i.test(r.name));
+  const STONE=/fjell|stein|tunnel|t-n\d|berg|sprengt|forsterk/i,SOIL=/jord|vegetasjon|løsmass|myr|leire|matjord|torv|morene/i;
+  const fills=V.filter(r=>r.usage==='Fill'),cuts=V.filter(r=>r.usage==='Cut'||(r.usage==='None'&&/vegetasjon|matjord|fjell|tunnel/i.test(r.name)));
+  const kind=r=>{if(r.usage==='Fill'){if(SOIL.test(r.name))return 'soil';if(STONE.test(r.name))return 'stone';const f=r.feeds.join(' ');return STONE.test(f)?'stone':SOIL.test(f)?'soil':null}
+    if(SOIL.test(r.name))return 'soil';if(STONE.test(r.name))return 'stone';const fed=fills.filter(f=>f.feeds.includes(r.name));if(fed.some(f=>STONE.test(f.name)))return 'stone';if(fed.some(f=>SOIL.test(f.name)))return 'soil';return null};
+  const stoneCoef=(()=>{const c={};fills.filter(f=>kind(f)==='stone').forEach(f=>c[f.coef]=(c[f.coef]||0)+1);const b=Object.entries(c).filter(e=>+e[0]!==1).sort((a,b)=>b[1]-a[1])[0];return b?+b[0]:1.4})();
+  const mk=k=>[...cuts.filter(r=>kind(r)===k).map(r=>({name:r.name,role:'cut',f:1})),...fills.filter(r=>kind(r)===k).map(r=>({name:r.name,role:'fill',f:k==='stone'&&r.coef===1&&/forsterk|knust|pukk/i.test(r.name)?stoneCoef:r.coef}))];
+  return [{id:'g1',name:'Stein',mats:mk('stone')},{id:'g2',name:'Jord',mats:mk('soil')}].filter(g=>g.mats.length)}
+// which locations (and station ranges) belong to each area. Side roads (domain__Intersection: parent joins locationTo at stationTo) are added whole, recursively.
+function tpBalAreas(A,areas){const all=[...A.by.values()],get=k=>k&&A.by.get(k),byName=new Map();
+  all.filter(o=>o._cls==='domain__Location'&&o.name).forEach(l=>{if(!byName.has(l.name))byName.set(l.name,[]);byName.get(l.name).push(l._id)});
+  const ints=all.filter(o=>o._cls==='domain__Intersection'&&o.parent&&o.locationTo).map(i=>({s:i.parent,l:i.locationTo,st:+i.stationTo}));
+  const segs=new Map(),explicit=new Set(),whole=new Map(),side=areas.map(()=>[]),miss=new Set();
+  areas.forEach((ar,ai)=>(ar.segs||[]).forEach(sg=>{const ids=byName.get(sg.loc);if(!ids){if(sg.loc)miss.add(sg.loc);return}
+    const a=sg.from===''||sg.from==null||!isFinite(+sg.from)?null:+sg.from,b=sg.to===''||sg.to==null||!isFinite(+sg.to)?null:+sg.to;
+    ids.forEach(id=>{explicit.add(id);if(!segs.has(id))segs.set(id,[]);segs.get(id).push({ai,a:a!=null&&b!=null?Math.min(a,b):a,b:a!=null&&b!=null?Math.max(a,b):b})})}));
+  const inArea=(id,st,ai)=>whole.get(id)===ai||(segs.get(id)||[]).some(s=>s.ai===ai&&(s.a==null||st>=s.a-1e-6)&&(s.b==null||st<=s.b+1e-6));
+  areas.forEach((ar,ai)=>{if(ar.side===false)return;const ex=new Set(ar.exclude||[]);let grew=true;
+    while(grew){grew=false;for(const x of ints){if(explicit.has(x.s)||whole.has(x.s))continue;const nm=get(x.s)?.name;if(ex.has(nm))continue;
+      if(inArea(x.l,x.st,ai)){whole.set(x.s,ai);side[ai].push({id:x.s,name:nm||'',via:get(x.l)?.name||''});grew=true}}}});
+  return {segs,whole,side,miss:[...miss]}}
+// share of a task per area: [{ai,qty}], rest = outside
+function tpBalSplit(t,G){const q=tpQtyIn(t),out=[];if(!q)return {out,rest:0,q};const w=G.whole.get(t.location);if(w!=null)return {out:[{ai:w,qty:q}],rest:0,q};
+  const ss=G.segs.get(t.location);if(!ss)return {out,rest:q,q};const per=new Map();
+  // merge ranges per area so overlapping segments are not counted twice
+  ss.forEach(s=>{if(!per.has(s.ai))per.set(s.ai,[]);per.get(s.ai).push([s.a==null?-Infinity:s.a,s.b==null?Infinity:s.b])});let used=0;
+  per.forEach((rs,ai)=>{rs.sort((x,y)=>x[0]-y[0]);const m=[];rs.forEach(r=>{const l=m.at(-1);if(l&&r[0]<=l[1])l[1]=Math.max(l[1],r[1]);else m.push([...r])});
+    const v=m.reduce((s,r)=>s+tpQtyIn(t,isFinite(r[0])?r[0]:null,isFinite(r[1])?r[1]:null),0);if(v){out.push({ai,qty:v});used+=v}});
+  return {out,rest:Math.max(0,q-used),q}}
+// R = {areas:[{name,segs:[{loc,from,to}],side,exclude}], groups:[{name,mats:[{name,role:'cut'|'fill',f}]}]}; quantities converted to pfm3: cut × f, fill ÷ f
+function tpBalance(A,R,keep){const get=k=>k&&A.by.get(k),areas=R.areas||[],G=tpBalAreas(A,areas),M=tpMatInfo(A),leaves=tpLeaves(A).filter(t=>!keep||keep(t));
+  const blank=name=>({name,cut:0,fill:0,need:0,mats:new Map(),tasks:new Set()});
+  const groups=(R.groups||[]).map(g=>{const role=new Map((g.mats||[]).map(m=>[m.name,m]));
+    const rows=areas.map(a=>blank(a.name||'Uten navn')),other=blank('Utenfor områdene'),tot=blank('Totalt');
+    for(const t of leaves){const m=get(t.material),def=m&&role.get(m.name);if(!def)continue;const f=+def.f>0?+def.f:1,sp=tpBalSplit(t,G);
+      const add=(row,q)=>{if(!q)return;const ref=def.role==='fill'?q/f:q*f;if(def.role==='fill'){row.fill+=q;row.need+=ref}else row.cut+=ref;
+        let r=row.mats.get(m.name);if(!r)row.mats.set(m.name,r={name:m.name,role:def.role,unit:m.unit||'',f,qty:0,ref:0,n:0});r.qty+=q;r.ref+=ref;r.n++;row.tasks.add(t._id)};
+      sp.out.forEach(o=>{add(rows[o.ai],o.qty);add(tot,o.qty)});if(sp.rest){add(other,sp.rest);add(tot,sp.rest)}}
+    const fin=r=>({name:r.name,cut:r.cut,fill:r.fill,need:r.need,bal:r.cut-r.need,n:r.tasks.size,mats:[...r.mats.values()].sort((a,b)=>(a.role===b.role?0:a.role==='cut'?-1:1)||b.ref-a.ref)});
+    return {id:g.id,name:g.name||'Gruppe',rows:rows.map(fin),other:fin(other),total:fin(tot),missing:(g.mats||[]).filter(x=>!M.has(x.name)).map(x=>x.name)}});
+  const used=new Set((R.groups||[]).flatMap(g=>(g.mats||[]).map(m=>m.name)));
+  const unused=[...M.values()].filter(r=>TP_VOL(r.unit)&&r.qty>0&&!used.has(r.name)).sort((a,b)=>b.qty-a.qty).map(r=>({name:r.name,unit:r.unit,usage:r.usage,qty:r.qty,coef:r.coef}));
+  return {groups,side:G.side.map(s=>s.map(x=>x.name)),miss:G.miss,unused}}
+
+/* ---------- the file's own reports (presentation__Report). Generic: rows of tasks or hauls, group by, sums, cross table. hauled/unhauled are computed from the hauls ---------- */
+const TP_RCLS={'5b3a000f-0674-57e0-8456-d15af1877117':'task','85742dd7-a1b3-5d1a-a8de-4c085441b10c':'haul','48a21772-9932-46d1-9051-59e07dc3910d':'actual'};
+const TP_RCOL={task:{name:['Aktivitet','t'],material:['Material','t'],location:['Location','t'],taskParent:['Sum task','t'],massUsage:['Mass usage','t'],quantity_u:['Quantity','q'],hauledQuantity_u:['Hauled','q'],unhauledQuantity_u:['Unhauled','q'],startStation_u:['Start station','m'],endStation_u:['End station','m'],startTime:['Start','d'],finishTime:['Finish','d'],unit:['Unit','t']},
+  haul:{source:['Source','t'],destination:['Destination','t'],sourceMaterial:['Source material','t'],'source.material':['Source task material','t'],'destination.material':['Destination material','t'],'source.location':['Source location','t'],'destination.location':['Destination location','t'],'source.startStation_u':['Source start','m'],'source.endStation_u':['Source end','m'],'destination.startStation_u':['Destination start','m'],'destination.endStation_u':['Destination end','m'],quantity_u:['Amount','q'],distance_u:['Distance','m'],startTime:['Start','d'],finishTime:['Finish','d'],routeString:['Route','t']}};
+function tpFileReports(A){const get=k=>k&&A.by.get(k);return [...A.by.values()].filter(o=>o._cls==='presentation__Report').map(r=>({id:r._id,name:r.name||'Rapport',kind:TP_RCLS[r.classId]||'other',filter:get(get(r.viewSettings)?.activeFilter)?._id||'',filterName:get(get(r.viewSettings)?.activeFilter)?.name||'',r})).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}))}
+// raw rows (objects keyed by column id) for a report kind
+function tpReportRows(A,kind,keep){const get=k=>k&&A.by.get(k),all=[...A.by.values()],nm=o=>!o?'':o._cls==='domain__Task'?tpTaskName(o,get):o.name||'';
+  const hauls=all.filter(o=>o._cls==='domain__Haul');
+  if(kind==='task'){const out=new Map(),inn=new Map();hauls.forEach(h=>{out.set(h.parent,(out.get(h.parent)||0)+(+h.quantity||0));
+      const d=get(h.destination),dm=get(d?.material),sm=get(h.sourceMaterial)||get(get(h.parent)?.material),c=(dm?.sources||[]).find(s=>s[0]===sm?._id),k=c&&Array.isArray(c[1])?+c[1][0]||1:1;inn.set(h.destination,(inn.get(h.destination)||0)+(+h.quantity||0)*k)});
+    return tpLeaves(A).filter(t=>!keep||keep(t)).map(t=>{const m=get(t.material),q=tpQtyIn(t),iv=t.intervals||[],hd=out.has(t._id)?out.get(t._id):inn.get(t._id)||0;
+      return {_id:t._id,name:nm(t),material:m?.name||'',location:get(t.location)?.name||'',taskParent:nm(get(t.parent)),massUsage:m?tpMassUsage(m):'',unit:m?.unit||'',quantity_u:q,hauledQuantity_u:hd,unhauledQuantity_u:Math.max(0,q-hd),
+        startStation_u:Math.min(...iv.map(v=>Math.min(v[0],v[1]))),endStation_u:Math.max(...iv.map(v=>Math.max(v[0],v[1]))),startTime:tpTime(t.startTime),finishTime:tpTime(t.finishTime)}})}
+  if(kind==='haul')return hauls.filter(h=>!keep||keep(get(h.parent))||keep(get(h.destination))).map(h=>{const s=get(h.parent),d=get(h.destination);
+    return {_id:h._id,unit:(get(h.sourceMaterial)||get(s?.material))?.unit||'',source:nm(s),destination:nm(d),sourceMaterial:get(h.sourceMaterial)?.name||get(s?.material)?.name||'','source.material':get(s?.material)?.name||'','destination.material':get(d?.material)?.name||'','source.location':get(s?.location)?.name||'','destination.location':get(d?.location)?.name||'',
+      'source.startStation_u':+h.sourceStartStation,'source.endStation_u':+h.sourceEndStation,'destination.startStation_u':+h.destinationStartStation,'destination.endStation_u':+h.destinationEndStation,quantity_u:+h.quantity||0,distance_u:+h.distance||0,startTime:tpTime(h.startTime),finishTime:tpTime(h.finishTime),routeString:h.routeString||''}});
+  return []}
+// run a file report. cfg = {cols, sums:'only'|'rows', cross:bool} from the user's column chooser; falls back to the file's settings
+function tpReportRun(A,fr,cfg={},keep){const r=fr.r,C=TP_RCOL[fr.kind];if(!C)return {err:fr.kind==='actual'?'Rapporten bygger på faktiske data (actuals), som denne planen ikke har.':'Ukjent rapporttype.'};
+  const rows=tpReportRows(A,fr.kind,keep).filter(x=>cfg.zero||fr.kind!=='task'||x.quantity_u),cols=(cfg.cols||r.columns||[]).filter(c=>C[c]);if(!cols.length)return {err:'Ingen kolonner valgt.'};
+  const gb=(r.groupBy||[]).filter(c=>cols.includes(c)),agg=new Map((r.aggregates||[]).filter(a=>C[a[0]])),wt=new Map(r.aggregateWeightColumns||[]),ivl=new Map(r.groupIntervals||[]);
+  cols.forEach(c=>{if(!agg.has(c)&&C[c][1]==='q')agg.set(c,1)});gb.forEach(c=>agg.delete(c));
+  const only=cfg.sums?cfg.sums==='only':!!r.onlySummaries,cross=(cfg.cross??!!r.crosstab)&&gb.length>=1&&[...agg.keys()].some(c=>cols.includes(c)),D=86400e3;
+  const bucket=(c,v)=>{const iv=ivl.get(c);if(!iv||v==null||v===''||(typeof v==='number'&&!isFinite(v)))return v;
+    const unit=(iv.find(e=>e[0]==='3'&&typeof e[1]==='string'&&/DAY|WEEK|MONTH|YEAR/i.test(e[1]))||[])[1];
+    if(unit&&C[c][1]==='d'){const d=new Date(v);if(/YEAR/i.test(unit))return Date.UTC(d.getUTCFullYear(),0,1);if(/MONTH/i.test(unit))return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1);if(/WEEK/i.test(unit)){const x=Math.floor(v/D)*D;return x-((new Date(x).getUTCDay()+6)%7)*D}return Math.floor(v/D)*D}
+    const lim=iv.filter(e=>e[0]==='2').map(e=>+e[1]).filter(isFinite).sort((a,b)=>a-b);if(!lim.length)return v;let i=lim.length-1;while(i>0&&v<lim[i])i--;return v<lim[0]?'< '+lim[0]:i<lim.length-1?lim[i]+'–'+lim[i+1]:'≥ '+lim[i]};
+  const key=(row,c)=>{const v=bucket(c,row[c]);return v==null||(typeof v==='number'&&!isFinite(v))?'':v};
+  const cmp=(a,b)=>typeof a==='number'&&typeof b==='number'?a-b:String(a).localeCompare(String(b),'nb',{numeric:true});
+  const so=new Map(r.sortOrders||[]),sb=[...gb,...(r.sortBy||[]).filter(c=>!gb.includes(c)&&C[c])];
+  rows.sort((x,y)=>{for(const c of sb){const d=cmp(key(x,c),key(y,c))*(so.get(c)===1?-1:1);if(d)return d}return 0});
+  const N=(v,d=2)=>v==null||!isFinite(v)?'':{n:+v,d},cell=(c,v)=>{const t=C[c][1];if(t==='d')return isFinite(v)?{t:v}:'';if(t==='q'||t==='m')return N(v,t==='m'&&/Station/i.test(C[c][0])?3:2);return v??''};
+  const aggr=(c,rs)=>{const ty=agg.get(c),vs=rs.map(x=>x[c]).filter(v=>typeof v==='number'&&isFinite(v));if(!vs.length)return '';
+    if(C[c][1]==='q'){const us=new Set(rs.map(x=>x.unit));if(us.size>1&&ty!==3&&ty!==4)return {n:NaN,mixed:true}}
+    if(ty===2){const w=wt.get(c);let s=0,sw=0;rs.forEach(x=>{const ww=+x[w]||0;if(isFinite(x[c])){s+=x[c]*ww;sw+=ww}});return cell(c,sw?s/sw:NaN)}
+    if(ty===3)return cell(c,Math.min(...vs));if(ty===4)return cell(c,Math.max(...vs));return cell(c,vs.reduce((a,b)=>a+b,0))};
+  // a column that is neither grouped nor summed: show it in a group row when every row agrees (e.g. the source's location); stations as min–max span
+  const same=(c,rs)=>{if(/startStation_u$/.test(c))return cell(c,Math.min(...rs.map(x=>x[c]).filter(isFinite)));if(/endStation_u$/.test(c))return cell(c,Math.max(...rs.map(x=>x[c]).filter(isFinite)));
+    const v=rs[0][c];return rs.every(x=>x[c]===v)?cell(c,v):''};
+  const unitOf=rs=>{const us=[...new Set(rs.map(x=>x.unit))];return us.length===1?us[0]:''};
+  if(cross){const piv=gb.at(-1),rg=gb.slice(0,-1),meas=cols.find(c=>agg.has(c)&&c!==piv),pv=[...new Set(rows.map(x=>key(x,piv)))].sort(cmp);
+    const lab=v=>v===''?'(tom)':C[piv][1]==='d'&&typeof v==='number'?{t:v}:v;
+    const head=[...rg.map(c=>({id:c,label:C[c][0]})),...pv.map(v=>({id:'p:'+v,label:lab(v),num:true})),{id:'tot',label:'Total',num:true}];const out=[];
+    const groups=new Map();rows.forEach(x=>{const k=rg.map(c=>key(x,c)).join('\u0001');if(!groups.has(k))groups.set(k,[]);groups.get(k).push(x)});
+    groups.forEach(rs=>out.push({lvl:0,kind:'row',unit:unitOf(rs),cells:[...rg.map(c=>cell(c,key(rs[0],c))),...pv.map(v=>{const s=rs.filter(x=>key(x,piv)===v);return s.length?aggr(meas,s):''}),aggr(meas,rs)]}));
+    if(!rg.length)out[0]&&(out[0].cells.unshift(C[meas][0]),head.unshift({id:'m',label:''}));
+    const foot=(r.grandTotals||rg.length)?{kind:'tot',cells:[...(rg.length?rg.map((c,i)=>i?'':'Sum'):['Sum']),...pv.map(v=>aggr(meas,rows.filter(x=>key(x,piv)===v))),aggr(meas,rows)]}:null;
+    return {cols:head,rows:out,foot:rg.length?foot:null,measure:C[meas][0],unit:unitOf(rows),n:rows.length,cross:true}}
+  const head=cols.map(c=>({id:c,label:C[c][0],num:/[qm]/.test(C[c][1])}));const out=[];
+  const walk=(rs,lvl)=>{if(lvl>=gb.length){if(!only)rs.forEach(x=>out.push({lvl,kind:'row',unit:x.unit,cells:cols.map(c=>cell(c,x[c]))}));return}
+    const c=gb[lvl],m=new Map();rs.forEach(x=>{const k=key(x,c);if(!m.has(k))m.set(k,[]);m.get(k).push(x)});
+    m.forEach((g,k)=>{out.push({lvl,kind:'grp',n:g.length,unit:unitOf(g),leaf:lvl===gb.length-1&&only,cells:cols.map(cc=>cc===c?(C[c][1]==='d'&&typeof k==='number'?{t:k}:k===''?'(tom)':k):gb.indexOf(cc)>=0&&gb.indexOf(cc)<lvl?'':agg.has(cc)?aggr(cc,g):same(cc,g))});walk(g,lvl+1)})};
+  walk(rows,0);
+  const foot=r.grandTotals||!gb.length?{kind:'tot',unit:unitOf(rows),cells:cols.map((c,i)=>agg.has(c)?aggr(c,rows):i===0?'Sum':'')}:null;
+  return {cols:head,rows:out,foot,n:rows.length,groups:gb.length}}
