@@ -5,7 +5,7 @@ const GCOL=['#26324a','#a2601f','#3f7d52','#7a4fa0'];
 let rpView=store.get('dv-rpview')||'bal';
 function rpViews(){const X=repLast?.X,on=!!X?.split&&repLast?.kind==='bal',hasC=!!X?.chain?.length,R=$('.rpright');
   $('#rpvsel').hidden=!on;let v=on?rpView:'bal';if(v==='prof'&&!hasC)v='bal';$('#rpvsel').querySelectorAll('[data-w]').forEach(b=>{const o=b.dataset.w===v;b.classList.toggle('on',o);b.setAttribute('aria-pressed',o);b.disabled=b.dataset.w==='prof'&&!hasC});
-  R.classList.toggle('vsplit',v==='split');R.classList.toggle('vprof',v==='prof');
+  R.classList.toggle('vsplit',v==='split');R.classList.toggle('vprof',v==='prof');const H=$('.rphead');H.classList.toggle('vsplit',v==='split');H.classList.toggle('vprof',v==='prof');
   $('#rpviews').hidden=!on||v!=='bal';$('#rpviews').querySelectorAll('[data-v]').forEach(b=>{const s=rpShow[b.dataset.v];b.setAttribute('aria-pressed',s);b.classList.toggle('on',s);b.disabled=b.dataset.v==='chart'&&!hasC});
   $('#rpmapw').hidden=!on||!(v==='split'||v==='bal'&&rpShow.map);$('#rpchw').hidden=!on||v!=='bal'||!rpShow.chart||!hasC;$('#rpprw').hidden=!on||v!=='prof'||!hasC;$('#rpout').hidden=on&&v!=='bal';
   $('#rpunit').hidden=!repLast?.r||on&&v==='prof';if(!$('#rpprw').hidden)ppBar()}
