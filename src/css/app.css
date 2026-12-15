@@ -99,3 +99,10 @@ table.rpt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;fo
 #rppside .pph small,#rppside td small,.ppt th{font-size:12px}
 .ppsw{display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:6px;vertical-align:0}
 .ppt td.n{white-space:nowrap}.ppt td.n.t{white-space:normal}
+
+#ppgeomenu{margin:0;inset:auto;position:fixed;width:520px;max-width:calc(100vw - 16px);max-height:70vh;overflow:auto;padding:0;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002}
+#ppgeomenu .mlh{padding:10px 14px 8px;border-bottom:1px solid var(--line);font-size:13.5px;display:grid;gap:4px}#ppgeomenu .mlh span{color:var(--mute);font-size:12px;line-height:1.4}
+.ppgeo{width:100%;border-collapse:collapse;font-size:12.5px;margin:6px 0}.ppgeo th{font-weight:500;color:var(--mute);text-align:left;padding:4px 6px;white-space:nowrap}.ppgeo thead th:not(:first-child){text-align:right}
+.ppgeo tbody th{color:var(--ink);max-width:170px;overflow:hidden;text-overflow:ellipsis;padding-left:14px}.ppgeo tbody tr:first-child th{font-weight:600}.ppgeo tbody tr:first-child{border-bottom:1px solid var(--line)}
+.ppgeo td{padding:3px 6px}.ppgeo input{width:64px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}.ppgeo input:focus{outline:2px solid var(--acc);outline-offset:-1px}
+.ppgeof{display:flex;justify-content:space-between;gap:8px;padding:8px 14px 12px;border-top:1px solid var(--line)}
