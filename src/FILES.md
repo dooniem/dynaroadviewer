@@ -23,7 +23,7 @@ Functions: sampleArchive
 Start of the app script: helpers, state (TP, view), load()
 Functions: pipActive, norm, load
 
-## src/app/timeloc.js (246 lines)
+## src/app/timeloc.js (249 lines)
 Time-location view: layout, drawing, hit test, tooltip, zoom, mouse/keyboard
 Functions: css, resize, match, nice, draw, drawDemo, drawZB, drawMarkers, segD, hit, tipCard, taskRows, tipHtml, clampView, zoom, hdrHit, pipGoLoc, hdrAsk, setZ, mapFitQuery
 
@@ -75,7 +75,7 @@ Functions: repPages, repCSV, zipStore, xlsxBlob, repXlsx, repSaveCSV
 Rapport views: map colours and massekurve
 Functions: rpViews, rmColFn, repCurve, rcDraw, rpOffscreen, rcPaint
 
-## src/app/report-profile.js (414 lines)
+## src/app/report-profile.js (417 lines)
 Rapport: Masseprofil (terrain from Kartverket høydedata, volumes stacked into cut/fill bodies, traubunn)
 Functions: ppStep, ppCached, ppCachedRaw, ppSamples, ppFetch, ppX, ppGetTerrain, ppBar, ppCap, ppTerrain, ppClass, ppModel, ppPerStart, ppPerAdd, ppPeriods, ppPerLabel, ppWin, ppActs, ppProg, ppTimeState, ppTimeBar, ppStOf, ppBodyLabel, ppAreaAt, ppHaulF, ppPairs, ppTaskName, ppArrows, ppKvMap, ppSelBody, ppBodyTasks, ppSideRender, ppSelectTasks, ppMapDraw, ppTileLoaded, ppBodiesOf, ppDraw, ppBodyDone, ppPick
 

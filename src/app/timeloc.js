@@ -91,7 +91,10 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   // activities
   const labels=[];
   P.activities.forEach(a=>{
-    const on=match(a),hl=hover===a||sel===a||selSet.has(a.id);ctx.globalAlpha=on?1:.12;
+    const on=match(a),isS=sel===a||selSet.has(a.id),hl=hover===a||isS;ctx.globalAlpha=on?1:.12;
+    // selected: a soft accent halo under the line/box so the selection is easy to find (Magnus)
+    if(isS&&on){ctx.save();ctx.globalAlpha=.32;ctx.strokeStyle=css('--acc');ctx.lineWidth=a.w+10;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
+      if(a.kind==='block'){const x=X(a.ch[0]),y=Y(a.t[0]);ctx.strokeRect(x,y,X(a.ch[1])-x,Y(a.t[1])-y)}else{a.pts.forEach(([c,t],i)=>i?ctx.lineTo(X(c),Y(t)):ctx.moveTo(X(c),Y(t)));ctx.stroke()}ctx.restore()}
     if(a.kind==='block'){
       const x=X(a.ch[0]),y=Y(a.t[0]),w=X(a.ch[1])-x,h=Y(a.t[1])-y;
       ctx.globalAlpha=on?(a.fill??.25):.05;ctx.fillStyle=a.color;ctx.fillRect(x,y,w,h);

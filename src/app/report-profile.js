@@ -264,8 +264,11 @@ function ppSideRender(){const el=$('#rppside');if(!el)return;el.hidden=!ppSide;i
     el.querySelectorAll('tr[data-b]').forEach(tr=>tr.onclick=()=>{const B=BL[+tr.dataset.b];ppSel={cl:B.cl,p0:B.p0,p1:B.p1};ppDraw()})}
   el.querySelectorAll('tr[data-k]').forEach(tr=>{tr.onmouseenter=()=>{ppHl=tr.dataset.k;ppDraw()};tr.onmouseleave=()=>{ppHl=null;ppDraw()};tr.onclick=()=>{const r=pairs.find(p=>p.k===tr.dataset.k);const B=r?.S.B||r?.D.B;if(B){ppSel={cl:B.cl,p0:B.p0,p1:B.p1};ppHl=null;ppDraw()}}});
   el.querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>ppSelectTasks([tr.dataset.id],ppTaskName(tr.dataset.id)))}
-function ppSelectTasks(ids,what){const am=new Map((typeof acts!=='undefined'?acts:[]).map(a=>[String(a.id),a])),s=ids.map(id=>am.get(String(id))).filter(Boolean);if(s.length){select(s[0],false);s.slice(1).forEach(x=>select(x,true))}
-  repNote(s.length?`${what}: ${s.length} aktivitet${s.length===1?'':'er'} valgt i Time-location.`:`${what}: aktivitetene er ikke med i Time-location-layouten som vises nå.`)}
+function ppSelectTasks(ids,what){const am=new Map((P?.activities||[]).map(a=>[String(a.id),a])),s=ids.map(id=>am.get(String(id))).filter(Boolean);if(s.length){select(s[0],false);s.slice(1).forEach(x=>select(x,true))}
+  if(!s.length){repNote(`${what}: aktivitetene er ikke med i Time-location-layouten som vises nå.`);return}
+  // go to Time-location and zoom to the selected activities (Magnus: nothing seemed to happen)
+  setMode('tl');let x0=1/0,x1=-1/0,t0=1/0,t1=-1/0;s.forEach(a=>{const P_=a.kind==='block'?[[a.ch[0],a.t[0]],[a.ch[1],a.t[1]]]:a.pts||[];P_.forEach(([c,t])=>{x0=Math.min(x0,c);x1=Math.max(x1,c);t0=Math.min(t0,t);t1=Math.max(t1,t)})});
+  if(isFinite(x0)&&isFinite(t0)&&ext){const dx=Math.max(x1-x0,(ext.x1-ext.x0)*.05),dt=Math.max(t1-t0,30*864e5),cx=(x0+x1)/2,ct=(t0+t1)/2;view={...view,x0:cx-dx*.8,x1:cx+dx*.8,t0:ct-dt*.8,t1:ct+dt*.8}}draw()}
 /* --- kartblad: a small map turned so the line runs left to right like the profile; shows the part in view, the pointer, the selection --- */
 let ppMapOn=store.get('dv-ppmap')==='1';
 function ppMapDraw(){const w=$('#rppmapw');if(!w)return;w.hidden=!ppMapOn;$('#rppmgrip').hidden=!ppMapOn;if(!ppMapOn||!ppCtx||!MAP)return;const c=$('#rppmap'),r=c.getBoundingClientRect();if(r.width<40)return;const d=devicePixelRatio||1,W_=r.width,H_=r.height;
