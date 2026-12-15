@@ -1,4 +1,4 @@
-/* --- Lengdeprofil: terrain along the main line, per area (first step towards «Masseprofil»).
+/* --- Masseprofil (lengdeprofil): terrain along the main line, per area (first step towards «Masseprofil»).
    Terrain heights come from Kartverket's open elevation API (ws.geonorge.no/hoydedata, no key). Points along each main-line
    centerline are converted from the plan's coordinate system (tpCrs) to UTM 32/33/35 (EPSG:2583x) and fetched 50 at a time.
    Heights are cached in localStorage per project + location, so they are fetched once. The Claude preview blocks external
@@ -27,39 +27,128 @@ function ppBar(){const X=repLast?.X,bar=$('#rppbar');if(!X?.chain?.length){bar.i
   const have=X.chain.filter(c=>ppCached(c.name)).length,all=X.chain.length;if(ppArea!=='all'&&!(+ppArea<X.areas.length))ppArea='all';
   bar.innerHTML=`<select id="ppsel" aria-label="Område i lengdeprofilet"><option value="all">Hele hovedlinja</option>${X.areas.map((a,i)=>i<X.bounds.length-1?`<option value="${i}" ${String(i)===String(ppArea)?'selected':''}>${esc(a.name)}</option>`:'').join('')}</select>
     <span>${ppBusy?esc(ppBusy):have===all?'Terreng: Kartverket høydedata':have?`Terreng for ${have} av ${all} locations`:'Ingen terrengdata ennå'}</span><span class="grow"></span>
+    <label class="ppchk"><input type="checkbox" id="ppk" ${ppKon?'checked':''}> Konstruksjoner</label><select id="ppkv" aria-label="Plassering av kulverter" ${ppKon?'':'hidden'}><option value="bunn">Kulvert i bunn av fyllingen</option><option value="topp">Kulvert i flukt med traubunn</option></select>
+    <label class="ppchk"><input type="checkbox" id="ppov" ${ppOver?'checked':''}> Lag over traubunn</label>
     ${ppBusy?'':`<button type="button" class="btn" id="ppget">${have===all?'Hent terreng på nytt':'Hent terreng'}</button>`}`;
+  $('#ppk').onchange=e=>{ppKon=e.target.checked;store.set('dv-ppk',ppKon?'1':'0');ppBar();ppDraw()};const kv=$('#ppkv');kv.value=ppKulv;kv.onchange=()=>{ppKulv=kv.value;store.set('dv-ppkv',ppKulv);ppDraw()};
+  $('#ppov').onchange=e=>{ppOver=e.target.checked;store.set('dv-ppov',ppOver?'1':'0');ppDraw()};
   const s=$('#ppsel');s.value=String(ppArea);s.onchange=()=>{ppArea=s.value;store.set('dv-rparea',ppArea);ppDraw()};
   const g=$('#ppget');if(g)g.onclick=async()=>{if(have===all)X.chain.forEach(c=>localStorage.removeItem(ppKey(c.name)));ppBusy='Henter terreng …';ppBar();
     try{const n=await ppFetch(X.chain,(d,t)=>{ppBusy=`Henter terreng … ${Math.round(d/t*100)} %`;const sp=$('#rppbar span');if(sp)sp.textContent=ppBusy});repNote(n?'Terrenghøyder hentet fra Kartverket':'Terrenget var allerede hentet')}
     catch(e){repNote(e.message)}finally{ppBusy=null;ppBar();ppDraw()}};
-  $('#rppcap').textContent='Lengdeprofil langs hovedlinja: terreng fra Kartverkets høydedata (laser der det finnes). Stiplede linjer er splitter. Volumene legges inn i neste steg.'}
+  const Mo=ppModel(X),tun=Mo.tun.v>0?' Tunnelen er tegnet som et hull med såle på traubunn og høyde lik tverrsnittet delt på bredden.':'';
+  $('#rppcap').innerHTML=`<span class="pplg">${Object.entries(PPC).filter(([k])=>k!=='ov'||ppOver).map(([k,[n,c]])=>`<span><i style="background:${c}${k==='tun'?';outline:1px solid #888':''}${k==='hs'?';background-image:repeating-linear-gradient(135deg,#fff8 0 1px,transparent 1px 4px)':''}"></i>${n}</span>`).join('')}<span><i class="tb"></i>Traubunn</span><span><i class="tb est"></i>Anslått</span></span> Volum per meter delt på bredden til locationen, med skråning 1:1,5 i fylling, 1:2 i jord og 10:1 i fjell. Vegetasjon er et 20 cm topplag. Høyden er overdrevet.${tun}`}
 // terrain as [[pos,z]] along the main line, between a and b (positions)
 function ppTerrain(X,a,b){const out=[];X.chain.forEach(c=>{const T=ppCached(c.name);if(!T)return;const seg=[];T.pts.forEach(([st,z])=>{const p=X.pos(c.name,st);if(p!=null&&p>=a-1e-6&&p<=b+1e-6)seg.push([p,z])});seg.sort((u,v)=>u[0]-v[0]);if(seg.length)out.push({c,pts:seg})});return out}
+/* --- the mass model: volumes per metre in short bins along the main line, stacked into layers, and a traubunn line ---
+   Classes come from material names (Statens vegvesen process codes) and mass usage. Depth from area per metre with the
+   location width as bottom width and fixed side slopes (horizontal per vertical): fill 1:1,5, soil 1:2, rock 10:1. */
+const PPC={tun:['Tunnel','#fbfbfd'],hs:['Halvskjæring','#8f8aa8'],veg:['Vegetasjon','#6f9a4c'],myr:['Myr','#5f4b32'],jo:['Jord / løsmasser','#c69c5d'],fj:['Fjell','#7d828c'],fst:['Steinfylling','#9fb0c9'],fjo:['Jordfylling','#ddc48f'],ov:['Lag over traubunn','#3d4250']};
+const PPS={fill:1.5,soil:2,rock:.1,veg:.2};
+let ppKon=store.get('dv-ppk')!=='0',ppKulv=store.get('dv-ppkv')||'bunn',ppKons=[],ppOver=store.get('dv-ppov')==='1',ppHit=null,ppBodies=[],PPM=null;
+function ppClass(name,usage){const n=String(name||'').toLowerCase().trim();if(usage!=='Cut'&&usage!=='Fill')return null;
+  if(/tunnel|\bt-n\d|^32(\.|\s|$)/.test(n))return 'tun';
+  if(usage==='Cut'){if(/vegetasjon|matjord|^21\./.test(n))return 'veg';if(/myr|masseutskift/.test(n))return 'myr';if(/fjell|berg|alunskifer|^22(\.|\s|$)/.test(n))return 'fj';return 'jo'}
+  if(/forsterk|bærelag|bindlag|slitelag|asfalt|frostsikr|^[567]\d(\.|\s|$)/.test(n))return 'ov';if(/jord|løsmass|matjord/.test(n))return 'fjo';return 'fst'}
+const ppH=(A,w,s)=>A<=0?0:s<1e-6?A/w:(-w+Math.sqrt(w*w+4*s*A))/(2*s);
+function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.chain.map(c=>c.name+(ppCached(c.name)?.t||0)).join('|'),X.skip.join('|')].join('#');if(PPM?.key===key&&PPM.src===repLast)return PPM;
+  const A=TP.A,get=k=>A.by.get(k),M=tpMatInfo(A),keep=repKeep(),ex=new Set(X.skip),bins=[],tun={v:0,u:''};
+  X.chain.forEach(c=>{if(ex.has(c.name))return;const len=c.s1-c.s0,dx=Math.max(1,len/Math.max(50,Math.min(1200,len/2))),n=Math.max(1,Math.ceil(len/dx)),T=ppCached(c.name)?.pts||[];
+    const zAt=st=>{if(!T.length)return null;if(st<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(st<=T[i][0]){const f=(st-T[i-1][0])/((T[i][0]-T[i-1][0])||1);return T[i-1][1]+(T[i][1]-T[i-1][1])*f}return T.at(-1)[1]};
+    for(let k=0;k<n;k++){const s0=c.s0+k*len/n,s1=c.s0+(k+1)*len/n,m=(s0+s1)/2;bins.push({c,s0,s1,len:s1-s0,p:X.pos(c.name,m),z:zAt(m),w:+c.l.width>0?+c.l.width:10,a:{},t:{}})}});
+  const byLoc=new Map();bins.forEach((b,i)=>{if(!byLoc.has(b.c.id))byLoc.set(b.c.id,[]);byLoc.get(b.c.id).push(b)});
+  tpLeaves(A).forEach(t=>{if(keep&&!keep(t))return;const L=byLoc.get(t.location);if(!L)return;const m=get(t.material),info=m&&M.get(m.name),cl=info&&ppClass(m.name,info.usage);if(!cl)return;
+    (t.intervals||[]).forEach(v=>{const lo=Math.min(v[0],v[1]),hi=Math.max(v[0],v[1]),q=+v[2]||0;if(hi<=lo||!q)return;if(cl==='tun'){tun.v+=q*(hi-lo);tun.u=info.unit}
+      L.forEach(b=>{const o=Math.min(hi,b.s1)-Math.max(lo,b.s0);if(o<=0)return;b.a[cl]=(b.a[cl]||0)+q*o/b.len;(b.t[cl]=b.t[cl]||new Set()).add(t._id);b.u=b.u||{};b.u[cl]=info.unit})})});
+  bins.sort((u,v)=>u.p-v.p);
+  // layers and traubunn per bin
+  bins.forEach(b=>{const a=b.a,w=b.w,z=b.z??0,soft=(a.myr||0)+(a.jo||0),F=(a.fst||0)+(a.fjo||0),dv=a.veg?Math.min(.2,ppH(a.veg,w,PPS.soil)||.2):0;
+    const dMyr=ppH(a.myr||0,w,PPS.soil),dSoft=ppH(soft,w,PPS.soil),dRock=ppH(a.fj||0,w+2*PPS.soil*dSoft,PPS.rock);b.L={};
+    const top=z,veg0=top,veg1=top-(a.veg?.2:0);if(a.veg)b.L.veg=[veg0,veg1];
+    if(a.myr)b.L.myr=[veg1,veg1-dMyr];if(a.jo)b.L.jo=[veg1-dMyr,veg1-dSoft];
+    const rockTop=veg1-dSoft;if(a.fj)b.L.fj=[rockTop,rockTop-dRock];
+    if(F&&a.fj){b.hs=true;b.tb=null}else if(F){const base=veg1-dSoft;b.tb=base+ppH(F,w,PPS.fill)}else if(a.fj||soft||a.veg){b.tb=a.fj?rockTop-dRock:veg1-dSoft}else b.tb=null;
+    b.F=F});
+  // traubunn where unknown (no masses, or halvskjæring): straight line between the nearest known bins
+  const known=bins.map((b,i)=>b.tb!=null?i:-1).filter(i=>i>=0);bins.forEach((b,i)=>{b.est=b.tb==null;if(!b.est)return;const L=known.filter(k=>k<i).at(-1),R=known.find(k=>k>i);
+    if(L!=null&&R!=null){const f=(b.p-bins[L].p)/((bins[R].p-bins[L].p)||1);b.tb=bins[L].tb+(bins[R].tb-bins[L].tb)*f}else if(L!=null)b.tb=bins[L].tb;else if(R!=null)b.tb=bins[R].tb;else b.tb=b.z});
+  // light smoothing of traubunn (a road line is smooth)
+  const sm=bins.map((b,i)=>{let s=0,n=0;for(let k=Math.max(0,i-2);k<=Math.min(bins.length-1,i+2);k++){if(bins[k].c!==b.c)continue;s+=bins[k].tb;n++}return s/n});bins.forEach((b,i)=>b.tb=sm[i]);
+  // halvskjæring: rock down to traubunn, fill up to traubunn from below; plain fill: fill body from the dug bottom up to traubunn
+  bins.forEach(b=>{const a=b.a;if(b.hs){const top=b.L.fj?b.L.fj[0]:(b.z??0);delete b.L.fj;b.L.hs=[Math.max(top,b.tb),Math.min(top,b.tb)];b.a.hs=1;b.t.hs=new Set([...(b.t.fj||[]),...(b.t.fst||[]),...(b.t.fjo||[])])}
+    else if(b.F){const lo=(b.z??0)-(a.veg?.2:0)-ppH((a.myr||0)+(a.jo||0),b.w,PPS.soil),fc=(a.fst||0)>=(a.fjo||0)?'fst':'fjo';b.L[fc]=[b.tb,lo]}
+    if(a.ov)b.L.ov=[b.tb+ppH(a.ov,b.w,PPS.fill),b.tb];
+    // tunnel: a hole in the rock, floor on traubunn, height = cross-section / width
+    if(a.tun)b.L.tun=[b.tb+a.tun/b.w,b.tb]});
+  // constructions: blocks named with a K-number, or bridges, culverts, wildlife crossings and portals (by task or material name)
+  const K=new Map(),kRe=/\bK\s?-?(\d{3})\b/i,tRe=t=>/vilt|fauna/.test(t)?'vilt':/kulvert|culvert|stikkrenne|rørgjennomf/.test(t)?'kulv':/\bbru\b|\bbro\b|bridge|\bbru[a-zæøå]/.test(t)?'bru':/portal/.test(t)?'port':null;
+  tpLeaves(A).forEach(t=>{if(keep&&!keep(t))return;const c=X.chain.find(c=>c.id===t.location);if(!c||ex.has(c.name))return;const nm=tpTaskName(t,get)||'',mn=get(t.material)?.name||'',n=nm.toLowerCase();
+    const st=(t.intervals||[]).flatMap(v=>[+v[0],+v[1]]).filter(isFinite);if(!st.length)return;const span=Math.max(...st)-Math.min(...st);
+    // by material only for short blocks (a «Bru» material on a task over the whole tunnel is not a bridge)
+    const kn=nm.match(kRe),ty=tRe(n)||(!/montasje|arbeid|rigg|sikring|komplett|mobil|slakk/.test(n)&&span<=Math.min(500,(c.s1-c.s0)*.3)&&tRe(mn.toLowerCase()));if(!kn&&!ty)return;const key=kn?'K'+kn[1]:c.name+'|'+nm;
+    const k=K.get(key)||{key,name:nm,kno:kn?'K'+kn[1]:'',type:ty||'konstr',c,s0:Infinity,s1:-Infinity,tasks:new Set()};k.s0=Math.min(k.s0,...st);k.s1=Math.max(k.s1,...st);k.tasks.add(t._id);if(!k.type||k.type==='konstr')k.type=ty||'konstr';K.set(key,k)});
+  const kons=[...K.values()].map(k=>{const p0=X.pos(k.c.name,k.s0),p1=X.pos(k.c.name,k.s1);return p0==null||p1==null?null:{...k,p0:Math.min(p0,p1),p1:Math.max(p0,p1)}}).filter(Boolean);
+  PPM={key,src:repLast,bins,tun,kons};return PPM}
+// bodies: runs of neighbouring bins that hold the same class (one rock knoll, one whole fill), regardless of how the plan splits the tasks
+function ppBodiesOf(bins){const out=[];Object.keys(PPC).forEach(cl=>{let cur=null;bins.forEach((b,i)=>{const L=b.L[cl];const prev=bins[i-1];const cont=cur&&prev&&prev.L[cl]&&Math.abs(b.p-prev.p)<(b.len+prev.len)*1.01;
+    if(L&&L[0]-L[1]>1e-3){if(!cont){cur={cl,bins:[],tasks:new Set(),vols:{}};out.push(cur)}cur.bins.push(b);(cl==='hs'?['fj','fst','fjo']:[cl]).forEach(k=>{if(b.a[k]){const key=PPC[k][0]+'|'+(b.u?.[k]||'m3');cur.vols[key]=(cur.vols[key]||0)+b.a[k]*b.len}});(b.t[cl]||[]).forEach(id=>cur.tasks.add(id))}else cur=null})});return out}
 function ppDraw(o){const X=repLast?.X;const c=o?.c||$('#rpprof');if(!c||!X?.chain?.length||(!o&&$('#rpprw').hidden))return;
   let W,H,d;if(o){W=o.w;H=o.h;d=o.sc}else{const r=c.getBoundingClientRect();if(r.width<60)return;W=r.width;H=r.height;d=devicePixelRatio||1;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}}
   const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);const ink=css('--ink'),mute=css('--mute'),line=css('--line');
-  const ai=ppArea==='all'?-1:+ppArea,a=ai<0?0:X.bounds[ai],b=ai<0?X.tot:X.bounds[ai+1],T=ppTerrain(X,a,b);
-  g.font='12px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';
-  if(!T.length){g.fillStyle=mute;g.fillText(MAP?.proj?'Trykk «Hent terreng» for å hente terrenghøyder fra Kartverket.':'Planen har ikke et koordinatsystem vieweren kjenner, så terrenget kan ikke hentes.',W/2,H/2);return}
-  let z0=Infinity,z1=-Infinity;T.forEach(s=>s.pts.forEach(p=>{z0=Math.min(z0,p[1]);z1=Math.max(z1,p[1])}));const pad=Math.max(2,(z1-z0)*.12);z0-=pad;z1+=pad;
+  const ai=ppArea==='all'?-1:+ppArea,a=ai<0?0:X.bounds[ai],b=ai<0?X.tot:X.bounds[ai+1],T=ppTerrain(X,a,b),Mo=ppModel(X),bins=Mo.bins.filter(x=>x.p>=a-1e-6&&x.p<=b+1e-6);
+  const hasT=T.length>0;
+  let z0=Infinity,z1=-Infinity;const ext=v=>{if(v!=null&&isFinite(v)){z0=Math.min(z0,v);z1=Math.max(z1,v)}};T.forEach(s=>s.pts.forEach(p=>ext(p[1])));
+  bins.forEach(x=>{ext(x.tb);Object.entries(x.L).forEach(([k,L])=>{if(k==='ov'&&!ppOver)return;ext(L[0]);ext(L[1])})});
+  if(!isFinite(z0)){g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Ingen masser på hovedlinja i dette området.',W/2,H/2);ppBodies=[];return}
+  const pad=Math.max(2,(z1-z0)*.1);z0-=pad;z1+=pad;
   const l=56,rr=12,t=14,bm=34,pw=W-l-rr,ph=H-t-bm,sx=p=>l+(p-a)/((b-a)||1)*pw,sy=z=>t+(z1-z)/((z1-z0)||1)*ph;
-  // grid + kote labels
-  const step=(()=>{const raw=(z1-z0)/4,p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p})();g.textAlign='right';g.font='11px Inter,sans-serif';
+  const step=(()=>{const raw=(z1-z0)/4,p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p})();g.textAlign='right';g.textBaseline='middle';g.font='11px Inter,sans-serif';
   for(let v=Math.ceil(z0/step)*step;v<=z1;v+=step){const y=Math.round(sy(v))+.5;g.fillStyle=line;g.fillRect(l,y,pw,.6);g.fillStyle=mute;g.fillText(v.toLocaleString('nb-NO'),l-6,y)}
-  g.save();g.translate(12,t+ph/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText('kote (moh.)',0,0);g.restore();
-  // terrain: filled ground, one piece per location
-  T.forEach(s=>{g.beginPath();g.moveTo(sx(s.pts[0][0]),t+ph);s.pts.forEach(p=>g.lineTo(sx(p[0]),sy(p[1])));g.lineTo(sx(s.pts.at(-1)[0]),t+ph);g.closePath();g.fillStyle=css('--panel');g.fill();
-    g.beginPath();s.pts.forEach((p,i)=>i?g.lineTo(sx(p[0]),sy(p[1])):g.moveTo(sx(p[0]),sy(p[1])));g.strokeStyle=mute;g.lineWidth=1.2;g.stroke()});
-  // location boundaries + names + pel ticks
+  g.save();g.translate(12,t+ph/2);g.rotate(-Math.PI/2);g.textAlign='center';g.fillText(hasT?'kote (moh.)':'høyde (uten terreng)',0,0);g.restore();
+  g.save();g.beginPath();g.rect(l,t,pw,ph);g.clip();
+  // terrain ground
+  T.forEach(s=>{g.beginPath();g.moveTo(sx(s.pts[0][0]),t+ph);s.pts.forEach(p=>g.lineTo(sx(p[0]),sy(p[1])));g.lineTo(sx(s.pts.at(-1)[0]),t+ph);g.closePath();g.fillStyle=css('--panel');g.fill()});
+  // bodies
+  ppBodies=ppBodiesOf(bins).filter(B=>B.cl!=='ov'||ppOver);
+  const poly=B=>{const pts=[];B.bins.forEach(x=>{pts.push([sx(x.p-x.len/2),sy(x.L[B.cl][0])],[sx(x.p+x.len/2),sy(x.L[B.cl][0])])});for(let i=B.bins.length-1;i>=0;i--){const x=B.bins[i];pts.push([sx(x.p+x.len/2),sy(x.L[B.cl][1])],[sx(x.p-x.len/2),sy(x.L[B.cl][1])])}return pts};
+  ppBodies.forEach(B=>{B.poly=poly(B);g.beginPath();B.poly.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();const col=PPC[B.cl][1];g.fillStyle=B.cl==='tun'?col:col+(ppHit===B?'':'cc');g.fill();if(B.cl==='hs'){g.save();g.clip();g.strokeStyle='#ffffffaa';g.lineWidth=1;const bb=B.poly.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[1e9,1e9,-1e9,-1e9]);for(let x=bb[0]-(bb[3]-bb[1]);x<bb[2];x+=6){g.beginPath();g.moveTo(x,bb[3]);g.lineTo(x+(bb[3]-bb[1]),bb[1]);g.stroke()}g.restore()}if(ppHit===B||B.cl==='tun'){g.strokeStyle=B.cl==='tun'&&ppHit!==B?mute:ink;g.lineWidth=ppHit===B?1.5:1;g.stroke()}});
+  // terrain line on top
+  T.forEach(s=>{g.beginPath();s.pts.forEach((p,i)=>i?g.lineTo(sx(p[0]),sy(p[1])):g.moveTo(sx(p[0]),sy(p[1])));g.strokeStyle=mute;g.lineWidth=1.2;g.stroke()});
+  // traubunn: solid where computed from the masses, dashed where estimated (no masses / halvskjæring)
+  {let run=null;const flush=()=>{if(run&&run.pts.length>1){g.beginPath();run.pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.setLineDash(run.est?[6,4]:[]);g.strokeStyle='#111318';g.lineWidth=2.4;g.stroke()}};
+    bins.forEach((v,i)=>{const u=bins[i-1],gap=u&&Math.abs(v.p-u.p)>(u.len+v.len),q=[sx(v.p),sy(v.tb)];if(!run||gap||run.est!==v.est){const last=run&&!gap?run.pts.at(-1):null;flush();run={est:v.est,pts:last?[last]:[]}}run.pts.push(q)});flush();g.setLineDash([])}
+  // constructions: bridge deck on traubunn, wildlife crossing on top of the fill, culvert at the bottom of the fill or flush under traubunn
+  ppKons=[];if(ppKon)(Mo.kons||[]).forEach(k=>{if(k.p1<a||k.p0>b)return;const inK=bins.filter(x=>x.p>=k.p0-x.len&&x.p<=k.p1+x.len);if(!inK.length)return;
+    const tb=inK.reduce((s,x)=>s+x.tb,0)/inK.length,zs=inK.map(x=>x.z).filter(v=>v!=null),zmin=zs.length?Math.min(...zs):tb;let lo,hi,col;
+    if(k.type==='bru'){lo=tb;hi=tb+2;col='#3b4a63'}else if(k.type==='vilt'){lo=tb;hi=tb+6;col='#4f7a4a'}else if(k.type==='kulv'){if(ppKulv==='topp'){hi=tb;lo=tb-3}else{lo=zmin;hi=zmin+3}col='#6a5a8c'}else{lo=tb;hi=tb+3;col='#5b6270'}
+    const x0=sx(Math.max(a,k.p0)),x1=Math.max(x0+3,sx(Math.min(b,k.p1))),y0=sy(hi),y1=sy(lo);
+    if(k.type==='bru'){g.strokeStyle=col;g.lineWidth=1.5;g.setLineDash([3,3]);[x0,x1].forEach(x=>{g.beginPath();g.moveTo(x,y1);g.lineTo(x,sy(Math.min(zmin,lo)));g.stroke()});g.setLineDash([])}
+    g.fillStyle=col+(k===ppHit?'':'d9');g.fillRect(x0,y0,x1-x0,y1-y0);g.strokeStyle=k===ppHit?ink:col;g.lineWidth=k===ppHit?1.5:1;g.strokeRect(x0+.5,y0+.5,x1-x0-1,y1-y0-1);
+    if(k.type==='vilt'){g.fillStyle='#ffffffcc';g.beginPath();g.ellipse((x0+x1)/2,y1,Math.max(2,(x1-x0)*.35),(y1-y0)*.6,0,Math.PI,0);g.fill()}
+    const lab=(k.kno&&!k.name.includes(k.kno)?k.kno+' ':'')+k.name;g.font='600 10.5px Inter,sans-serif';g.textAlign='center';g.textBaseline='bottom';const lw=g.measureText(lab).width+8,lx=(x0+x1)/2;
+    const lr=[lx-lw/2,y0-17,lx+lw/2,y0-3];if(!ppKons.some(q=>q.lab&&lr[0]<q.lab[2]&&lr[2]>q.lab[0]&&lr[1]<q.lab[3]&&lr[3]>q.lab[1])){g.fillStyle='#ffffffe6';g.fillRect(lr[0],lr[1],lw,14);g.fillStyle=col;g.fillText(lab,lx,y0-4)}else lr.length=0;ppKons.push({lab:lr.length?lr:null,k,box:[Math.min(x0,lx-lw/2),y0-17,Math.max(x1,lx+lw/2),y1]})});
+  g.restore();
+  // locations, pel ticks, splits
   g.textBaseline='top';X.chain.forEach(cc=>{const p0=cc.base,p1=cc.base+cc.s1-cc.s0;if(p1<a||p0>b)return;const x0=sx(Math.max(a,p0)),x1=sx(Math.min(b,p1));if(p0>a){g.fillStyle=line;g.fillRect(Math.round(x0),t,1,ph)}
     g.fillStyle=mute;g.textAlign='left';let nm=cc.name;g.font='600 11px Inter,sans-serif';while(nm.length>3&&g.measureText(nm).width>x1-x0-6)nm=nm.slice(0,-2);if(x1-x0>30)g.fillText(nm===cc.name?nm:nm+'…',x0+3,t+ph+18);
     g.font='10.5px Inter,sans-serif';const span=Math.min(b,p1)-Math.max(a,p0),k=(()=>{const raw=span/Math.max(1,(x1-x0)/90),p=10**Math.floor(Math.log10(raw||1)),m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p})();
     for(let s=Math.ceil(cc.s0/k)*k;s<=cc.s1;s+=k){const p=X.pos(cc.name,s);if(p==null||p<a||p>b)continue;const x=sx(p);g.fillStyle=line;g.fillRect(Math.round(x),t+ph,1,4);g.fillStyle=mute;g.textAlign='center';g.fillText(Math.round(s).toLocaleString('nb-NO'),x,t+ph+5)}});
-  // splits
   g.setLineDash([4,3]);g.strokeStyle=ink;g.lineWidth=1;X.cuts.forEach(p=>{if(p<=a||p>=b)return;g.beginPath();g.moveTo(Math.round(sx(p))+.5,t);g.lineTo(Math.round(sx(p))+.5,t+ph);g.stroke()});g.setLineDash([]);
-  // hover readout
-  if(!o&&ppHover!=null&&ppHover>=l&&ppHover<=l+pw){const p=a+(ppHover-l)/pw*(b-a),cc=X.chain.find(c=>p>=c.base&&p<=c.base+c.s1-c.s0+1e-6);const seg=T.find(s=>s.c===cc);if(cc&&seg){const pts=seg.pts;let z=null;for(let i=1;i<pts.length;i++)if(pts[i][0]>=p){const f=(p-pts[i-1][0])/((pts[i][0]-pts[i-1][0])||1);z=pts[i-1][1]+(pts[i][1]-pts[i-1][1])*f;break}
-    const st=cc.rev?cc.s1-(p-cc.base):cc.s0+(p-cc.base);g.fillStyle=ink;g.fillRect(Math.round(ppHover),t,1,ph);if(z!=null){g.beginPath();g.arc(ppHover,sy(z),3.5,0,7);g.fill()}
-    const s=`${cc.name} · pel ${Math.round(st).toLocaleString('nb-NO')}${z!=null?' · kote '+z.toFixed(1).replace('.',','):''}`;g.font='500 11.5px Inter,sans-serif';const w=g.measureText(s).width+14;let bx=ppHover+10;if(bx+w>W-4)bx=ppHover-10-w;
-    g.fillStyle=css('--bg');g.strokeStyle=line;g.beginPath();g.roundRect(bx,t+4,w,22,5);g.fill();g.stroke();g.fillStyle=ink;g.textAlign='left';g.textBaseline='middle';g.fillText(s,bx+7,t+15.5)}}}
-{const c=$('#rpprof');c.addEventListener('pointermove',e=>{ppHover=e.clientX-c.getBoundingClientRect().left;ppDraw()});c.addEventListener('pointerleave',()=>{ppHover=null;ppDraw()});new ResizeObserver(()=>ppDraw()).observe(c)}
+  if(o)return;
+  // hover: body under the pointer, or pel/kote readout
+  const hb=ppBodies.find(B=>B===ppHit),hk=ppKons.find(q=>q.k===ppHit)?.k;let lines=null,hx=ppHover?.[0];
+  if(hk)lines=[(hk.kno&&!hk.name.includes(hk.kno)?hk.kno+' ':'')+hk.name,{bru:'Bru',vilt:'Viltovergang',kulv:'Kulvert',port:'Portal',konstr:'Konstruksjon'}[hk.type]+' · '+hk.c.name+' · pel '+Math.round(hk.s0).toLocaleString('nb-NO')+'–'+Math.round(hk.s1).toLocaleString('nb-NO'),hk.tasks.size+' aktivitet'+(hk.tasks.size===1?'':'er')+' · klikk for å velge'];else
+  if(hb){const f=hb.bins[0],e=hb.bins.at(-1),st=x=>x.c.rev?x.c.s1-(x.p-x.c.base):x.c.s0+(x.p-x.c.base);const locs=[...new Set(hb.bins.map(x=>x.c.name))];
+    lines=[PPC[hb.cl][0]+(hb.cl==='hs'?': skjæring og fylling i samme profil':''),locs.join(', ')+' · pel '+Math.round(Math.min(st(f),st(e))).toLocaleString('nb-NO')+'–'+Math.round(Math.max(st(f),st(e))).toLocaleString('nb-NO'),Object.entries(hb.vols).map(([k,v])=>(hb.cl==='hs'?k.split('|')[0]+' ':'')+Math.round(v).toLocaleString('nb-NO')+' '+k.split('|')[1]).join(' · ')+' · '+hb.tasks.size+' aktivitet'+(hb.tasks.size===1?'':'er'),'Klikk for aktivitetene']}
+  else if(hx!=null&&hx>=l&&hx<=l+pw){const p=a+(hx-l)/pw*(b-a),x=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);if(x){const st=x.c.rev?x.c.s1-(p-x.c.base):x.c.s0+(p-x.c.base);
+    g.fillStyle=ink;g.fillRect(Math.round(hx),t,1,ph);lines=[x.c.name+' · pel '+Math.round(st).toLocaleString('nb-NO'),(x.z!=null?'Terreng '+x.z.toFixed(1).replace('.',',')+' · ':'')+'Traubunn '+x.tb.toFixed(1).replace('.',',')+(x.est?' (anslått)':'')]}}
+  if(lines){g.font='500 11.5px Inter,sans-serif';const w=Math.max(...lines.map(s=>g.measureText(s).width))+16,h=lines.length*16+8;let bx=hx+12;if(bx+w>W-4)bx=hx-12-w;const by=t+6;
+    g.fillStyle=css('--bg');g.strokeStyle=line;g.lineWidth=1;g.beginPath();g.roundRect(bx,by,w,h,6);g.fill();g.stroke();g.textAlign='left';g.textBaseline='top';lines.forEach((s,i)=>{g.fillStyle=i===lines.length-1&&(hb||hk)?mute:ink;g.font=(i?'':'600 ')+'11.5px Inter,sans-serif';g.fillText(s,bx+8,by+5+i*16)})}}
+function ppPick(x,y){const inP=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/((yj-yi)||1e-9)+xi)c=!c}return c};
+  const k=ppKons.find(q=>x>=q.box[0]&&x<=q.box[2]&&y>=q.box[1]&&y<=q.box[3]);if(k)return k.k;
+  for(let i=ppBodies.length-1;i>=0;i--)if(ppBodies[i].poly&&inP(ppBodies[i].poly,x,y))return ppBodies[i];return null}
+{const c=$('#rpprof');c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();ppHover=[e.clientX-r.left,e.clientY-r.top];ppHit=ppPick(...ppHover);c.style.cursor=ppHit?'pointer':'crosshair';ppDraw()});
+  c.addEventListener('pointerleave',()=>{ppHover=null;ppHit=null;ppDraw()});
+  c.addEventListener('click',e=>{const r=c.getBoundingClientRect(),B=ppPick(e.clientX-r.left,e.clientY-r.top);if(!B)return;const ids=[...B.tasks];if(!ids.length)return;const what=B.cl?PPC[B.cl][0]:B.name;
+    const am=new Map((typeof acts!=='undefined'?acts:[]).map(a=>[a.id,a])),sel_=ids.map(id=>am.get(id)).filter(Boolean);if(sel_.length){select(sel_[0],false);sel_.slice(1).forEach(x=>select(x,true))}repNote(`${what}: ${ids.length} aktivitet${ids.length===1?'':'er'} valgt. Se Egenskaper, eller høyreklikk i Time-location for detaljer.`)});
+  new ResizeObserver(()=>ppDraw()).observe(c)}
