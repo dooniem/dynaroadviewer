@@ -3205,7 +3205,9 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
   tpLeaves(A).forEach(t=>{if(keep&&!keep(t))return;const c=X.chain.find(c=>c.id===t.location);if(!c||ex.has(c.name))return;const nm=tpTaskName(t,get)||'',mn=get(t.material)?.name||'',n=nm.toLowerCase();
     const st=(t.intervals||[]).flatMap(v=>[+v[0],+v[1]]).filter(isFinite);if(!st.length)return;const span=Math.max(...st)-Math.min(...st);
     // by material only for short blocks (a «Bru» material on a task over the whole tunnel is not a bridge)
-    const kn=nm.match(kRe),tyN=tRe(n),ty=tyN||(!/montasje|arbeid|rigg|sikring|komplett|mobil|slakk/.test(n)&&span<=Math.min(500,(c.s1-c.s0)*.3)&&tRe(mn.toLowerCase()));if(!kn&&!ty)return;const key=kn?'K'+kn[1]:c.name+'|'+nm;
+    const kn=nm.match(kRe),tyN=tRe(n),ty=tyN||(!/montasje|arbeid|rigg|sikring|komplett|mobil|slakk/.test(n)&&span<=Math.min(500,(c.s1-c.s0)*.3)&&tRe(mn.toLowerCase()));if(!kn&&!ty)return;
+    // constructions are drawn as rectangles (blocks) in the plan; a line task (a tunnel drive, an excavation) is not one, even with a K-number
+    const blk=t.order===2||t.mustHaul===false;if(!blk||ppClass(mn,M.get(mn)?.usage)==='tun')return;const key=kn?'K'+kn[1]:c.name+'|'+nm;
     const k=K.get(key)||{key,name:nm,kno:kn?'K'+kn[1]:'',type:ty||'konstr',byName:!!tyN,c,s0:Infinity,s1:-Infinity,tasks:new Set()};if(tyN)k.byName=true;k.s0=Math.min(k.s0,...st);k.s1=Math.max(k.s1,...st);k.tasks.add(t._id);if(!k.type||k.type==='konstr')k.type=ty||'konstr';K.set(key,k)});
   const kons=[...K.values()].map(k=>{const p0=X.pos(k.c.name,k.s0),p1=X.pos(k.c.name,k.s1);return p0==null||p1==null?null:{...k,p0:Math.min(p0,p1),p1:Math.max(p0,p1)}}).filter(Boolean);
   // a construction whose span lies mostly over ground with no masses in the plan goes over the ground: treat it as a bridge (Magnus).
