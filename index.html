@@ -3339,7 +3339,7 @@ function ppSideRender(){const el=$('#rppside');if(!el)return;el.hidden=!ppSide;i
   else{const st='';
     const tv=B=>Object.values(B.vols).reduce((s,v)=>s+v,0),vmax=Math.max(0,...bodies.map(tv)),BL=bodies.filter(B=>(B.cl!=='ov'||ppOver)&&tv(B)>=Math.max(1,vmax*.005)).slice().sort((u,v)=>u.p0-v.p0),vol=B=>Object.entries(B.vols).map(([k,v])=>ppN(v)+' '+k.split('|')[1]).join(' + ');
     el.innerHTML=`<div class="pph"><div><b>Skjæringer og fyllinger i utsnittet</b><small>${BL.length} kropp${BL.length===1?'':'er'}${W?' · '+per:' · komplett utført'} · klikk en rad eller i profilet for detaljer</small></div></div>
-      ${tr(BL.map((B,i)=>`<tr data-b="${i}"><td><i class="ppsw" style="background:${PPC[B.cl][1]}"></i>${esc(ppBodyLabel(B))}</td><td class="n">${vol(B)}</td>${W?`<td class="n">${Math.round(ppBodyDone(B)*100)} %</td>`:''}</tr>`),[['Kropp'],['Volum',1,'n2'],...(W?[['Utført',1,'n1']]:[])])||'<p class="pphint">Ingen masser i utsnittet.</p>'}
+      ${tr(BL.map((B,i)=>`<tr data-b="${i}"><td><i class="ppsw" style="background:${PPC[B.cl][1]}"></i>${esc(ppBodyLabel(B))}</td><td class="n t">${vol(B)}</td>${W?`<td class="n">${Math.round(ppBodyDone(B)*100)} %</td>`:''}</tr>`),[['Kropp'],['Volum',1,'n2'],...(W?[['Utført',1,'n1']]:[])])||'<p class="pphint">Ingen masser i utsnittet.</p>'}
       <h5>Massetransport${W?' i perioden':''}</h5>${pairs.length?tr(pairs.map(r=>pairRow(r,[`<td>${esc(r.S.label)}</td>`,`<td>${esc(r.D.label)}</td>`,`<td class="n">${ppN(r.q)}</td>`,`<td class="n">${r.q?ppN(r.qd/r.q):'–'}</td>`])),[['Fra'],['Til'],['Mengde',1,'n1'],['Avst. [m]',1,'n1']]):'<p class="pphint">Ingen transport i utsnittet.</p>'}`;
     el.querySelectorAll('tr[data-b]').forEach(tr=>tr.onclick=()=>{const B=BL[+tr.dataset.b];ppSel={cl:B.cl,p0:B.p0,p1:B.p1};ppDraw()})}
   el.querySelectorAll('tr[data-k]').forEach(tr=>{tr.onmouseenter=()=>{ppHl=tr.dataset.k;ppDraw()};tr.onmouseleave=()=>{ppHl=null;ppDraw()};tr.onclick=()=>{const r=pairs.find(p=>p.k===tr.dataset.k);const B=r?.S.B||r?.D.B;if(B){ppSel={cl:B.cl,p0:B.p0,p1:B.p1};ppHl=null;ppDraw()}}});
@@ -3399,7 +3399,10 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
   // terrain ground
   T.forEach(s=>{g.beginPath();g.moveTo(sx(s.pts[0][0]),t+ph);s.pts.forEach(p=>g.lineTo(sx(p[0]),sy(p[1])));g.lineTo(sx(s.pts.at(-1)[0]),t+ph);g.closePath();g.fillStyle=css('--panel');g.fill()});
   // bodies
-  ppBodies=ppBodiesOf(bins).filter(B=>B.cl!=='ov'||ppOver);
+  // fills first, soil cuts on top: where vegetation, bog and soil are dug out before a fill is built, the soil layers lie over the fill
+  // half see-through with a sharp edge, so both show (Magnus)
+  const ZO={tun:0,fst:1,fjo:2,ov:3,hs:4,fj:5,jo:6,myr:7,veg:8},SOIL=new Set(['veg','myr','jo']);
+  ppBodies=ppBodiesOf(bins).filter(B=>B.cl!=='ov'||ppOver).sort((u,v)=>ZO[u.cl]-ZO[v.cl]);
   const poly=B=>{const pts=[];B.bins.forEach(x=>{pts.push([sx(x.p-x.len/2),sy(x.L[B.cl][0])],[sx(x.p+x.len/2),sy(x.L[B.cl][0])])});for(let i=B.bins.length-1;i>=0;i--){const x=B.bins[i];pts.push([sx(x.p+x.len/2),sy(x.L[B.cl][1])],[sx(x.p-x.len/2),sy(x.L[B.cl][1])])}return pts};
   const selB=o?null:ppSelBody(ppBodies);
   ppBodies.forEach(B=>{B.poly=poly(B);const path=new Path2D();B.poly.forEach((p,i)=>i?path.lineTo(p[0],p[1]):path.moveTo(p[0],p[1]));path.closePath();const col=PPC[B.cl][1];
@@ -3408,7 +3411,7 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
       B.bins.forEach(x=>{const L=x.L[B.cl],x0=sx(x.p-x.len/2),x1=sx(x.p+x.len/2),w=x1-x0,y0=sy(L[0]),y1=sy(L[1]),fd=x.fd?.[B.cl]??0,fw=x.fw?.[B.cl]??0,pre=Math.max(0,fd-fw);
         if(cut){if(1-fd>1e-3)solid.rect(x0+fd*w,y0,(1-fd)*w,y1-y0)}else if(pre>1e-3)solid.rect(x0,y0,pre*w,y1-y0);if(fw>1e-3)win.rect(x0+pre*w,y0,fw*w,y1-y0)});
       g.fillStyle=B.cl==='tun'?PPC.fj[1]:col;g.fill(solid);g.fillStyle=PPACC;g.globalAlpha=.85;g.fill(win);g.globalAlpha=1}
-    else{g.fillStyle=B.cl==='tun'?col:col+(ppHit===B||selB===B?'':'cc');g.fill(path);if(B.cl==='hs'){g.save();g.clip(path);g.strokeStyle='#ffffffaa';g.lineWidth=1;const bb=B.poly.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[1e9,1e9,-1e9,-1e9]);for(let x=bb[0]-(bb[3]-bb[1]);x<bb[2];x+=6){g.beginPath();g.moveTo(x,bb[3]);g.lineTo(x+(bb[3]-bb[1]),bb[1]);g.stroke()}g.restore()}}
+    else{const over=SOIL.has(B.cl)&&B.bins.some(x=>x.F>0);g.fillStyle=B.cl==='tun'?col:col+(ppHit===B||selB===B?'':over?'a6':'cc');g.fill(path);if(over&&ppHit!==B&&selB!==B){g.strokeStyle=col;g.lineWidth=1.2;g.stroke(path)}if(B.cl==='hs'){g.save();g.clip(path);g.strokeStyle='#ffffffaa';g.lineWidth=1;const bb=B.poly.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[1e9,1e9,-1e9,-1e9]);for(let x=bb[0]-(bb[3]-bb[1]);x<bb[2];x+=6){g.beginPath();g.moveTo(x,bb[3]);g.lineTo(x+(bb[3]-bb[1]),bb[1]);g.stroke()}g.restore()}}
     if(ppHit===B||selB===B||(!TW&&B.cl==='tun')){g.strokeStyle=B.cl==='tun'&&ppHit!==B&&selB!==B?mute:ink;g.lineWidth=selB===B?2.2:ppHit===B?1.5:1;g.stroke(path)}});
   // terrain line on top
   T.forEach(s=>{g.beginPath();s.pts.forEach((p,i)=>i?g.lineTo(sx(p[0]),sy(p[1])):g.moveTo(sx(p[0]),sy(p[1])));g.setLineDash(s.est?[3,3]:[]);g.strokeStyle=mute;g.lineWidth=1.2;g.stroke();g.setLineDash([])});
