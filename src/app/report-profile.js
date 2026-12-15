@@ -278,7 +278,7 @@ function ppMapDraw(o){let c,d,W_,H_;if(o){if(!ppCtx||!MAP)return;({c,w:W_,h:H_,s
   // like the map panel in Time-location: the background map and the plan, turned so the line runs left to right as in the profile
   const th=Math.atan2(inV.at(-1)[1]-inV[0][1],inV.at(-1)[0]-inV[0][0]),co=Math.cos(th),si=Math.sin(th);let u0=1e18,u1=-1e18,v0=1e18,v1=-1e18;inV.forEach(([x,y])=>{const u=x*co+y*si,v=-x*si+y*co;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)});
   const pad=22,s=Math.min((W_-2*pad)/((u1-u0)||1),(H_-2*pad)/((v1-v0)||1)),uc=(u0+u1)/2,vc=(v0+v1)/2;
-  const sv=[MW,MH,mv];try{MW=W_;MH=H_;mv={cx:uc*co-vc*si,cy:uc*si+vc*co,s,r:th};
+  const kLab=[];const sv=[MW,MH,mv];try{MW=W_;MH=H_;mv={cx:uc*co-vc*si,cy:uc*si+vc*co,s,r:th};
     g.save();g.translate(W_/2,H_/2);g.rotate(th);g.translate(-W_/2,-H_/2);
     try{drawTiles(g)}catch(e){}
     const line=(pts,col,lw,dash)=>{if(pts.length<2)return;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(MX(p[0]),MY(p[1])):g.moveTo(MX(p[0]),MY(p[1])));g.setLineDash(dash||[]);g.strokeStyle=col;g.lineWidth=lw;g.stroke();g.setLineDash([])};
@@ -287,8 +287,16 @@ function ppMapDraw(o){let c,d,W_,H_;if(o){if(!ppCtx||!MAP)return;({c,w:W_,h:H_,s
     X.chain.forEach(cc=>{line(cc.l.cl.map(p=>[p[1],p[2]]),'#ffffffcc',5);line(cc.l.cl.map(p=>[p[1],p[2]]),'#9aa0ab',3)});line(inV,'#ffffff',6.5);line(inV,'#14110f',3.5);
     if(W)bins.forEach(x=>{const f=Object.values(x.fw||{}).some(v=>v>.01);if(f&&x.c.l.cl.length>1)line([at(x,x.p-x.len/2),at(x,x.p+x.len/2)],PPACC,6)});
     const selB=ppSelBody(bodies);if(selB)line(selB.bins.map(x=>at(x,x.p)),acc,7);
+    // constructions (bridges, culverts, …) as short blocks on the line, so the kartblad shows where they are (Magnus)
+    if(ppKon){const T=g.getTransform(),KC={bru:'#3b4a63',vilt:'#4f7a4a',kulv:'#6a5a8c'};(ppCtx.Mo?.kons||[]).forEach(k=>{const kb=bins.filter(x=>x.c.l.cl.length>1&&x.p+x.len/2>=k.p0&&x.p-x.len/2<=k.p1);if(!kb.length)return;
+      let pts=kb.map(x=>at(x,Math.min(k.p1,Math.max(k.p0,x.p))));if(pts.length<2){const x=kb[0];pts=[at(x,k.p0),at(x,Math.max(k.p1,k.p0+.5))]}
+      const on=k.key===ppSelK,col=on?acc:KC[k.type]||'#5c6270';g.lineCap='butt';line(pts,'#ffffff',on?13:11);line(pts,col,on?9:7);g.lineCap='round';
+      const m=pts[Math.floor(pts.length/2)],q=T.transformPoint({x:MX(m[0]),y:MY(m[1])});kLab.push({t:k.kno||k.name,x:q.x/d,y:q.y/d,col,on})})}
     if(!o&&ppHover&&ppCtx.pos!=null){const x=bins.reduce((m,v)=>!m||Math.abs(v.p-ppCtx.pos)<Math.abs(m.p-ppCtx.pos)?v:m,null);if(x&&x.c.l.cl.length>1){const q=at(x,ppCtx.pos);g.beginPath();g.arc(MX(q[0]),MY(q[1]),5.5,0,7);g.fillStyle=acc;g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}}
     g.restore()}finally{[MW,MH,mv]=sv}
+  // construction names above their block, skipped when they would overlap
+  {g.font='600 10.5px Inter,sans-serif';g.textAlign='center';g.textBaseline='bottom';const pl=[];kLab.sort((p,q)=>q.on-p.on).forEach(L=>{const t=L.t.length>22?L.t.slice(0,21)+'…':L.t,w=g.measureText(t).width+8,bx={x:L.x-w/2,y:L.y-26,w,h:15};
+    if(bx.x<2||bx.x+w>W_-2||bx.y<2||pl.some(p=>p.x<bx.x+bx.w&&bx.x<p.x+p.w&&p.y<bx.y+bx.h&&bx.y<p.y+p.h))return;pl.push(bx);g.fillStyle='#ffffffe6';g.fillRect(bx.x,bx.y,w,15);g.fillStyle=L.col;g.fillText(t,L.x,L.y-12.5)})}
   // north arrow and the pel at each end
   {const nx=Math.sin(th),ny=-Math.cos(th),cx=W_-18,cy=19;g.beginPath();g.arc(cx,cy,13,0,7);g.fillStyle='#ffffffe0';g.fill();g.strokeStyle='#14110f';g.fillStyle='#14110f';g.lineWidth=1.5;g.beginPath();g.moveTo(cx-nx*7,cy-ny*7);g.lineTo(cx+nx*7,cy+ny*7);g.stroke();
     g.beginPath();g.moveTo(cx+nx*9,cy+ny*9);g.lineTo(cx+nx*3-ny*4,cy+ny*3+nx*4);g.lineTo(cx+nx*3+ny*4,cy+ny*3-nx*4);g.closePath();g.fill()}
