@@ -95,6 +95,7 @@ canvas.drag{cursor:grabbing}
 #tip .tt-a span{display:block;color:var(--mute);margin-bottom:2px}#tip .tt-m{color:var(--mute)}
 #lnote{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;max-width:min(680px,calc(100% - 24px));padding:10px 10px 10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px -8px #0003;font-size:13.5px}
 #lnote .lt{flex:1}
+#gopop{margin:0;inset:auto;position:fixed;width:auto;max-width:260px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;font-size:13px}#gopop .gt{font-size:12px;color:var(--mute)}#gopop .gq{font-weight:600;margin:2px 0 8px;overflow-wrap:anywhere}#gopop .gb{display:flex;gap:6px}
 #zoomchip{background:light-dark(#fff3d1,#3a2c0c);border-color:light-dark(#efc66a,#6b5216);color:var(--ink);font-variant-numeric:tabular-nums}#zoomchip[hidden]{display:none}#zoomchip kbd,#lnote kbd{font:600 12px Inter,sans-serif;padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:var(--bg)}
 .fdlg .search{display:flex}
 #flist{list-style:none;margin:0;padding:0;max-height:min(60vh,520px);overflow:auto;border:1px solid var(--line);border-radius:8px}
@@ -163,6 +164,7 @@ footer{font-size:12.5px}
   <button id="vbtn" class="btn" popovertarget="vmenu" aria-haspopup="true" title="Hva som vises i diagrammet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M14.5 5.5H17M3 10h3M9.5 10H17M3 14.5h7M13.5 14.5H17"/><circle cx="12.75" cy="5.5" r="1.75"/><circle cx="7.75" cy="10" r="1.75"/><circle cx="11.75" cy="14.5" r="1.75"/></svg><span>Vis</span><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="width:14px;height:14px"><path d="m6 8 4 4 4-4"/></svg></button>
   <button id="gcols" class="btn" popovertarget="gcmenu" aria-haspopup="true" title="Velg kolonner i Gantt-tabellen" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M7.5 3.5v13M12.5 3.5v13"/></svg><span>Kolonner</span><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="width:14px;height:14px"><path d="m6 8 4 4 4-4"/></svg></button>
   <div id="gcmenu" popover></div>
+  <div id="gopop" popover role="dialog" aria-label="Gå til location i kartpanelet"><div class="gt">Vis i kartpanelet</div><div class="gq"></div><div class="gb"><button type="button" class="btn primary go"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17s5.5-5.1 5.5-9A5.5 5.5 0 0 0 4.5 8c0 3.9 5.5 9 5.5 9z"/><circle cx="10" cy="8" r="2"/></svg><span>Gå dit</span></button><button type="button" class="btn" popovertarget="gopop" popovertargetaction="hide">Avbryt</button></div></div>
   <div id="flmenu" popover><div class="mlh"><b>Speilvending</b><span>«Hele layouten» snur rekkefølgen og profilretningen for alle. En location du krysser av, snus i tillegg for seg selv. ⇆ i navnet betyr profiler fra høy til lav. Huskes for prosjektet i denne nettleseren, også i nye versjoner av planfila.</span></div><div id="fllist"></div><div class="mlf"><button id="flreset" class="btn" type="button">Nullstill</button><span class="grow"></span><button id="oload" class="btn" type="button" title="Last inn en lagret oppsettfil (.planoppsett.json)">Last inn oppsett…</button><button id="osave" class="btn" type="button" title="Lagre speilvendinger og hovedlinje som en fil du kan legge ved siden av planen">Lagre oppsett</button><input id="ofile" type="file" accept=".json" hidden></div><div id="onote" class="onote"></div></div>
   <div id="mlmenu" popover><div class="mlh"><b>Hovedlinje</b><span>Når ingen aktivitet er valgt, roteres og zoomes kartet etter disse locationene.</span></div><div id="mllist"></div><div class="mlf"><button id="mlauto" class="btn" type="button">Finn automatisk</button></div></div>
   <div id="vmenu" popover>
@@ -998,7 +1000,7 @@ const DEPN={hard:'Hard',material:'Material',soft:'Myk'};
 /* ---------- sample data ---------- */
 
 /* ---------- state ---------- */
-let zb=null,zmode=false,DEMO=false,pipOn=false,pipH=260,pipFocused=false,pipNoFocus=false,pipLive=false,pipFreeze=false,pipTarget='',pipNear=null,pipRad=70,tlMouse=null;
+let hdrHov=null,zb=null,zmode=false,DEMO=false,pipOn=false,pipH=260,pipFocused=false,pipNoFocus=false,pipLive=false,pipFreeze=false,pipTarget='',pipNear=null,pipRad=70,tlMouse=null;
 {try{pipOn=localStorage.getItem('dv-pip')==='1';pipH=+localStorage.getItem('dv-piph')||260;pipLive=localStorage.getItem('dv-piplive')==='1';pipFreeze=localStorage.getItem('dv-pipfrz')==='1';pipRad=+localStorage.getItem('dv-piprad')||70}catch{}}
 function pipActive(){return pipOn&&mode==='tl'&&!!TP}
 let P,ext,view,opts={today:false,deps:true,lab:'file',names:true},q='',hover=null,sel=null;
@@ -1082,6 +1084,8 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   P.sections.forEach(s=>{if(s.stacked)ruler(s,RH/2,RH/2)});
   if(opts.names){ctx.font='500 11px Inter,sans-serif';ctx.textAlign='left';ctx.textBaseline='middle';ctx.fillStyle=ink;
     P.sections.forEach(s=>{if(s.stacked)return;const a=X(s.from),b=X(s.to);if(b<M.l||a>W||b-a<14)return;ctx.save();ctx.beginPath();ctx.rect(a,RH,b-a,18);ctx.clip();ctx.fillText((s.rev?'⇆ ':'')+s.name,Math.max(a,M.l)+3,RH+9);ctx.restore()})}
+  if(hdrHov&&pipActive()){const s_=hdrHov,a=Math.max(X(Math.min(s_.from,s_.to)),M.l),b=Math.min(X(Math.max(s_.from,s_.to)),W),y0=s_.stacked?RH/2:0,h=s_.stacked?RH/2:(opts.names?RH+18:RH);
+    if(b>a){ctx.save();ctx.strokeStyle=css('--acc');ctx.lineWidth=2;ctx.beginPath();ctx.roundRect(a+1,y0+1,b-a-2,h-2,3);ctx.stroke();ctx.restore()}}
   ctx.restore();
   // time axis
   ctx.save();ctx.beginPath();ctx.rect(0,M.t,W,ch);ctx.clip();
@@ -1218,7 +1222,18 @@ cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0&&
   if((zmode||e.shiftKey)&&e.isPrimary&&!ptrs.size){const r=cv.getBoundingClientRect();zb={x0:e.clientX-r.left,y0:e.clientY-r.top,x1:e.clientX-r.left,y1:e.clientY-r.top};cv.setPointerCapture(e.pointerId);tip.style.display='none';return}
   downAt={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.classList.add('drag');tip.style.display='none';
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}}});
+// location strip in the header: with the map panel on, hover outlines a location and a click offers to move the map panel there
+function hdrHit(px,py){if(!P||!P.sections||py<0||py>=M.t||px<M.l)return null;const c=iX(px),RH_=40,inS=s_=>c>=Math.min(s_.from,s_.to)&&c<=Math.max(s_.from,s_.to);
+  if(py>=RH_/2&&py<RH_){const k=P.sections.find(s_=>s_.stacked&&inS(s_));if(k)return k}return P.sections.find(s_=>!s_.stacked&&inS(s_))||null}
+function pipGoLoc(sec){const l=MAP&&MAP.locById.get(sec.id);if(!l)return false;if(l.cl.length<2){if(l.poly.length<3)return false;pipTarget='loc:'+sec.id;pipFocused=true;fitWorld(l.poly.map(q=>[q[0],q[1]]),null,1.3);mdraw();return true}const a=Math.min(sec.s0,sec.s1),b=Math.max(sec.s0,sec.s1);
+  const pts=clSub(l.cl,Math.max(l.s0,a),Math.min(l.s1,b)),A_=clAt(l.cl,sec.s0),B_=clAt(l.cl,sec.s1),dir=[B_[0]-A_[0],B_[1]-A_[1]];
+  pipTarget='loc:'+sec.id;pipFocused=true;fitWorld(pts,Math.hypot(dir[0],dir[1])>0?dir:null,1.15);mdraw();return true}
+function hdrAsk(sec,cx,cy){const pop=$('#gopop'),l=MAP&&MAP.locById.get(sec.id);
+  if(!l||l.cl.length<2&&l.poly.length<3){$('#msg').textContent=`«${sec.name}» har ingen senterlinje eller flate i kartet`;return}
+  pop.querySelector('.gq').textContent=sec.name;pop.style.left=Math.max(8,Math.min(innerWidth-260,cx-20))+'px';pop.style.top=(cy+14)+'px';
+  pop.querySelector('.go').onclick=()=>{pop.hidePopover();pipGoLoc(sec)};setTimeout(()=>{if(pop.matches(':popover-open'))pop.hidePopover();pop.showPopover();pop.querySelector('.go').focus({preventScroll:true})},0)}
 cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+  {const h=!ptrs.size&&!zb&&pipActive()?hdrHit(px,py):null;if(h!==hdrHov){hdrHov=h;cv.style.cursor=h?'pointer':'';draw()}}
   if(zb){zb.x1=px;zb.y1=py;draw();return}
   if(ptrs.has(e.pointerId)){const p=ptrs.get(e.pointerId);
     if(ptrs.size===1){const dx=e.clientX-p.x,dy=e.clientY-p.y;const sx=(view.x1-view.x0)/(W-M.l-M.r)*dx,sy=(view.t1-view.t0)/(H-M.t-M.b)*dy;view.x0-=sx;view.x1-=sx;view.t0-=sy;view.t1-=sy;p.x=e.clientX;p.y=e.clientY;draw()}
@@ -1234,9 +1249,9 @@ const up=e=>{if(zb){const b=zb;zb=null;setZ(false);
       const xa=Math.max(M.l,Math.min(b.x0,b.x1)),xb=Math.min(W-M.r,Math.max(b.x0,b.x1)),ya=Math.max(M.t,Math.min(b.y0,b.y1)),yb=Math.min(H-M.b,Math.max(b.y0,b.y1));
       if(xb-xa>4&&yb-ya>4){const v={x0:iX(xa),x1:iX(xb),t0:iY(ya),t1:iY(yb)};if(v.x1-v.x0<20){const c=(v.x0+v.x1)/2;v.x0=c-10;v.x1=c+10}if(v.t1-v.t0<DAY){const c=(v.t0+v.t1)/2;v.t0=c-DAY/2;v.t1=c+DAY/2}view=v}}
     draw();return}
-  if(downAt&&e.type==='pointerup'&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<5&&ptrs.size===1){const r=cv.getBoundingClientRect();select(hit(e.clientX-r.left,e.clientY-r.top),e.ctrlKey||e.metaKey)}downAt=null;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)cv.classList.remove('drag')};
+  if(downAt&&e.type==='pointerup'&&Math.hypot(e.clientX-downAt.x,e.clientY-downAt.y)<5&&ptrs.size===1){const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,hs=pipActive()&&py<M.t?hdrHit(px,py):null;if(hs)hdrAsk(hs,e.clientX,e.clientY);else select(hit(px,py),e.ctrlKey||e.metaKey)}downAt=null;ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=null;if(!ptrs.size)cv.classList.remove('drag')};
 cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);cv.addEventListener('lostpointercapture',e=>{if(ptrs.has(e.pointerId))up(e)});
-cv.addEventListener('pointerleave',()=>{if(hover){hover=null;draw()}tip.style.display='none'});
+cv.addEventListener('pointerleave',()=>{const hh=!!hdrHov;if(hh){hdrHov=null;cv.style.cursor=''}if(hover||hh){hover=null;draw()}tip.style.display='none'});
 cv.addEventListener('dblclick',e=>{const r=cv.getBoundingClientRect(),a=TP?hit(e.clientX-r.left,e.clientY-r.top):null;if(a){openDetails(a);return}view={...ext};draw()});
 $('#fit').onclick=()=>{if(mode==='gantt'){gfit();gdraw()}else if(mode==='map'){mfit();mdraw()}else{view={...ext};draw()}};
 function setZ(on){zmode=on;const b=$('#zbox');b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);wrap.classList.toggle('zon',on)}
