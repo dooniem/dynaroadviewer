@@ -308,6 +308,7 @@ footer{font-size:12.5px}
 .rpmh{display:grid;grid-template-columns:minmax(0,1fr) 96px 58px 28px;gap:4px;font-size:11.5px;color:var(--mute)}
 .rpfoot{display:flex;gap:6px;flex-wrap:wrap;padding-top:12px;border-top:1px solid var(--line);margin-top:auto}.rpfoot .btn{height:28px;font-size:12.5px}#rpdel.armed{background:light-dark(#fde8e8,#3a1515);border-color:light-dark(#e5a3a3,#7a3030);color:light-dark(#a11d1d,#ffb4b4)}
 #rpnote{font-size:12.5px;color:var(--mute);width:100%}#rpnote:empty{display:none}
+.rpwarn{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1100px;margin-bottom:16px;padding:8px 12px;border-radius:8px;background:light-dark(#fff3d1,#3a2c0c);border:1px solid light-dark(#efc66a,#6b5216);font-size:13px}.rpwarn span{flex:1;min-width:240px}.rpwarn .btn{height:28px}
 .rpg{margin-bottom:28px;max-width:1100px}
 .rpgh{display:flex;align-items:baseline;gap:6px 18px;flex-wrap:wrap;margin-bottom:8px}.rpgh h3{margin:0;font-size:15px}
 .rpk{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}.rpk b{color:var(--ink);font-weight:600}
@@ -1740,7 +1741,7 @@ function showLayout(id){queueMicrotask(()=>typeof syncFlipAll==='function'&&sync
   if(v&&TP.shown===id)view=v,draw();TP.shown=id;
   $('#msg').textContent=`${m.activities.length} oppgaver, ${m.sections.length} locations, ${m.deps.length} avhengigheter`+(m.filterNotes.length?' · filteret inneholder regler vieweren bare tilnærmer':'')
   if(MAP&&MAP.src!==TP)MAP=null;if(MAP)mapBuild();G=null;setMode(mode)}
-fsel.addEventListener('change',()=>{if(TP&&mode==='rep'){TP.fl.rep=fsel.value;repDraw();return}if(TP&&mode==='gantt'){TP.fl.gantt=fsel.value;G=null;gy=0;gdraw();return}if(TP)TP.fl.tl=fsel.value;try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke bruke filteret: '+err.message}});
+fsel.addEventListener('change',()=>{if(TP&&mode==='rep'){TP.fl.rep=fsel.value;(TP.repF=TP.repF||new Map()).set(repCur,fsel.value);repDraw();return}if(TP&&mode==='gantt'){TP.fl.gantt=fsel.value;G=null;gy=0;gdraw();return}if(TP)TP.fl.tl=fsel.value;try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke bruke filteret: '+err.message}});
 
 /* ---------- user filters («Egne filtre»): built in the dialog, stored in localStorage (dv-ufilters) and in .planoppsett.json; values by name ---------- */
 let UF=(()=>{try{const a=JSON.parse(store.get('dv-ufilters')||'[]');return Array.isArray(a)?a:[]}catch{return []}})();globalThis.TP_UF=UF;
@@ -2466,7 +2467,8 @@ function repList(){const L=$('#rplist');L.innerHTML=RP.map(r=>`<li><button type=
   const F=TP?(TP.RF||(TP.RF=tpFileReports(TP.A))):[];const K={task:'aktiviteter',haul:'hauls',actual:'faktiske data'};
   $('#rpflist').innerHTML=F.map(f=>`<li><button type="button" data-id="f:${esc(f.name)}" aria-current="${'f:'+f.name===repCur}"><span>${esc(f.name)}</span><small>${K[f.kind]||''}${f.filterName?' · filter: '+esc(f.filterName):''}</small></button></li>`).join('')||'<li><small style="padding:0 9px;color:var(--mute)">Ingen rapporter i fila</small></li>'}
 function repSelect(id){repCur=id;store.set('dv-rcur',id);const fr=rpFile();
-  if(fr&&TP){const ok=!fr.filter||[...fsel.options].some(o=>o.value===fr.filter);TP.fl.rep=ok?fr.filter:'';fsel.value=TP.fl.rep}
+  // each report keeps its own filter for the session: file reports start with the filter saved in the file, mass balances with none
+  if(TP){TP.repF=TP.repF||new Map();let f=TP.repF.has(id)?TP.repF.get(id):fr?.filter||'';if(f&&![...fsel.options].some(o=>o.value===f))f='';TP.fl.rep=f;fsel.value=f}
   if(!rpGet())repEditOn=false;repOpen.clear();repShut.clear();repDraw(true)}
 function repDraw(ed){if(!TP){$('#rptitle').textContent='Rapport';$('#rpsub').textContent='';$('#rpout').innerHTML='<div class="rpempty"><p>Åpne en .drproj-, .tpp- eller .xml-fil for å se rapporter.</p></div>';return}
   if(!rpGet()&&!rpFile())repCur=RP[0]?.id||'';repList();const r=rpGet(),fr=rpFile();
@@ -2480,6 +2482,8 @@ function repDraw(ed){if(!TP){$('#rptitle').textContent='Rapport';$('#rpsub').tex
 function repBalance(r){const keep=repKeep(),B=tpBalance(TP.A,r,keep);repLast={kind:'bal',B,r};const fn=fsel.selectedOptions[0];
   $('#rpsub').textContent=((r.areas||[]).length?(r.areas.length+' område'+(r.areas.length===1?'':'r')):'Hele planen, ingen områder ennå')+(TP.fl.rep?' · filter: '+(fn?.textContent||''):'')+' · Volumer regnet om til pfm3';
   const out=$('#rpout');const sc=out.scrollTop;let h='';
+  if(keep){const names=new Set((r.groups||[]).flatMap(g=>(g.mats||[]).map(m=>m.name))),get=k=>TP.A.by.get(k),hid=tpLeaves(TP.A).filter(t=>names.has(get(t.material)?.name)&&tpQtyIn(t)&&!keep(t)).length;
+    if(hid)h+=`<div class="rpwarn" role="status"><span>Filteret «${esc(fn?.textContent||'')}» er på og holder ${hid} aktivitet${hid===1?'':'er'} med materialer fra gruppene utenfor beregningen.</span><button class="btn" type="button" id="rpnof">Fjern filteret</button></div>`}
   if(!(r.groups||[]).length)h+='<div class="rpempty"><h3>Ingen massegrupper</h3><p>Legg til en gruppe, for eksempel «Stein», og velg hvilke skjærings- og fyllingsmaterialer som hører til.</p></div>';
   B.groups.forEach((g,gi)=>{const fu=[...new Set(g.total.mats.filter(m=>m.role==='fill').map(m=>m.unit))],cu=[...new Set(g.total.mats.filter(m=>m.role==='cut').map(m=>m.unit))];
     const fU=fu.length===1?fu[0]:fu.length?'blandet':'pam3';
@@ -2497,8 +2501,8 @@ function repBalance(r){const keep=repKeep(),B=tpBalance(TP.A,r,keep);repLast={ki
       ${(r.areas||[]).length?g.rows.map((x,i)=>line(x,i)).join('')+(g.other.n||g.other.cut||g.other.fill?line(g.other,-1,'out'):''):''}</tbody>
       <tfoot>${line({...g.total,name:(r.areas||[]).length?'Totalt':'Hele planen'},-2,'tot')}</tfoot></table>
       ${g.missing.length?`<div class="rpnotes"><p>Finnes ikke i denne planen: ${g.missing.map(esc).join(', ')}.</p></div>`:''}</section>`});
-  if((r.groups||[]).length)h+=`<div class="rpnotes"><p><b>Slik regnes det:</b> Skjæring telles i pfm3. Fylling regnes om til pfm3 ved å dele på faktoren (pam3 per pfm3, hentet fra Coefficient i fila, for eksempel 1,40 for stein på land og 1,65 i sjø). Balanse = skjæring − fyllbehov. En aktivitet som ligger delvis i et område, telles med den delen av profilen som ligger innenfor. Sideveger koblet til et område (Intersection i fila) telles i sin helhet.</p>${B.unused.length?`<p>Volummaterialer som ikke er med i noen gruppe: ${B.unused.slice(0,12).map(u=>esc(u.name)+' ('+rpN0(u.qty)+' '+esc(u.unit)+')').join(', ')}${B.unused.length>12?' …':''}.</p>`:''}${B.miss.length?`<p>Locations som ikke finnes i denne planen: ${B.miss.map(esc).join(', ')}.</p>`:''}</div>`;
-  out.innerHTML=h;out.scrollTop=sc;repSideChips(B)}
+  if((r.groups||[]).length)h+=`<div class="rpnotes"><p><b>Slik regnes det:</b> Alt regnes i pfm³ (fast masse). Skjæring er allerede i pfm³. Fylling er i pam³ og regnes om til fyllbehov i pfm³ ved å dele på faktoren fra Coefficient i fila: 1 pfm³ fjell gir 1,40 pam³ fylling på land og 1,65 pam³ i sjø. Balanse = skjæring − fyllbehov. Positiv balanse er overskudd. En aktivitet som ligger delvis i et område, telles med den delen av profilen som ligger innenfor. Sideveger koblet til et område (Intersection i fila) telles i sin helhet.</p>${B.unused.length?`<p>Volummaterialer som ikke er med i noen gruppe: ${B.unused.slice(0,12).map(u=>esc(u.name)+' ('+rpN0(u.qty)+' '+esc(u.unit)+')').join(', ')}${B.unused.length>12?' …':''}.</p>`:''}${B.miss.length?`<p>Locations som ikke finnes i denne planen: ${B.miss.map(esc).join(', ')}.</p>`:''}</div>`;
+  out.innerHTML=h;out.scrollTop=sc;repSideChips(B);const nf=$('#rpnof');if(nf)nf.onclick=()=>{fsel.value='';fsel.dispatchEvent(new Event('change'))}}
 $('#rpout').addEventListener('click',e=>{const tr=e.target.closest('tr.ar[data-k]');if(tr&&repLast?.kind==='bal'){const k=tr.dataset.k;repOpen.has(k)?repOpen.delete(k):repOpen.add(k);repBalance(repLast.r);$(`#rpout tr[data-k="${k}"]`)?.focus();return}
   const g=e.target.closest('tr.k-grp[data-k]');if(g&&repLast?.kind==='file'){const k=g.dataset.k;repShut.has(k)?repShut.delete(k):repShut.add(k);repFileOut(repLast.fr)}});
 $('#rpout').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-k]')){e.preventDefault();e.target.click()}});
@@ -2508,7 +2512,7 @@ function repEditor(){const r=rpGet(),E=$('#rped');if(!r){E.innerHTML='';return}c
   const vol=[...M.values()].filter(m=>TP_VOL(m.unit)&&m.qty>0).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));
   E.innerHTML=`<div class="rpsec"><label class="ufname"><span>Navn</span><input id="rpname" autocomplete="off" spellcheck="false"></label></div>
   <div class="rpsec"><h4>Områder</h4><p>Et område er én eller flere strekninger: location og profil fra–til. Tom profil betyr hele locationen. Uten områder vises hele planen.</p><div id="rpareas" class="rpsec"></div><div class="rpacts"><button class="btn" type="button" id="rpaddA">${IC_P}<span>Nytt område</span></button></div></div>
-  <div class="rpsec"><h4>Massegrupper</h4><p>Faktor = pam3 per pfm3 (Coefficient i fila). Skjæring ganges med faktoren, fylling deles på den.</p><div id="rpgroups" class="rpsec"></div><div class="rpacts"><button class="btn" type="button" id="rpaddG">${IC_P}<span>Ny gruppe</span></button><button class="btn" type="button" id="rpsugg" title="Bytt ut gruppene med et nytt forslag laget fra materialnavn og Coefficient i fila">Foreslå grupper på nytt</button></div></div>
+  <div class="rpsec"><h4>Massegrupper</h4><p>Rapporten regner i pfm³ (fast masse). Faktoren er utvidelsen fra pfm³ til pam³ (Coefficient i fila): 1 pfm³ fjell blir 1,40 pam³ fylling. Fylling i pam³ deles derfor på faktoren. Skjæring er alt i pfm³ og har faktor 1, med mindre den er målt i en annen enhet.</p><div id="rpgroups" class="rpsec"></div><div class="rpacts"><button class="btn" type="button" id="rpaddG">${IC_P}<span>Ny gruppe</span></button><button class="btn" type="button" id="rpsugg" title="Bytt ut gruppene med et nytt forslag laget fra materialnavn og Coefficient i fila">Foreslå grupper på nytt</button></div></div>
   <div class="rpfoot"><button class="btn" type="button" id="rpdup">Dupliser</button><button class="btn" type="button" id="rpdel">Slett</button><span class="grow"></span><button class="btn" type="button" id="rpexp" title="Lagre alle massebalanser som en .json-fil som kan deles">Eksporter</button><button class="btn" type="button" id="rpimp" title="Hent massebalanser fra en .json-fil">Importer</button><input type="file" id="rpfile" accept=".json,application/json" hidden><span id="rpnote" role="status"></span></div>
   <datalist id="rpdl-loc">${cat.location.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
   const nm=$('#rpname');nm.value=r.name||'';nm.oninput=()=>{r.name=nm.value;repChanged()};
@@ -2532,7 +2536,7 @@ function repEditor(){const r=rpGet(),E=$('#rped');if(!r){E.innerHTML='';return}c
   $('#rpaddA').onclick=()=>{(r.areas=r.areas||[]).push({id:rpId('a'),name:'Område '+(r.areas.length+1),segs:[{loc:'',from:'',to:''}],side:true,exclude:[]});repChanged(true);const L=[...AB.children].at(-1);L?.querySelector('.rpseg input')?.focus();L?.scrollIntoView({block:'nearest'})};
   // groups
   const GB=$('#rpgroups');(r.groups||[]).forEach((g,gi)=>{const c=document.createElement('div');c.className='rpcard';
-    c.innerHTML=`<div class="rpch"><input aria-label="Gruppenavn" value="${esc(g.name||'')}" placeholder="Gruppenavn"><button class="btn ib" type="button" aria-label="Slett gruppen" title="Slett gruppen">${IC_T}</button></div>${(g.mats||[]).length?'<div class="rpmh"><span>Materiale</span><span>Rolle</span><span>Faktor</span><span></span></div>':''}`;
+    c.innerHTML=`<div class="rpch"><input aria-label="Gruppenavn" value="${esc(g.name||'')}" placeholder="Gruppenavn"><button class="btn ib" type="button" aria-label="Slett gruppen" title="Slett gruppen">${IC_T}</button></div>${(g.mats||[]).length?'<div class="rpmh"><span>Materiale</span><span>Rolle</span><span title="pam³ per pfm³">Faktor</span><span></span></div>':''}`;
     const [ni,del]=c.querySelectorAll('.rpch>*');ni.oninput=()=>{g.name=ni.value;repChanged()};del.onclick=()=>{r.groups.splice(gi,1);repChanged(true)};
     (g.mats||[]).forEach((m,mi)=>{const info=M.get(m.name),row=document.createElement('div');row.className='rpm';
       row.innerHTML=`<span class="mn${info?'':' miss'}" title="${esc(m.name)}${info?'':' – finnes ikke i denne planen'}">${esc(m.name)}<small>${info?rpN0(info.qty)+' '+esc(info.unit)+(info.coef!==1&&m.role==='fill'?' · fila: '+rpF2(info.coef):''):'finnes ikke i planen'}</small></span><select aria-label="Rolle"><option value="cut">Skjæring</option><option value="fill">Fylling</option></select><input class="num" inputmode="decimal" aria-label="Faktor" value="${rpF2(m.f??1)}"><button class="btn ib" type="button" aria-label="Fjern ${esc(m.name)}" title="Fjern">${IC_X}</button>`;
