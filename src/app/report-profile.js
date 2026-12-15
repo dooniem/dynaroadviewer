@@ -54,7 +54,7 @@ function ppBar(){const X0=repLast?.X,bar=$('#rppbar');if(!X0?.chain?.length){bar
   if(ppTerrOn&&!ppBusy&&have<all&&MAP?.proj){const k=X.chain.map(c=>c.name).join('|');if(!ppTried.has(k)){ppTried.add(k);setTimeout(()=>ppGetTerrain(false,true),0)}}
   $('#ppall').onclick=()=>{if(!ppTm)return;ppTm=false;store.set('dv-pptm','0');if(ppPlay){clearInterval(ppPlay);ppPlay=null}ppBar();ppDraw()};$('#pptime').onclick=()=>{if(ppTm)return;ppTm=true;store.set('dv-pptm','1');ppBar();ppDraw()};
   $('#ppfit').onclick=()=>{ppZoom=null;ppDraw()};
-  const hs=$('#pphaul');hs.value=ppHaul;hs.onchange=()=>{ppHaul=hs.value;store.set('dv-pphaul',ppHaul);ppDraw()};
+  const hs=$('#pphaul');hs.value=ppHaul;hs.onchange=()=>{ppHaul=hs.value;store.set('dv-pphaul2',ppHaul);ppDraw()};
   $('#ppmapb').onclick=()=>{ppMapOn=!ppMapOn;store.set('dv-ppmap',ppMapOn?'1':'0');ppBar();requestAnimationFrame(()=>ppDraw())};$('#ppsideb').onclick=()=>{ppSide=!ppSide;store.set('dv-ppside',ppSide?'1':'0');ppSideSig='';ppBar();requestAnimationFrame(()=>ppDraw())};
   $('#rppmapw').hidden=!ppMapOn;$('#rppmgrip').hidden=!ppMapOn;$('#rppside').hidden=!ppSide;$('#rppcol').hidden=!ppSide;ppTimeBar();
   const s=$('#ppsel');if(s){s.value=isLoc?String(ppArea):'';s.onchange=()=>{ppArea=s.value||'all';ppSel=null;store.set('dv-rparea',ppArea);ppBar();ppDraw()}}
@@ -159,7 +159,7 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
     const s=ep(o.parent,o.sourceCenterStation),d=ep(o.destination,o.destinationCenterStation);if(!s||!d)return;if(!s.on&&!d.on)return;const sm=get(o.sourceMaterial??st.material);hauls.push({s,d,q,dist:+o.distance||0,u:sm?(M.get(sm.name)?.unit||''):''})});
   PPM={key,src:repLast,bins,tun,kons,sroads,tmin,tmax,hauls};return PPM}
 /* --- Masseprofil i tid: periods to step through, progress per bin from each task's own time-location line --- */
-let ppTm=store.get('dv-pptm')==='1',ppPer=store.get('dv-ppper')||'m',ppPi=null,ppPlay=null,ppHaul=store.get('dv-pphaul')||'top',ppSide=store.get('dv-ppside')!=='0',ppSel=null,ppHl=null,ppArcs=[],PPACT=null,ppSideSig='';
+let ppTm=store.get('dv-pptm')==='1',ppPer=store.get('dv-ppper')||'m',ppPi=null,ppPlay=null,ppHaul=store.get('dv-pphaul2')||'sel',ppSide=store.get('dv-ppside')!=='0',ppSel=null,ppHl=null,ppArcs=[],PPACT=null,ppSideSig='';
 const PPACC='#e8590c',PPHC='#0e7c86',PPCUT=new Set(['veg','myr','jo','fj','tun','hs']),PPPER={w:'1 uke','2w':'2 uker',m:'1 måned',q:'1 kvartal'};
 function ppPerStart(t,per){const d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth();if(per==='m')return Date.UTC(y,m,1);if(per==='q')return Date.UTC(y,m-m%3,1);return Date.UTC(y,m,d.getUTCDate())-((d.getUTCDay()+6)%7)*DAY}
 function ppPerAdd(t,per,n){if(per==='w'||per==='2w')return t+(per==='w'?7:14)*n*DAY;const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n*(per==='q'?3:1),1)}
