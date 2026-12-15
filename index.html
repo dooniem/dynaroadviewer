@@ -3078,16 +3078,23 @@ async function ppFetch(chain,onProg){const todo=chain.filter(c=>!ppCached(c.name
   for(let k=0;k<batches.length;k+=4)await Promise.all(batches.slice(k,k+4).map(run));
   jobs.forEach(j=>{const pts=j.S.map((p,i)=>[p.st,j.z[i]]).filter(p=>p[1]!=null);localStorage.setItem(ppKey(j.c.name),JSON.stringify({t:Date.now(),src:[...j.src],step:ppStep(j.c.s1-j.c.s0),pts}))});
   return jobs.length}
-function ppBar(){const X=repLast?.X,bar=$('#rppbar');if(!X?.chain?.length){bar.innerHTML='';return}
-  const have=X.chain.filter(c=>ppCached(c.name)).length,all=X.chain.length;if(ppArea!=='all'&&!(+ppArea<X.areas.length))ppArea='all';
-  bar.innerHTML=`<select id="ppsel" aria-label="Område i lengdeprofilet"><option value="all">Hele hovedlinja</option>${X.areas.map((a,i)=>i<X.bounds.length-1?`<option value="${i}" ${String(i)===String(ppArea)?'selected':''}>${esc(a.name)}</option>`:'').join('')}</select>
-    <span>${ppBusy?esc(ppBusy):have===all?'Terreng: Kartverket høydedata':have?`Terreng for ${have} av ${all} locations`:'Ingen terrengdata ennå'}</span><span class="grow"></span>
+// the profile's own «X»: the main line (repLast.X), or one side road / other location on its own, along its own stations
+function ppX(){const X=repLast?.X;if(!X||!String(ppArea).startsWith('loc:'))return X;const nm=ppArea.slice(4),l=MAP?.locs?.find(l=>l.name===nm&&l.cl.length>1);if(!l)return X;
+  const ss=l.cl.map(p=>p[0]),s0=Math.min(...ss),s1=Math.max(...ss),c={id:l.id,name:l.name,l,s0,s1,base:0,rev:false};
+  return {chain:[c],pos:(n,st)=>n===l.name&&st!==''&&st!=null&&isFinite(+st)?Math.max(0,Math.min(s1-s0,+st-s0)):null,tot:s1-s0,bounds:[0,s1-s0],cuts:[],areas:[{name:l.name}],skip:X.skip,split:true,single:true}}
+function ppBar(){const X0=repLast?.X,bar=$('#rppbar');if(!X0?.chain?.length){bar.innerHTML='';return}
+  const mainN=new Set(X0.chain.map(c=>c.name)),side=[...new Set((repLast?.B?.side||[]).flat())],others=(MAP?.locs||[]).filter(l=>l.cl.length>1&&l.name&&!mainN.has(l.name)&&!X0.skip.includes(l.name)).map(l=>l.name);
+  const sideL=side.filter(n=>others.includes(n)).sort((a,b)=>a.localeCompare(b,'nb',{numeric:true})),restL=others.filter(n=>!side.includes(n)).sort((a,b)=>a.localeCompare(b,'nb',{numeric:true}));
+  if(String(ppArea).startsWith('loc:')?!others.includes(ppArea.slice(4)):ppArea!=='all'&&!(+ppArea<X0.bounds.length-1))ppArea='all';
+  const X=ppX(),have=X.chain.filter(c=>ppCached(c.name)).length,all=X.chain.length;
+  bar.innerHTML=`<select id="ppsel" aria-label="Område eller location i masseprofilet"><optgroup label="Hovedlinja"><option value="all">Hele hovedlinja</option>${X0.areas.map((a,i)=>i<X0.bounds.length-1?`<option value="${i}">${esc(a.name)}</option>`:'').join('')}</optgroup>${sideL.length?`<optgroup label="Sideveger">${sideL.map(n=>`<option value="loc:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:''}${restL.length?`<optgroup label="Andre locations">${restL.map(n=>`<option value="loc:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:''}</select>
+    <span>${ppBusy?esc(ppBusy):have===all?'Terreng: Kartverket høydedata':have?`Terreng for ${have} av ${all} locations`:X.single?'Ingen terrengdata for denne locationen ennå':'Ingen terrengdata ennå'}</span><span class="grow"></span>
     <label class="ppchk"><input type="checkbox" id="ppk" ${ppKon?'checked':''}> Konstruksjoner</label><select id="ppkv" aria-label="Plassering av kulverter" ${ppKon?'':'hidden'}><option value="bunn">Kulvert i bunn av fyllingen</option><option value="topp">Kulvert i flukt med traubunn</option></select>
     <label class="ppchk"><input type="checkbox" id="ppov" ${ppOver?'checked':''}> Lag over traubunn</label>
     ${ppBusy?'':`<button type="button" class="btn" id="ppget">${have===all?'Hent terreng på nytt':'Hent terreng'}</button>`}`;
   $('#ppk').onchange=e=>{ppKon=e.target.checked;store.set('dv-ppk',ppKon?'1':'0');ppBar();ppDraw()};const kv=$('#ppkv');kv.value=ppKulv;kv.onchange=()=>{ppKulv=kv.value;store.set('dv-ppkv',ppKulv);ppDraw()};
   $('#ppov').onchange=e=>{ppOver=e.target.checked;store.set('dv-ppov',ppOver?'1':'0');ppDraw()};
-  const s=$('#ppsel');s.value=String(ppArea);s.onchange=()=>{ppArea=s.value;store.set('dv-rparea',ppArea);ppDraw()};
+  const s=$('#ppsel');s.value=String(ppArea);s.onchange=()=>{ppArea=s.value;store.set('dv-rparea',ppArea);ppBar();ppDraw()};
   const g=$('#ppget');if(g)g.onclick=async()=>{if(have===all)X.chain.forEach(c=>localStorage.removeItem(ppKey(c.name)));ppBusy='Henter terreng …';ppBar();
     try{const n=await ppFetch(X.chain,(d,t)=>{ppBusy=`Henter terreng … ${Math.round(d/t*100)} %`;const sp=$('#rppbar span');if(sp)sp.textContent=ppBusy});repNote(n?'Terrenghøyder hentet fra Kartverket':'Terrenget var allerede hentet')}
     catch(e){repNote(e.message)}finally{ppBusy=null;ppBar();ppDraw()}};
@@ -3151,10 +3158,10 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
 // bodies: runs of neighbouring bins that hold the same class (one rock knoll, one whole fill), regardless of how the plan splits the tasks
 function ppBodiesOf(bins){const out=[];Object.keys(PPC).forEach(cl=>{let cur=null;bins.forEach((b,i)=>{const L=b.L[cl];const prev=bins[i-1];const cont=cur&&prev&&prev.L[cl]&&Math.abs(b.p-prev.p)<(b.len+prev.len)*1.01;
     if(L&&L[0]-L[1]>1e-3){if(!cont){cur={cl,bins:[],tasks:new Set(),vols:{}};out.push(cur)}cur.bins.push(b);(cl==='hs'?['fj','fst','fjo']:[cl]).forEach(k=>{if(b.a[k]){const key=PPC[k][0]+'|'+(b.u?.[k]||'m3');cur.vols[key]=(cur.vols[key]||0)+b.a[k]*b.len}});(b.t[cl]||[]).forEach(id=>cur.tasks.add(id))}else cur=null})});return out}
-function ppDraw(o){const X=repLast?.X;const c=o?.c||$('#rpprof');if(!c||!X?.chain?.length||(!o&&$('#rpprw').hidden))return;
+function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.length||(!o&&$('#rpprw').hidden))return;
   let W,H,d;if(o){W=o.w;H=o.h;d=o.sc}else{const r=c.getBoundingClientRect();if(r.width<60)return;W=r.width;H=r.height;d=devicePixelRatio||1;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}}
   const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);const ink=css('--ink'),mute=css('--mute'),line=css('--line');
-  const ai=ppArea==='all'?-1:+ppArea,a=ai<0?0:X.bounds[ai],b=ai<0?X.tot:X.bounds[ai+1],Mo=ppModel(X),bins=Mo.bins.filter(x=>x.p>=a-1e-6&&x.p<=b+1e-6),T=ppTerrain(X,a,b,Mo.bins);
+  const ai=ppArea==='all'||X.single?-1:+ppArea,a=ai<0?0:X.bounds[ai],b=ai<0?X.tot:X.bounds[ai+1],Mo=ppModel(X),bins=Mo.bins.filter(x=>x.p>=a-1e-6&&x.p<=b+1e-6),T=ppTerrain(X,a,b,Mo.bins);
   const hasT=T.some(s=>!s.est);
   let z0=Infinity,z1=-Infinity;const ext=v=>{if(v!=null&&isFinite(v)){z0=Math.min(z0,v);z1=Math.max(z1,v)}};T.forEach(s=>s.pts.forEach(p=>ext(p[1])));
   bins.forEach(x=>{ext(x.tb);Object.entries(x.L).forEach(([k,L])=>{if(k==='ov'&&!ppOver)return;ext(L[0]);ext(L[1])})});
