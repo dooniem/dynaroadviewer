@@ -262,7 +262,7 @@ footer{font-size:12.5px}
     </section>
     <div class="ufempty" id="ufempty" hidden><p>Du har ingen egne filtre ennå.</p><p>Et filter er en eller flere regler, for eksempel «Materiale er en av 25 Jord, 22 Fjell».</p></div>
   </div>
-  <div class="uffoot"><button id="ufdel" class="btn" type="button">Slett filter</button><button id="ufdup" class="btn" type="button">Dupliser</button><span class="grow"></span><button id="ufoff" class="btn" type="button">Lukk</button><button id="ufuse" class="btn primary" type="button">Bruk filteret</button></div>
+  <div class="uffoot"><button id="ufdel" class="btn" type="button">Slett filter</button><button id="ufdup" class="btn" type="button">Dupliser</button><span id="ufnote" role="status"></span><span class="grow"></span><button id="ufexp" class="btn" type="button" title="Lagre alle egne filtre som en .json-fil som kan deles"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5V13M6 9.5l4 4 4-4M3.5 13v3h13v-3"/></svg><span>Eksporter</span></button><button id="ufimp" class="btn" type="button" title="Hent filtre fra en .json-fil (eller et planoppsett)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3.5M6 7l4-4 4 4M3.5 13v3h13v-3"/></svg><span>Importer</span></button><input type="file" id="uffile" accept=".json,application/json" hidden><span class="sep"></span><button id="ufoff" class="btn" type="button">Lukk</button><button id="ufuse" class="btn primary" type="button">Bruk filteret</button></div>
   <div id="ufdls"></div>
 </dialog>
 <style>
@@ -294,7 +294,7 @@ footer{font-size:12.5px}
 .ufres{margin-top:auto;padding:10px 12px;border-radius:8px;background:var(--panel);font-size:13px;display:grid;gap:4px}
 .ufres b{font-variant-numeric:tabular-nums}.ufres .ex{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ufed[hidden],.ufempty[hidden]{display:none}.ufempty p{margin:0;max-width:44ch}.ufempty{padding:40px 24px;text-align:center;color:var(--mute);display:grid;gap:12px;justify-items:center;align-content:center}
-.uffoot{display:flex;gap:8px;align-items:center;padding:10px 14px}
+.uffoot{display:flex;gap:8px;align-items:center;padding:10px 14px;flex-wrap:wrap}.uffoot .sep{width:1px;height:20px;background:var(--line)}#ufnote{font-size:12.5px;color:var(--mute)}
 #ufdel.armed{background:light-dark(#fde8e8,#3a1515);border-color:light-dark(#e5a3a3,#7a3030);color:light-dark(#a11d1d,#ffb4b4)}
 @media(max-width:720px){.ufbody{grid-template-columns:1fr;grid-template-rows:auto 1fr}.ufnav{border-right:0;border-bottom:1px solid var(--line)}#uflist{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto}.ufr{grid-template-columns:1fr 1fr 28px}.ufr .ufv{grid-column:1/3;grid-row:2}}
 </style>
@@ -1584,6 +1584,18 @@ $('#ufclose').onclick=ufClose;$('#ufoff').onclick=ufClose;
 $('#ufdlg').addEventListener('close',()=>{fillFilters();if(TP&&fsel.value.startsWith('u:'))fsel.dispatchEvent(new Event('change'))});
 $('#ufuse').onclick=()=>{const f=ufGet();if(!f)return;fillFilters();$('#ufdlg').close();ufApply(f.id)};
 $('#ufdlg').addEventListener('click',e=>{if(e.target.id==='ufdlg')ufClose()});
+const ufMsg=t=>{$('#msg').textContent=t;const n=$('#ufnote');n.textContent=t;clearTimeout(n._t);n._t=setTimeout(()=>n.textContent='',6000)};
+function ufImport(o,src){const arr=Array.isArray(o?.filters)?o.filters:Array.isArray(o?.userFilters)?o.userFilters:null;if(!arr)throw new Error('Fila inneholder ingen filtre');let n=0;
+  arr.forEach(f=>{if(!f||typeof f.id!=='string'||!f.id.startsWith('u:')||!Array.isArray(f.rules))return;const i=UF.findIndex(x=>x.id===f.id);if(i>=0)UF[i]=f;else UF.push(f);n++});
+  saveUF();fillFilters();if($('#ufdlg').open)ufShow(ufCur&&ufGet()?ufCur:UF[0]?.id||null);ufMsg(`${n} eget filter${n===1?'':'e'} hentet${src?' fra '+src:''}`);return n}
+$('#ufexp').onclick=async()=>{if(!UF.length){ufMsg('Ingen egne filtre å eksportere');return}
+  const pn=(typeof projName==='function'&&projName())||'',name=(pn&&!/^unnamed project$/i.test(pn)?pn+' - ':'')+'egne-filtre'.replace(/[\\/:*?"<>|]+/g,'_').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[åÅ]/g,'a')+'.json';
+  const blob=new Blob([JSON.stringify({type:'planviewer-filtre',version:1,saved:new Date().toISOString(),filters:UF},null,1)],{type:'application/json'});
+  try{if(window.showSaveFilePicker&&!window.claude){const h=await showSaveFilePicker({suggestedName:name,id:'dv-plans',types:[{description:'Filtre',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close()}
+    else{const dl=await getDownloads();await dl.save({filename:name,data:blob})}ufMsg('Lagret '+name)}
+  catch(e){if(e?.name!=='AbortError')ufMsg(e?.code==='declined'?'Lagring avbrutt.':'Kunne ikke lagre: '+(e?.message||e))}};
+$('#ufimp').onclick=()=>$('#uffile').click();
+$('#uffile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{ufImport(JSON.parse(await f.text()),f.name)}catch(err){ufMsg('Kunne ikke hente filtre: '+err.message)}});
 lsel.addEventListener('change',()=>{try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke vise visningen: '+err.message}});
 async function openFile(file){
   const msg=$('#msg');msg.textContent='Leser '+file.name+' …';
@@ -1592,6 +1604,7 @@ async function openFile(file){
     else txt=new TextDecoder().decode(buf);
     if(/^\s*</.test(txt)){openArchive(tpParse(txt),file.name);return}
     if(/^\s*\{/.test(txt)&&/"planviewer-oppsett"/.test(txt.slice(0,200))){setupApply(JSON.parse(txt),file.name);return}
+    if(/^\s*\{/.test(txt)&&/"planviewer-filtre"/.test(txt.slice(0,200))){ufImport(JSON.parse(txt),file.name);return}
     setDemo(false);TP=null;MAP=null;lsel.hidden=true;fsel.hidden=true;$('#fedit').hidden=true;mbar.hidden=true;
     const p=/^\s*[{[]/.test(txt)?JSON.parse(txt):parseCSV(txt);
     load(p,file.name);msg.textContent=`Lastet ${P.activities.length} aktiviteter, ${P.sections.length} seksjoner`}
