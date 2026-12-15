@@ -3141,7 +3141,7 @@ function ppBar(){const X0=repLast?.X,bar=$('#rppbar');if(!X0?.chain?.length){bar
   ppCapSig=''}
 {const m=$('#ppvmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;const X=ppX();const b=$('#ppvis')?.getBoundingClientRect();if(b){m.style.top=(b.bottom+6)+'px';m.style.left=Math.max(8,Math.min(innerWidth-288,b.right-280))+'px'}
   m.innerHTML=`<div class="mlh"><b>Vis i masseprofilet</b></div><div class="shl">${X?.single?'':`<label class="mi"><input type="checkbox" id="ppsv" ${ppSv?'checked':''}><span class="ml"><span>Sideveger</span><small>Prikk der de krysser, strek under traubunn der de går langs</small></span></label><label class="mi" ${ppSv?'':'hidden'}><input type="checkbox" id="ppsvn" ${ppSvN?'checked':''}><span class="ml"><span>Navn på sideveger</span></span></label>`}
-    <label class="mi"><input type="checkbox" id="ppk" ${ppKon?'checked':''}><span class="ml"><span>Konstruksjoner</span><small>K-nummer, bru, viltovergang, kulvert, portal</small></span></label><label class="mi" ${ppKon?'':'hidden'}><span class="ml"><span>Kulvert</span><select id="ppkv" aria-label="Plassering av kulverter"><option value="bunn">I bunn av fyllingen</option><option value="topp">I flukt med traubunn</option></select></span></label>
+    <label class="mi"><input type="checkbox" id="ppk" ${ppKon?'checked':''}><span class="ml"><span>Konstruksjoner</span><small>K-nummer, bru, viltovergang, kulvert, portal</small></span></label><label class="mi" ${ppKon?'':'hidden'}><span class="ml"><span>Kulvert</span><select id="ppkv" aria-label="Plassering av kulverter"><option value="bunn">Standard: i bunn av fyllingen</option><option value="topp">Standard: i flukt med traubunn</option></select></span></label>
     <label class="mi"><input type="checkbox" id="ppov" ${ppOver?'checked':''}><span class="ml"><span>Lag over traubunn</span><small>Forsterkningslag, bærelag og dekke</small></span></label>${X&&X.chain.every(c=>ppCached(c.name))?`<button type="button" class="mi" id="ppget2"><span class="ml"><span>Hent terreng på nytt</span><small>Terrenget er lagret i nettleseren fra Kartverket</small></span></button>`:''}</div>`;
   const g2=$('#ppget2');if(g2)g2.onclick=()=>{m.hidePopover();ppGetTerrain(true)};
   const sv=$('#ppsv');if(sv){sv.onchange=e=>{ppSv=e.target.checked;store.set('dv-ppsv',ppSv?'1':'0');$('#ppsvn').closest('label').hidden=!ppSv;ppBar();ppDraw()};$('#ppsvn').onchange=e=>{ppSvN=e.target.checked;store.set('dv-ppsvn',ppSvN?'1':'0');ppDraw()}}
@@ -3207,6 +3207,11 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
     const kn=nm.match(kRe),ty=tRe(n)||(!/montasje|arbeid|rigg|sikring|komplett|mobil|slakk/.test(n)&&span<=Math.min(500,(c.s1-c.s0)*.3)&&tRe(mn.toLowerCase()));if(!kn&&!ty)return;const key=kn?'K'+kn[1]:c.name+'|'+nm;
     const k=K.get(key)||{key,name:nm,kno:kn?'K'+kn[1]:'',type:ty||'konstr',c,s0:Infinity,s1:-Infinity,tasks:new Set()};k.s0=Math.min(k.s0,...st);k.s1=Math.max(k.s1,...st);k.tasks.add(t._id);if(!k.type||k.type==='konstr')k.type=ty||'konstr';K.set(key,k)});
   const kons=[...K.values()].map(k=>{const p0=X.pos(k.c.name,k.s0),p1=X.pos(k.c.name,k.s1);return p0==null||p1==null?null:{...k,p0:Math.min(p0,p1),p1:Math.max(p0,p1)}}).filter(Boolean);
+  // bridges: the deck runs from the top of the fill at one end to the top of the fill at the other (it may rise or fall);
+  // with no fill within 80 m of an end, the deck sits on traubunn there (e.g. a crossing inside a tunnel). Traubunn under the bridge follows the deck.
+  kons.forEach(k=>{if(k.type!=='bru')return;const end=(p,dir)=>{let best=null;bins.forEach(x=>{const d=(x.p-p)*dir;if(d<-x.len||d>80||!(x.F>0))return;if(!best||Math.abs(x.p-p)<Math.abs(best.p-p))best=x});
+      if(best)return best.hs&&best.L.hs?best.L.hs[0]:best.tb;const n=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);return n?n.tb:0};
+    k.d0=end(k.p0,-1);k.d1=end(k.p1,1);bins.forEach(x=>{if(x.p>k.p0&&x.p<k.p1&&x.est){x.tb=k.d0+(k.d1-k.d0)*(x.p-k.p0)/((k.p1-k.p0)||1);x.bru=true}})});
   // side roads joining the main line (Intersection in the file): crossing ones as a point at the junction, ones that run along the main line as a line under traubunn
   const sroads=[];if(!X.single){const near=(x,y)=>{let best=null;X.chain.forEach(c=>{const cl=c.l.cl;for(let i=1;i<cl.length;i++){const ax=cl[i-1][1],ay=cl[i-1][2],dx=cl[i][1]-ax,dy=cl[i][2]-ay,L2=dx*dx+dy*dy;let t=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
       const d=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(!best||d<best.d)best={d,c,st:cl[i-1][0]+(cl[i][0]-cl[i-1][0])*t,dir:Math.atan2(dy,dx)}}});return best};
@@ -3291,6 +3296,10 @@ function ppArrows(g,pairs,geo,o){const out=[];if(!pairs.length)return out;const 
       if(!labs.some(q=>x<q[2]&&x+tw>q[0]&&y<q[3]&&y+13>q[1])){labs.push([x,y,x+tw,y+13]);g.fillStyle='#ffffffd9';g.fillRect(x-2,y-1,tw+4,14);g.fillStyle=ink;g.textAlign='left';g.textBaseline='top';g.fillText(t,x,y)}});
     out.push({r,pts})});return out}
 /* --- side panel: table data for the selected body, or the transports in view --- */
+let ppSelK=null;
+// culvert placement per culvert (saved per project), the setting in «Vis» is the default
+function ppKvMap(){try{return JSON.parse(pget('ppkv')||'{}')}catch{return {}}}
+const ppKvOf=k=>ppKvMap()[k.key]||ppKulv;
 let ppCtx=null,ppCtx_stats=null,ppZoom=null,ppView=null,ppDrag=null;
 function ppSelBody(bodies){if(!ppSel)return null;let best=null,bo=0;bodies.forEach(B=>{if(B.cl!==ppSel.cl)return;const o=Math.min(B.p1,ppSel.p1)-Math.max(B.p0,ppSel.p0);if(o>bo){bo=o;best=B}});return best}
 function ppBodyTasks(B,W){const ks=B.cl==='hs'?['fj','fst','fjo']:[B.cl],m=new Map();B.bins.forEach(x=>ks.forEach(k=>Object.entries(x.ta?.[k]||{}).forEach(([id,v])=>m.set(id,(m.get(id)||0)+v*x.len))));
@@ -3298,7 +3307,11 @@ function ppBodyTasks(B,W){const ks=B.cl==='hs'?['fj','fst','fjo']:[B.cl],m=new M
     let done=null;if(g){if(g.blk)done=g.fd;else{let a=0,d=0;(t.intervals||[]).forEach(v=>{const lo=Math.min(v[0],v[1]),hi=Math.max(v[0],v[1]),L=hi-lo,qq=(+v[2]||0)*L;a+=qq;d+=qq*(L?Math.max(0,Math.min(hi,g.done[1])-Math.max(lo,g.done[0]))/L:0)});done=a?d/a:g.fd}}
     return {id,name:ppTaskName(id),q,u:mt?(M.get(mt.name)?.unit||''):'',s0:iv.length?Math.min(...iv):null,s1:iv.length?Math.max(...iv):null,t0:tpTime(t?.startTime),t1:tpTime(t?.finishTime),done}}).sort((u,v)=>(u.t0||0)-(v.t0||0))}
 const ppD=t=>isFinite(t)?fmtD(t).replace(/\.(\d\d)(\d\d)$/,'.$2'):'–';
-function ppSideRender(){const el=$('#rppside');if(!el)return;el.hidden=!ppSide;if(!ppSide||!ppCtx)return;const {X,W,bodies,pairs,stats}=ppCtx,selB=ppSelBody(bodies);
+function ppSideRender(){const el=$('#rppside');if(!el)return;el.hidden=!ppSide;if(!ppSide||!ppCtx)return;const {X,W,bodies,pairs,stats}=ppCtx,selB=ppSelBody(bodies),selK=ppSelK&&(ppCtx.Mo?.kons||[]).find(k=>k.key===ppSelK);
+  if(selK){const sig='K'+selK.key+ppKvOf(selK);if(sig===ppSideSig)return;ppSideSig=sig;const ty={bru:'Bru',vilt:'Viltovergang',kulv:'Kulvert',port:'Portal',konstr:'Konstruksjon'}[selK.type],ids=[...selK.tasks],nm=(selK.kno&&!selK.name.includes(selK.kno)?selK.kno+' ':'')+selK.name;
+    el.innerHTML=`<div class="pph"><div><b>${esc(nm)}</b><small>${ty} · ${esc(selK.c.name)} · pel ${ppN(selK.s0)}–${ppN(selK.s1)}</small></div><button type="button" class="btn ib" id="ppsx" aria-label="Lukk valget" title="Lukk valget (Esc)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>${selK.type==='kulv'?`<h5>Tegnes</h5><div class="grp" role="group" aria-label="Plassering av denne kulverten"><button type="button" class="btn${ppKvOf(selK)==='bunn'?' on':''}" data-kv="bunn" aria-pressed="${ppKvOf(selK)==='bunn'}">I bunn av fyllingen</button><button type="button" class="btn${ppKvOf(selK)==='topp'?' on':''}" data-kv="topp" aria-pressed="${ppKvOf(selK)==='topp'}">I flukt med traubunn</button></div>`:''}<div class="ppact" style="margin-top:8px"><button type="button" class="btn" id="ppselall">Velg aktivitetene i Time-location</button></div><h5>Aktiviteter</h5><table class="ppt"><tbody>${ids.map(id=>`<tr data-id="${esc(id)}"><td>${esc(ppTaskName(id))}</td></tr>`).join('')}</tbody></table>`;
+    $('#ppsx').onclick=()=>{ppSelK=null;ppSideSig='';ppDraw()};$('#ppselall').onclick=()=>ppSelectTasks(ids,nm);el.querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>ppSelectTasks([tr.dataset.id],ppTaskName(tr.dataset.id)));
+    el.querySelectorAll('[data-kv]').forEach(b=>b.onclick=()=>{const m=ppKvMap();m[selK.key]=b.dataset.kv;pset('ppkv',JSON.stringify(m));ppSideSig='';ppDraw()});return}
   const sig=JSON.stringify([selB?ppBodyLabel(selB):null,W?.D0,ppArea,bodies.length,bodies[0]?.p0,ppOver,pairs.length,pairs.slice(0,40).map(p=>Math.round(p.q)),ppHl,ppTm]);if(sig===ppSideSig)return;ppSideSig=sig;
   const tr=(rows,cols)=>rows.length?`<table class="ppt"><colgroup>${cols.map(c=>`<col${c[2]?` class="${c[2]}"`:''}>`).join('')}</colgroup><thead><tr>${cols.map(c=>`<th${c[1]?' class="n"':''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`:'';
   const per=W?ppPerLabel(W.D0,W.D1):'';
@@ -3381,10 +3394,16 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
   // constructions: bridge deck on traubunn, wildlife crossing on top of the fill, culvert at the bottom of the fill or flush under traubunn
   ppKons=[];if(ppKon)(Mo.kons||[]).forEach(k=>{if(k.p1<a||k.p0>b)return;const inK=bins.filter(x=>x.p>=k.p0-x.len&&x.p<=k.p1+x.len);if(!inK.length)return;
     const tb=inK.reduce((s,x)=>s+x.tb,0)/inK.length,zs=inK.map(x=>x.z).filter(v=>v!=null),zmin=zs.length?Math.min(...zs):tb;let lo,hi,col;
-    if(k.type==='bru'){lo=tb;hi=tb+2;col='#3b4a63'}else if(k.type==='vilt'){lo=tb;hi=tb+6;col='#4f7a4a'}else if(k.type==='kulv'){if(ppKulv==='topp'){hi=tb;lo=tb-3}else{lo=zmin;hi=zmin+3}col='#6a5a8c'}else{lo=tb;hi=tb+3;col='#5b6270'}
-    const x0=sx(Math.max(a,k.p0)),x1=Math.max(x0+3,sx(Math.min(b,k.p1))),y0=sy(hi),y1=sy(lo);
-    if(k.type==='bru'){g.strokeStyle=col;g.lineWidth=1.5;g.setLineDash([3,3]);[x0,x1].forEach(x=>{g.beginPath();g.moveTo(x,y1);g.lineTo(x,sy(Math.min(zmin,lo)));g.stroke()});g.setLineDash([])}
-    g.fillStyle=col+(k===ppHit?'':'d9');g.fillRect(x0,y0,x1-x0,y1-y0);g.strokeStyle=k===ppHit?ink:col;g.lineWidth=k===ppHit?1.5:1;g.strokeRect(x0+.5,y0+.5,x1-x0-1,y1-y0-1);
+    if(k.type==='bru'){lo=tb;hi=tb+2;col='#3b4a63'}else if(k.type==='vilt'){lo=tb;hi=tb+6;col='#4f7a4a'}else if(k.type==='kulv'){if(ppKvOf(k)==='topp'){hi=tb;lo=tb-3}else{lo=zmin;hi=zmin+3}col='#6a5a8c'}else{lo=tb;hi=tb+3;col='#5b6270'}
+    const x0=sx(Math.max(a,k.p0)),x1=Math.max(x0+3,sx(Math.min(b,k.p1)));let y0=sy(hi),y1=sy(lo);
+    if(k.type==='bru'&&k.d0!=null){// sloping deck on the fill tops, piers down to the terrain
+      const dAt=p=>k.d0+(k.d1-k.d0)*(p-k.p0)/((k.p1-k.p0)||1),pa=Math.max(a,k.p0),pb=Math.min(b,k.p1),ya=sy(dAt(pa)),yb=sy(dAt(pb)),th=Math.max(3,sy(0)-sy(1.6));
+      const zAt=p=>{const n=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);return n?.z??dAt(p)};g.strokeStyle=col;g.lineWidth=1.5;g.setLineDash([3,3]);
+      const span=pb-pa,np=Math.max(1,Math.round(span/40));for(let i=0;i<=np;i++){const p=pa+span*i/np,zt=zAt(p);if(zt>=dAt(p)-.2)continue;const x=sx(p);g.beginPath();g.moveTo(x,sy(dAt(p)));g.lineTo(x,sy(zt));g.stroke()}g.setLineDash([]);
+      g.beginPath();g.moveTo(x0,ya-th);g.lineTo(x1,yb-th);g.lineTo(x1,yb);g.lineTo(x0,ya);g.closePath();g.fillStyle=col+(k===ppHit||k.key===ppSelK?'':'d9');g.fill();g.strokeStyle=k===ppHit||k.key===ppSelK?ink:col;g.lineWidth=k===ppHit?1.5:1;g.stroke();
+      y0=Math.min(ya,yb)-th;y1=Math.max(ya,yb)}
+    else{if(k.type==='bru'){g.strokeStyle=col;g.lineWidth=1.5;g.setLineDash([3,3]);[x0,x1].forEach(x=>{g.beginPath();g.moveTo(x,y1);g.lineTo(x,sy(Math.min(zmin,lo)));g.stroke()});g.setLineDash([])}
+    g.fillStyle=col+(k===ppHit||k.key===ppSelK?'':'d9');g.fillRect(x0,y0,x1-x0,y1-y0);g.strokeStyle=k===ppHit||k.key===ppSelK?ink:col;g.lineWidth=k===ppHit||k.key===ppSelK?1.8:1;g.strokeRect(x0+.5,y0+.5,x1-x0-1,y1-y0-1)}
     if(k.type==='vilt'){g.fillStyle='#ffffffcc';g.beginPath();g.ellipse((x0+x1)/2,y1,Math.max(2,(x1-x0)*.35),(y1-y0)*.6,0,Math.PI,0);g.fill()}
     const lab=(k.kno&&!k.name.includes(k.kno)?k.kno+' ':'')+k.name;g.font='600 10.5px Inter,sans-serif';g.textAlign='center';g.textBaseline='bottom';const lw=g.measureText(lab).width+8,lx=(x0+x1)/2;
     const lr=[lx-lw/2,y0-17,lx+lw/2,y0-3];if(!ppKons.some(q=>q.lab&&lr[0]<q.lab[2]&&lr[2]>q.lab[0]&&lr[1]<q.lab[3]&&lr[3]>q.lab[1])){g.fillStyle='#ffffffe6';g.fillRect(lr[0],lr[1],lw,14);g.fillStyle=col;g.fillText(lab,lx,y0-4)}else lr.length=0;ppKons.push({lab:lr.length?lr:null,k,box:[Math.min(x0,lx-lw/2),y0-17,Math.max(x1,lx+lw/2),y1]})});
@@ -3406,7 +3425,7 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
   g.restore();
   if(TW){const cutV=[],fillV=[];let cv=0,fv=0;bins.forEach(x=>Object.entries(x.fw||{}).forEach(([k,f])=>{if(k==='hs'||k==='ov'&&!ppOver)return;const v=(x.a[k]||0)*x.len*f;if(PPCUT.has(k))cv+=v;else fv+=v}));ppCtx_stats={cut:cv,fill:fv};
     if(!o){const e=$('#ppts');if(e)e.textContent=`Graves ${ppN(cv)} · fylles ${ppN(fv)} m³ i perioden`}}else ppCtx_stats=null;
-  if(!o)ppCtx={X,a,b,W:TW,bodies:ppBodies,pairs,bins,stats:ppCtx_stats,pos:ppHover&&ppHover[0]>=l&&ppHover[0]<=l+pw?a+(ppHover[0]-l)/pw*(b-a):null};
+  if(!o)ppCtx={Mo,X,a,b,W:TW,bodies:ppBodies,pairs,bins,stats:ppCtx_stats,pos:ppHover&&ppHover[0]>=l&&ppHover[0]<=l+pw?a+(ppHover[0]-l)/pw*(b-a):null};
   // locations, pel ticks, splits
   g.textBaseline='top';X.chain.forEach(cc=>{const p0=cc.base,p1=cc.base+cc.s1-cc.s0;if(p1<a||p0>b)return;const x0=sx(Math.max(a,p0)),x1=sx(Math.min(b,p1));if(p0>a){g.fillStyle=line;g.fillRect(Math.round(x0),t,1,ph)}
     g.fillStyle=mute;g.textAlign='left';let nm=cc.name;g.font='600 11px Inter,sans-serif';while(nm.length>3&&g.measureText(nm).width>x1-x0-6)nm=nm.slice(0,-2);if(x1-x0>30)g.fillText(nm===cc.name?nm:nm+'…',x0+3,t+ph+18);
@@ -3417,7 +3436,7 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
   // hover: body under the pointer, or pel/kote readout
   const hb=ppBodies.find(B=>B===ppHit),hk=ppKons.find(q=>q.k===ppHit)?.k,ha=ppHit?.arc;let lines=null,hx=ppHover?.[0];
   if(ha)lines=[ha.S.label+' → '+ha.D.label,ppN(ha.q)+' '+(ha.u||'m³')+(TW?' i perioden':'')+' · snittavstand '+(ha.q?ppN(ha.qd/ha.q):'–')+' m · '+ha.n+' haul'+(ha.n===1?'':'s'),[...ha.tasks.keys()].slice(0,2).map(k=>k.split('>').map(ppTaskName).join(' → ')).join(' · ')+(ha.tasks.size>2?` (+${ha.tasks.size-2})`:''),'Klikk for å velge kilden'];else
-  if(hk)lines=[(hk.kno&&!hk.name.includes(hk.kno)?hk.kno+' ':'')+hk.name,{bru:'Bru',vilt:'Viltovergang',kulv:'Kulvert',port:'Portal',konstr:'Konstruksjon'}[hk.type]+' · '+hk.c.name+' · pel '+Math.round(hk.s0).toLocaleString('nb-NO')+'–'+Math.round(hk.s1).toLocaleString('nb-NO'),hk.tasks.size+' aktivitet'+(hk.tasks.size===1?'':'er')+' · klikk for å velge'];else
+  if(hk)lines=[(hk.kno&&!hk.name.includes(hk.kno)?hk.kno+' ':'')+hk.name,{bru:'Bru',vilt:'Viltovergang',kulv:'Kulvert',port:'Portal',konstr:'Konstruksjon'}[hk.type]+' · '+hk.c.name+' · pel '+Math.round(hk.s0).toLocaleString('nb-NO')+'–'+Math.round(hk.s1).toLocaleString('nb-NO'),hk.tasks.size+' aktivitet'+(hk.tasks.size===1?'':'er')+(hk.type==='kulv'?' · klikk for å velge plassering':' · klikk for detaljer')];else
   if(hb){const f=hb.bins[0],e=hb.bins.at(-1),st=x=>x.c.rev?x.c.s1-(x.p-x.c.base):x.c.s0+(x.p-x.c.base);const locs=[...new Set(hb.bins.map(x=>x.c.name))];
     lines=[PPC[hb.cl][0]+(hb.cl==='hs'?': skjæring og fylling i samme profil':''),locs.join(', ')+' · pel '+Math.round(Math.min(st(f),st(e))).toLocaleString('nb-NO')+'–'+Math.round(Math.max(st(f),st(e))).toLocaleString('nb-NO'),Object.entries(hb.vols).map(([k,v])=>(hb.cl==='hs'?k.split('|')[0]+' ':'')+Math.round(v).toLocaleString('nb-NO')+' '+k.split('|')[1]).join(' · ')+' · '+hb.tasks.size+' aktivitet'+(hb.tasks.size===1?'':'er'),(TW?Math.round(ppBodyDone(hb)*100)+' % utført ved slutten av perioden':'Klikk for aktivitetene og transporten i tabellen')]}
   else if(hx!=null&&hx>=l&&hx<=l+pw){const p=a+(hx-l)/pw*(b-a),x=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);if(x){const st=x.c.rev?x.c.s1-(p-x.c.base):x.c.s0+(p-x.c.base);
@@ -3441,10 +3460,10 @@ function ppPick(x,y){const inP=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<
   c.addEventListener('dblclick',()=>{if(ppZoom){ppZoom=null;ppDraw()}});
   c.addEventListener('click',e=>{if(ppDrag?.moved)return;const r=c.getBoundingClientRect(),B=ppPick(e.clientX-r.left,e.clientY-r.top);
     if(B?.arc){const N=B.arc.S.B?B.arc.S:B.arc.D;if(N.B){ppSel={cl:N.B.cl,p0:N.B.p0,p1:N.B.p1};ppSide=true;store.set('dv-ppside','1');ppBar()}ppDraw();return}
-    if(B&&B.cl){ppSel=ppSel&&ppSelBody([B])===B&&ppSel.cl===B.cl&&Math.abs(ppSel.p0-B.p0)<1e-6?null:{cl:B.cl,p0:B.p0,p1:B.p1};if(ppSel&&!ppSide){ppSide=true;store.set('dv-ppside','1');ppBar()}ppDraw();return}
-    if(B){ppSelectTasks([...B.tasks],(B.kno&&!B.name.includes(B.kno)?B.kno+' ':'')+B.name);return}
-    if(ppSel){ppSel=null;ppDraw()}});
-  c.addEventListener('keydown',e=>{if(e.key==='Escape'&&ppSel){ppSel=null;ppDraw()}});c.tabIndex=0;
+    if(B&&B.cl){ppSelK=null;ppSel=ppSel&&ppSelBody([B])===B&&ppSel.cl===B.cl&&Math.abs(ppSel.p0-B.p0)<1e-6?null:{cl:B.cl,p0:B.p0,p1:B.p1};if(ppSel&&!ppSide){ppSide=true;store.set('dv-ppside','1');ppBar()}ppDraw();return}
+    if(B){ppSelK=ppSelK===B.key?null:B.key;ppSel=null;if(ppSelK&&!ppSide){ppSide=true;store.set('dv-ppside','1');ppBar()}ppSideSig='';ppDraw();return}
+    if(ppSel||ppSelK){ppSel=null;ppSelK=null;ppSideSig='';ppDraw()}});
+  c.addEventListener('keydown',e=>{if(e.key==='Escape'&&(ppSel||ppSelK)){ppSel=null;ppSelK=null;ppSideSig='';ppDraw()}});c.tabIndex=0;
   new ResizeObserver(()=>ppDraw()).observe(c)}
 function setupOut(){const by=TP.A.by,nm=id=>by.get(id)?.name||null;const f=[...flipSet()];
   const main=(()=>{try{return JSON.parse(pget('main')||'null')}catch{return null}})();
