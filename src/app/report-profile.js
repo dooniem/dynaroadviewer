@@ -16,22 +16,29 @@ function ppSamples(c){const proj=MAP?.proj;if(!proj||c.l.cl.length<2)return null
   // UTM zone by longitude, as Kartverket accepts 25832 / 25833 / 25835 (keeps the projection accurate in the west and east)
   const lon0=proj.inv(c.l.cl[0][1],c.l.cl[0][2])[1],ks=lon0<12?25832:lon0<24?25833:25835,u=tpCrs(String(ks));
   for(let s=c.s0;s<c.s1+st/2;s+=st){const v=Math.min(s,c.s1),[x,y]=clAt(c.l.cl,v),[lat,lon]=proj.inv(x,y),[e,n]=u.fwd(lat,lon);out.push({st:v,e:Math.round(e*100)/100,n:Math.round(n*100)/100})}out.ks=ks;return out}
-async function ppFetch(chain,onProg){const todo=chain.filter(c=>{const T=ppCachedRaw(c.name);return !T||Date.now()-T.t>30*DAY});let done=0,total=0;const jobs=[];
+async function ppFetch(chain,onProg,force){const todo=chain.filter(c=>{const T=ppCachedRaw(c.name);return force||!T||Date.now()-T.t>30*DAY});let done=0,total=0;const jobs=[];
   for(const c of todo){const S=ppSamples(c);if(!S)throw new Error('Planen mangler et kjent koordinatsystem ('+(MAP?.crs||'ukjent')+')');total+=S.length;jobs.push({c,S,z:new Array(S.length).fill(null),src:new Set()})}
   const batches=[];jobs.forEach(j=>{for(let i=0;i<j.S.length;i+=50)batches.push({j,i,ks:j.S.ks,pts:j.S.slice(i,i+50)})});
-  const run=async b=>{const q=encodeURIComponent(JSON.stringify(b.pts.map(p=>[p.e,p.n])));let res;
-    try{res=await fetch(`${TERR_API}?koordsys=${b.ks}&geojson=false&punkter=${q}`)}catch(e){throw new Error('Fikk ikke kontakt med Kartverkets høydedata. Forhåndsvisningen i Claude stenger for eksterne tjenester; åpne vieweren fra GitHub Pages eller som lokal fil.')}
-    if(!res.ok)throw new Error('Kartverket svarte '+res.status);const js=await res.json(),P=js.punkter||js.points||[];
+  // gentle on Kartverket's free API: two requests at a time, a short pause between rounds, a 20 s timeout per request,
+  // and up to 4 retries with growing waits (honouring Retry-After) when it answers 429/5xx or does not answer at all
+  const wait=ms=>new Promise(r=>setTimeout(r,ms));onProg&&onProg(0,total);
+  const run=async b=>{const q=encodeURIComponent(JSON.stringify(b.pts.map(p=>[p.e,p.n])));let res,last='';
+    for(let k=0;k<5;k++){if(k){const ra=+res?.headers?.get?.('retry-after');onProg&&onProg(done,total,k);await wait(isFinite(ra)&&ra>0?Math.min(ra,60)*1e3:[0,1500,4000,10000,20000][k])}
+      const ac=new AbortController(),to=setTimeout(()=>ac.abort(),20000);
+      try{res=await fetch(`${TERR_API}?koordsys=${b.ks}&geojson=false&punkter=${q}`,{signal:ac.signal})}catch(e){res=null;last=e.name==='AbortError'?'svarte ikke innen 20 s':'';if(!last&&!k)throw new Error('Fikk ikke kontakt med Kartverkets høydedata. Forhåndsvisningen i Claude stenger for eksterne tjenester; åpne vieweren fra GitHub Pages eller som lokal fil.');continue}finally{clearTimeout(to)}
+      if(res.ok)break;last='svarte '+res.status+(res.status===429?' (for mange forespørsler)':'');if(res.status!==429&&res.status<500)break}
+    if(!res||!res.ok)throw new Error('Kartverket '+(last||'svarte ikke')+'. Prøv igjen om litt.');const js=await res.json(),P=js.punkter||js.points||[];
     P.forEach((p,k)=>{const z=p.z??p.hoyde??null;b.j.z[b.i+k]=z==null||!isFinite(+z)?null:+z;if(p.datakilde)b.j.src.add(p.datakilde)});done+=b.pts.length;onProg&&onProg(done,total)};
-  for(let k=0;k<batches.length;k+=4)await Promise.all(batches.slice(k,k+4).map(run));
+  for(let k=0;k<batches.length;k+=2){if(k)await wait(150);await Promise.all(batches.slice(k,k+2).map(run))}
   jobs.forEach(j=>{const pts=j.S.map((p,i)=>[p.st,j.z[i]]).filter(p=>p[1]!=null);localStorage.setItem(ppKey(j.c.name),JSON.stringify({t:Date.now(),src:[...j.src],step:ppStep(j.c.s1-j.c.s0),pts}))});
   return jobs.length}
 // the profile's own «X»: the main line (repLast.X), or one side road / other location on its own, along its own stations
 function ppX(){const X=repLast?.X;if(!X||!String(ppArea).startsWith('loc:'))return X;const nm=ppArea.slice(4),l=MAP?.locs?.find(l=>l.name===nm&&l.cl.length>1);if(!l)return X;
   const ss=l.cl.map(p=>p[0]),s0=Math.min(...ss),s1=Math.max(...ss),c={id:l.id,name:l.name,l,s0,s1,base:0,rev:false};
   return {chain:[c],pos:(n,st)=>n===l.name&&st!==''&&st!=null&&isFinite(+st)?Math.max(0,Math.min(s1-s0,+st-s0)):null,tot:s1-s0,bounds:[0,s1-s0],cuts:[],areas:[{name:l.name}],skip:X.skip,split:true,single:true}}
-async function ppGetTerrain(again,auto){const X=ppX();if(again)X.chain.forEach(c=>localStorage.removeItem(ppKey(c.name)));ppBusy='Henter terreng …';ppBar();
-  try{const n=await ppFetch(X.chain,(d,t)=>{ppBusy=`Henter terreng … ${Math.round(d/t*100)} %`;const sp=$('#rppbar .ppst');if(sp)sp.textContent=ppBusy});if(n&&!auto)repNote('Terrenghøyder hentet fra Kartverket')}
+async function ppGetTerrain(again,auto){const X=ppX();ppBusy='Henter terreng … 0 %';ppBar();
+  // «på nytt» keeps the old terrain until the new one has arrived, so a failed fetch loses nothing
+  try{const n=await ppFetch(X.chain,(d,t,tr)=>{ppBusy=`Henter terreng … ${t?Math.round(d/t*100):0} %`+(tr?` · Kartverket svarer tregt, prøver igjen (${tr}/4)`:'');const sp=$('#rppbar .ppst');if(sp)sp.textContent=ppBusy},again);if(n&&!auto)repNote('Terrenghøyder hentet fra Kartverket')}
   catch(e){if(!auto)repNote(e.message);else ppFail=e.message}finally{ppBusy=null;ppBar();ppDraw()}}
 function ppBar(){const X0=repLast?.X,bar=$('#rppbar');if(!X0?.chain?.length){bar.innerHTML='';$('#rppareas').innerHTML='';return}
   const mainN=new Set(X0.chain.map(c=>c.name)),side=[...new Set((repLast?.B?.side||[]).flat())],others=(MAP?.locs||[]).filter(l=>l.cl.length>1&&l.name&&!mainN.has(l.name)&&!X0.skip.includes(l.name)).map(l=>l.name);
