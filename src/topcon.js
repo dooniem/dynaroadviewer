@@ -394,7 +394,15 @@ function tpPrint(A){const ps=[...A.by.values()].find(o=>o._cls==='presentation__
   return o}
 /* ---------- task details (DynaRoad's task property dialog: Quantities, Hauls, Allowed hauls, Resources, Predecessors, Successors, Actuals, Comment) ---------- */
 // cells: number {n,d} | date {t} | string. Units go in the column header, not in the cells.
-function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._cls!=='domain__Task')return null;
+// several selected tasks: all their hauls in one tree (with sum) plus one quantity row per task
+function tpDetailsMulti(A,ids){const get=k=>k&&A.by.get(k);ids=[...new Set(ids)].filter(i=>get(i)?._cls==='domain__Task');if(!ids.length)return null;if(ids.length===1)return tpDetails(A,ids[0]);
+  const d=tpDetails(A,ids[0],ids),N=(n,k=2)=>n==null||!isFinite(n)?'':{n:+n,d:k};const T=ids.map(get),units=[...new Set(T.map(t=>get(t.material)?.unit||''))],u1=units.length===1?units[0]:'';
+  const rows=T.map(t=>{const iv=(t.intervals||[]).filter(v=>v&&v.length>=2),m=get(t.material),q=iv.reduce((s,v)=>s+(+v[2]||0)*Math.abs(v[1]-v[0]),0),lo=Math.min(...iv.map(v=>Math.min(v[0],v[1]))),hi=Math.max(...iv.map(v=>Math.max(v[0],v[1])));
+    return [tpTaskName(t,get),m?.name||'',m?tpMassUsage(m):'',get(t.location)?.name||'',N(isFinite(lo)?lo:null),N(isFinite(hi)?hi:null),!q&&m&&tpMassUsage(m)==='Facility'?'Ubegrenset':N(q),u1?'':(m?.unit||'')]});
+  const qt={id:'q',label:'Quantities',cols:[['Aktivitet'],['Material'],['Mass usage'],['Location'],['Start station','m'],['End station','m'],['Quantity',u1],['Unit']],rows,
+    foot:u1?['Sum','','','','','',N(rows.reduce((s,r)=>s+(r[6]&&r[6].n||0),0)),'']:null,empty:''};
+  return {title:ids.length+' valgte aktiviteter',sub:T.slice(0,4).map(t=>tpTaskName(t,get)).join(', ')+(T.length>4?' …':''),tabs:[d.tabs.find(x=>x.id==='h'),qt].filter(Boolean),multi:true}}
+function tpDetails(A,id,ids){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._cls!=='domain__Task')return null;
   const all=[...by.values()],mat=get(t.material),unit=mat?.unit||'';
   const nm=k=>{const o=get(k);if(!o)return '';return o._cls==='domain__Task'?tpTaskName(o,get):o.name||String(o.id??'')};
   const hrs=s=>{const m=String(s||'').match(/^(-?\d+):(\d+):(\d+)/);return m?+m[1]+m[2]/60+m[3]/3600:null};
@@ -406,7 +414,7 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   tabs.push({id:'q',label:'Quantities',cols:[['Start station','m'],['End station','m'],['Quantity',unit]],rows:iv.map((v,i)=>[N(v[0]),N(v[1]),N(qs[i])]),
     foot:iv.length?['Sum','',!qs.some(x=>x)&&tpMassUsage(mat)==='Facility'?'Ubegrenset':N(qs.reduce((s,x)=>s+x,0))]:null,empty:'Aktiviteten har ingen mengdeintervaller.'});
   // Hauls: parent = source task, destination = receiving task
-  const hs=all.filter(o=>o._cls==='domain__Haul'&&(o.parent===id||o.destination===id));
+  const S=new Set(ids||[id]);const hs=all.filter(o=>o._cls==='domain__Haul'&&(S.has(o.parent)||S.has(o.destination)));
   const hu=h=>get(h.sourceMaterial)?.unit||unit;const hun=[...new Set(hs.map(hu))];
   const f2=v=>(Math.round(v*100)/100).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
   const rng=(a,b)=>a==null||!isFinite(a)?'':f2(a)+' – '+f2(b);
@@ -429,9 +437,10 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   // Topcon's own choice: a task that delivers masses is shown as source first, a task that only receives as destination first
   // material decides cut/fill: a cut material lists destinations it may deliver to, a fill material lists sources it may receive from
   const cut=(mat?.destinations||[]).length>0,fill=(mat?.sources||[]).length>0;
-  const mu=tpMassUsage(mat);const kind=mu==='Cut'?'cut':mu==='Fill'?'fill':mu==='Facility'?(hs.some(h=>h.parent===id)?'cut':'fill'):hs.some(h=>h.parent===id)&&!hs.some(h=>h.destination===id)?'cut':hs.length?'fill':cut?'cut':'fill';const auto=kind==='cut'?'sd':'ds';
-  tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,auto,kind,views:{sd:{cols:cols('Source/Destination'),rows:tree(false)},ds:{cols:cols('Destination/Source'),rows:tree(true)}},
-    cols:cols('Source/Destination'),rows:tree(false),empty:'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
+  const mu=tpMassUsage(mat);const kind=mu==='Cut'?'cut':mu==='Fill'?'fill':mu==='Facility'?(hs.some(h=>h.parent===id)?'cut':'fill'):hs.some(h=>h.parent===id)&&!hs.some(h=>h.destination===id)?'cut':hs.length?'fill':cut?'cut':'fill';const auto=(ids?(ids.every(x=>hs.some(h=>h.parent===x))?'cut':ids.every(x=>!hs.some(h=>h.parent===x))?'fill':'cut'):kind)==='cut'?'sd':'ds';
+  const TOT=agg(hs),hfoot=hs.length?['Sum ('+hs.length+' hauls)',N(TOT.q),'','','',N(TOT.w),'','','']:null;
+  tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,auto,kind:auto==='sd'?'cut':'fill',views:{sd:{cols:cols('Source/Destination'),rows:tree(false),foot:hfoot},ds:{cols:cols('Destination/Source'),rows:tree(true),foot:hfoot}},
+    cols:cols('Source/Destination'),rows:tree(false),foot:hfoot,empty:ids?'Ingen massetransport (hauls) til eller fra de valgte aktivitetene.':'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
   // Allowed hauls: the material's allowed sources (with conversion factor) and destinations, plus task exceptions
   const U=k=>get(k)?.unit||'';const src=[];(mat?.sources||[]).forEach(e=>{const f=Array.isArray(e[1])?e[1][0]:e[1],ref=Array.isArray(e[1])&&Array.isArray(e[1][1])?e[1][1]:[];
     src.push([get(e[0])?.name||'?',N(f,3),U(e[0])&&unit?U(e[0])+' → '+unit:'']);

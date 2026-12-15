@@ -744,7 +744,15 @@ function tpPrint(A){const ps=[...A.by.values()].find(o=>o._cls==='presentation__
   return o}
 /* ---------- task details (DynaRoad's task property dialog: Quantities, Hauls, Allowed hauls, Resources, Predecessors, Successors, Actuals, Comment) ---------- */
 // cells: number {n,d} | date {t} | string. Units go in the column header, not in the cells.
-function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._cls!=='domain__Task')return null;
+// several selected tasks: all their hauls in one tree (with sum) plus one quantity row per task
+function tpDetailsMulti(A,ids){const get=k=>k&&A.by.get(k);ids=[...new Set(ids)].filter(i=>get(i)?._cls==='domain__Task');if(!ids.length)return null;if(ids.length===1)return tpDetails(A,ids[0]);
+  const d=tpDetails(A,ids[0],ids),N=(n,k=2)=>n==null||!isFinite(n)?'':{n:+n,d:k};const T=ids.map(get),units=[...new Set(T.map(t=>get(t.material)?.unit||''))],u1=units.length===1?units[0]:'';
+  const rows=T.map(t=>{const iv=(t.intervals||[]).filter(v=>v&&v.length>=2),m=get(t.material),q=iv.reduce((s,v)=>s+(+v[2]||0)*Math.abs(v[1]-v[0]),0),lo=Math.min(...iv.map(v=>Math.min(v[0],v[1]))),hi=Math.max(...iv.map(v=>Math.max(v[0],v[1])));
+    return [tpTaskName(t,get),m?.name||'',m?tpMassUsage(m):'',get(t.location)?.name||'',N(isFinite(lo)?lo:null),N(isFinite(hi)?hi:null),!q&&m&&tpMassUsage(m)==='Facility'?'Ubegrenset':N(q),u1?'':(m?.unit||'')]});
+  const qt={id:'q',label:'Quantities',cols:[['Aktivitet'],['Material'],['Mass usage'],['Location'],['Start station','m'],['End station','m'],['Quantity',u1],['Unit']],rows,
+    foot:u1?['Sum','','','','','',N(rows.reduce((s,r)=>s+(r[6]&&r[6].n||0),0)),'']:null,empty:''};
+  return {title:ids.length+' valgte aktiviteter',sub:T.slice(0,4).map(t=>tpTaskName(t,get)).join(', ')+(T.length>4?' …':''),tabs:[d.tabs.find(x=>x.id==='h'),qt].filter(Boolean),multi:true}}
+function tpDetails(A,id,ids){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._cls!=='domain__Task')return null;
   const all=[...by.values()],mat=get(t.material),unit=mat?.unit||'';
   const nm=k=>{const o=get(k);if(!o)return '';return o._cls==='domain__Task'?tpTaskName(o,get):o.name||String(o.id??'')};
   const hrs=s=>{const m=String(s||'').match(/^(-?\d+):(\d+):(\d+)/);return m?+m[1]+m[2]/60+m[3]/3600:null};
@@ -756,7 +764,7 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   tabs.push({id:'q',label:'Quantities',cols:[['Start station','m'],['End station','m'],['Quantity',unit]],rows:iv.map((v,i)=>[N(v[0]),N(v[1]),N(qs[i])]),
     foot:iv.length?['Sum','',!qs.some(x=>x)&&tpMassUsage(mat)==='Facility'?'Ubegrenset':N(qs.reduce((s,x)=>s+x,0))]:null,empty:'Aktiviteten har ingen mengdeintervaller.'});
   // Hauls: parent = source task, destination = receiving task
-  const hs=all.filter(o=>o._cls==='domain__Haul'&&(o.parent===id||o.destination===id));
+  const S=new Set(ids||[id]);const hs=all.filter(o=>o._cls==='domain__Haul'&&(S.has(o.parent)||S.has(o.destination)));
   const hu=h=>get(h.sourceMaterial)?.unit||unit;const hun=[...new Set(hs.map(hu))];
   const f2=v=>(Math.round(v*100)/100).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2,useGrouping:false});
   const rng=(a,b)=>a==null||!isFinite(a)?'':f2(a)+' – '+f2(b);
@@ -779,9 +787,10 @@ function tpDetails(A,id){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||t._c
   // Topcon's own choice: a task that delivers masses is shown as source first, a task that only receives as destination first
   // material decides cut/fill: a cut material lists destinations it may deliver to, a fill material lists sources it may receive from
   const cut=(mat?.destinations||[]).length>0,fill=(mat?.sources||[]).length>0;
-  const mu=tpMassUsage(mat);const kind=mu==='Cut'?'cut':mu==='Fill'?'fill':mu==='Facility'?(hs.some(h=>h.parent===id)?'cut':'fill'):hs.some(h=>h.parent===id)&&!hs.some(h=>h.destination===id)?'cut':hs.length?'fill':cut?'cut':'fill';const auto=kind==='cut'?'sd':'ds';
-  tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,auto,kind,views:{sd:{cols:cols('Source/Destination'),rows:tree(false)},ds:{cols:cols('Destination/Source'),rows:tree(true)}},
-    cols:cols('Source/Destination'),rows:tree(false),empty:'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
+  const mu=tpMassUsage(mat);const kind=mu==='Cut'?'cut':mu==='Fill'?'fill':mu==='Facility'?(hs.some(h=>h.parent===id)?'cut':'fill'):hs.some(h=>h.parent===id)&&!hs.some(h=>h.destination===id)?'cut':hs.length?'fill':cut?'cut':'fill';const auto=(ids?(ids.every(x=>hs.some(h=>h.parent===x))?'cut':ids.every(x=>!hs.some(h=>h.parent===x))?'fill':'cut'):kind)==='cut'?'sd':'ds';
+  const TOT=agg(hs),hfoot=hs.length?['Sum ('+hs.length+' hauls)',N(TOT.q),'','','',N(TOT.w),'','','']:null;
+  tabs.push({id:'h',label:'Hauls',tree:true,count:hs.length,auto,kind:auto==='sd'?'cut':'fill',views:{sd:{cols:cols('Source/Destination'),rows:tree(false),foot:hfoot},ds:{cols:cols('Destination/Source'),rows:tree(true),foot:hfoot}},
+    cols:cols('Source/Destination'),rows:tree(false),foot:hfoot,empty:ids?'Ingen massetransport (hauls) til eller fra de valgte aktivitetene.':'Ingen massetransport (hauls) til eller fra denne aktiviteten.'});
   // Allowed hauls: the material's allowed sources (with conversion factor) and destinations, plus task exceptions
   const U=k=>get(k)?.unit||'';const src=[];(mat?.sources||[]).forEach(e=>{const f=Array.isArray(e[1])?e[1][0]:e[1],ref=Array.isArray(e[1])&&Array.isArray(e[1][1])?e[1][1]:[];
     src.push([get(e[0])?.name||'?',N(f,3),U(e[0])&&unit?U(e[0])+' → '+unit:'']);
@@ -1318,17 +1327,17 @@ function detRender(){const T=DET.tabs.find(x=>x.id===detTab)||DET.tabs[0];detTab
 // tab-separated, headers with units, numbers without thousand separators and with the locale's decimal comma, so Excel splits into columns
 function detTSV(T){const keep=T.cols.map((_,i)=>i===0||T.rows.some(r=>cellTxt(r[i])!==''));const num=c=>(Math.round(c.n*1e6)/1e6).toLocaleString('nb-NO',{useGrouping:false,maximumFractionDigits:6});
   const cell=c=>isNum(c)?num(c):cellTxt(c).replace(/[\t\n]+/g,' ');
-  return [T.cols.filter((_,i)=>keep[i]).map(([h,u])=>u?`${h} [${u}]`:h).join('\t'),...visRows(T).map(r=>r.filter((_,i)=>keep[i]).map((c,i)=>(i===0&&r.lvl?'    '.repeat(r.lvl):'')+cell(c)).join('\t'))].join('\r\n')}
+  return [T.cols.filter((_,i)=>keep[i]).map(([h,u])=>u?`${h} [${u}]`:h).join('\t'),...visRows(T).map(r=>r.filter((_,i)=>keep[i]).map((c,i)=>(i===0&&r.lvl?'    '.repeat(r.lvl):'')+cell(c)).join('\t')),...(T.foot?[T.foot.filter((_,i)=>keep[i]).map(cell).join('\t')]:[])].join('\r\n')}
 async function copyText(t){try{await navigator.clipboard.writeText(t);return true}catch{const ta=document.createElement('textarea');ta.value=t;ta.style.cssText='position:fixed;opacity:0';$('#ddlg').append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch{}ta.remove();return ok}}
 $('#dcopy').onclick=async()=>{const T=DET.tabs.find(x=>x.id===detTab);if(!T?.cols)return;const ok=await copyText(detTSV(T));$('#dcopy span').textContent=ok?`Kopiert ${visRows(T).length} rader`:'Kunne ikke kopiere';setTimeout(()=>{$('#dcopy span').textContent='Kopier tabell'},2500)};
-function openDetails(a){if(!TP||!a)return;const d=tpDetails(TP.A,a.id);if(!d)return;DET=d;d.open=new Set(d.tabs.flatMap(x=>x.views?Object.values(x.views).flatMap(v=>v.rows.filter(r=>r.lvl===0).map(r=>r.key)):x.tree?x.rows.filter(r=>r.lvl===0).map(r=>r.key):[]));select(a,false);$('#dtitle').textContent=d.title;$('#dsub').textContent=d.sub;detRender();const g=$('#ddlg');if(!g.open)g.showModal();g.querySelector('[aria-selected=true]')?.focus()}
+function openDetails(a){if(!TP||!a)return;const multi=selSet.size>1&&selSet.has(a.id);const d=multi?tpDetailsMulti(TP.A,[...selSet.keys()]):tpDetails(TP.A,a.id);if(!d)return;DET=d;if(multi)detTab='h';else try{detTab=localStorage.getItem('dv-dtab')||detTab}catch{}d.open=new Set(d.tabs.flatMap(x=>x.views?Object.values(x.views).flatMap(v=>v.rows.filter(r=>r.lvl===0).map(r=>r.key)):x.tree?x.rows.filter(r=>r.lvl===0).map(r=>r.key):[]));if(!multi)select(a,false);$('#dtitle').textContent=d.title;$('#dsub').textContent=d.sub;detRender();const g=$('#ddlg');if(!g.open)g.showModal();g.querySelector('[aria-selected=true]')?.focus()}
 $('#dbody').addEventListener('click',e=>{const b=e.target.closest('.tg');if(!b)return;const k=b.dataset.k;DET.open.has(k)?DET.open.delete(k):DET.open.add(k);const y=$('#dbody').scrollTop;detRender();$('#dbody').scrollTop=y;$(`#dbody .tg[data-k="${CSS.escape(k)}"]`)?.focus()});
 {const h=$('#dhdir');try{h.value=localStorage.getItem('dv-hdir')||'auto'}catch{}h.onchange=()=>{try{localStorage.setItem('dv-hdir',h.value)}catch{}detRender()}}
 $('#dexp').onclick=()=>{const T=DET.tabs.find(x=>x.id===detTab);T.rows.forEach(r=>{if(r.kids)DET.open.add(r.key)});detRender()};
 $('#dcol').onclick=()=>{const T=DET.tabs.find(x=>x.id===detTab);T.rows.forEach(r=>DET.open.delete(r.key));detRender()};
-$('#dtabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;detTab=b.dataset.t;try{localStorage.setItem('dv-dtab',detTab)}catch{}detRender();$('#dtabs [aria-selected=true]').focus()});
+$('#dtabs').addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;detTab=b.dataset.t;try{if(!DET.multi)localStorage.setItem('dv-dtab',detTab)}catch{}detRender();$('#dtabs [aria-selected=true]').focus()});
 $('#dtabs').addEventListener('keydown',e=>{if(e.key!=='ArrowRight'&&e.key!=='ArrowLeft')return;const i=DET.tabs.findIndex(x=>x.id===detTab),n=DET.tabs.length;detTab=DET.tabs[(i+(e.key==='ArrowRight'?1:n-1))%n].id;detRender();$('#dtabs [aria-selected=true]').focus();e.preventDefault()});
-window.__det={tsv:()=>detTSV(DET.tabs.find(x=>x.id===detTab)),open:openDetails,find:n=>P.activities.find(x=>x.name===n),any:()=>{const H=new Set([...TP.A.by.values()].filter(o=>o._cls==='domain__Haul').map(o=>o.parent));return P.activities.find(x=>H.has(x.id))}};$('#dclose').onclick=()=>$('#ddlg').close();$('#ddlg').addEventListener('click',e=>{if(e.target.id==='ddlg')e.target.close()});
+window.__det={tsv:()=>detTSV(DET.tabs.find(x=>x.id===detTab)),open:openDetails,sel:(a,add)=>select(a,add),n:()=>selSet.size,cm:(a)=>openCm(a,300,300),find:n=>P.activities.find(x=>x.name===n),any:()=>{const H=new Set([...TP.A.by.values()].filter(o=>o._cls==='domain__Haul').map(o=>o.parent));return P.activities.find(x=>H.has(x.id))}};$('#dclose').onclick=()=>$('#ddlg').close();$('#ddlg').addEventListener('click',e=>{if(e.target.id==='ddlg')e.target.close()});
 function showProps(){
   if(!sel){pbody.innerHTML=tipsHtml();return}
   let groups=sel.props;
@@ -2189,6 +2198,7 @@ function openCm(a,x,y,loc){if(a&&a._loc)a=null;if(!a&&!loc){closeCm();return}cmA
   const ln=cmLoc&&P.sections.find(s=>s.id===cmLoc)?.name;cmenu.querySelector('.ch').textContent=a?a.name:ln||'Location';
   const fb=cmenu.querySelector('[data-a=flip]');fb.hidden=!cmLoc||!P.sections.some(s=>s.id===cmLoc)||mode!=='tl';const on=!!cmLoc&&flipSet().has(cmLoc);fb.classList.toggle('on',on);fb.setAttribute('aria-checked',on);
   fb.querySelector('span').textContent=a&&ln?'Speilvend '+ln:'Speilvend profilretning';
+  {const db=cmenu.querySelector('[data-a=det]'),n=a&&selSet.size>1&&selSet.has(a.id)?selSet.size:0;db.lastChild.textContent=n?`Detaljer for ${n} valgte …`:'Detaljer …'}
   {const fa=cmenu.querySelector('[data-a=flipall]'),on2=!!TP&&flipSet().has('layout:'+lsel.value);fa.hidden=fb.hidden;fa.classList.toggle('on',on2);fa.setAttribute('aria-checked',on2)}
   cmenu.querySelector('[data-a=props]').hidden=!a;cmenu.querySelector('[data-a=det]').hidden=!a||!TP;
   const g=a?geoOf(a):null,b=cmenu.querySelector('[data-a=map]');b.hidden=!a;b.disabled=!g;cmenu.querySelector('.cn').textContent=!a||g?'':TP?'Aktiviteten har ingen kartgeometri.':'Kartet krever en .drproj-, .tpp- eller .xml-fil.';
