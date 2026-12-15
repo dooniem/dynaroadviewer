@@ -312,7 +312,7 @@ footer{font-size:12.5px}
 .rmhint{color:var(--mute);flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rmwrap{position:relative;flex:1;min-height:0;display:flex}.rmleg{position:absolute;left:10px;bottom:8px;display:flex;gap:10px;flex-wrap:wrap;color:var(--ink);font-size:12px;padding:4px 8px;border-radius:6px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);max-width:calc(100% - 70px)}#rmfit{position:absolute;right:10px;top:8px;width:28px;height:28px;background:color-mix(in srgb,var(--bg) 94%,transparent)}.rmleg span{display:inline-flex;align-items:center;gap:4px}.rmleg i,.rppart .dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
 #rpmap{position:static;flex:1;min-height:0;width:100%;height:auto;cursor:grab;touch-action:none}
 .rpml{font-size:12.5px;color:var(--mute);line-height:1.45}
-.rpsplits{display:grid;gap:4px}.rpsplit{display:grid;grid-template-columns:22px minmax(0,1fr) 90px 28px;gap:4px;align-items:center}.rpsplit .no{width:20px;height:20px;border-radius:10px;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:11px;font-weight:600}
+.rpsplits{display:grid;gap:4px}.rpsq{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px;margin:2px 0 4px;border-radius:6px;background:light-dark(#fff4e5,#3a2a12);color:light-dark(#7a4300,#f3c58a);font-size:12.5px}.rpsq[hidden]{display:none}.rpsq span{flex:1 1 220px}.rpsplit{display:grid;grid-template-columns:22px minmax(0,1fr) 90px 28px;gap:4px;align-items:center}.rpsplit .no{width:20px;height:20px;border-radius:10px;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:11px;font-weight:600}
 .rpsplit .btn.ib{width:28px;height:30px;background:none;border-color:transparent;box-shadow:none;color:var(--mute)}
 .rppart .rpch b{flex:1;font-size:13px}.rpsub2{font-size:12px;color:var(--mute);line-height:1.4}.rpchips{display:flex;flex-wrap:wrap;gap:4px}.rpchips:empty{display:none}.rpchips .chip{cursor:grab}.rpchips .rpmore{height:24px;font-size:12px;padding:0 8px}
 .rppart.drop{outline:2px dashed var(--acc);outline-offset:-2px;background:color-mix(in srgb,var(--acc) 6%,var(--bg))}.rppart.off{background:color-mix(in srgb,var(--panel) 60%,var(--bg))}
@@ -2532,7 +2532,7 @@ const rpNum=v=>{const x=String(v??'').replace(/\s/g,'').replace(',','.');return 
 const rpN0=v=>Math.round(v).toLocaleString('nb-NO');
 const rpF2=v=>(+v).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:3});
 const IC_X='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>',IC_P='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg>',IC_T='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6"/></svg>',IC_TW='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-function rpNew(base){const r=base?{...JSON.parse(JSON.stringify(base)),id:rpId('r:')}:{id:rpId('r:'),name:'Massebalanse',areas:[],parts:{splits:[],names:[],exclude:[],extra:[]},groups:TP?tpBalSuggest(TP.A):[]};
+function rpNew(base){const r=base?{...JSON.parse(JSON.stringify(base)),id:rpId('r:')}:{id:rpId('r:'),name:'Massebalanse',areas:[],parts:{v:2,splits:[],order:[],ids:[1],free:[],nm:{},nid:2,exclude:[],extra:[]},groups:TP?tpBalSuggest(TP.A):[]};
   const names=new Set(RP.map(x=>x.name));let nm=base?(base.name||'Massebalanse')+' (kopi)':r.name,i=2;const stem=nm;while(names.has(nm))nm=stem+' '+i++;r.name=nm;RP.push(r);saveRP();return r}
 function repKeep(){const f=TP?.fl?.rep;if(!f)return null;try{return tpFilterFn(TP.A,f).fn}catch{return null}}
 function repList(){const L=$('#rplist');L.innerHTML=RP.map(r=>`<li><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===repCur}"><span>${esc(r.name||'Uten navn')}</span><small>${r.parts?((r.parts.splits||[]).length+' splitt'+((r.parts.splits||[]).length===1?'':'er')):(r.areas||[]).length?(r.areas.length+' område'+(r.areas.length===1?'':'r')):'Hele planen'} · ${(r.groups||[]).map(g=>g.name).join(', ')||'ingen grupper'}</small></button></li>`).join('')||'';
@@ -2598,7 +2598,7 @@ function repEditor(){const r=rpGet(),E=$('#rped');if(!r){E.innerHTML='';return}c
   // areas
   document.querySelectorAll('#rped [data-pm]').forEach(b=>{const on=(b.dataset.pm==='split')===!!r.parts;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
     b.onclick=()=>{if(on)return;if(b.dataset.pm==='manual'){const X=repResolve(r);r._parts=r.parts;r.areas=X.areas.map(a=>({id:rpId('a'),name:a.name,segs:a.segs.map(x=>({...x,from:x.from===''?'':Math.round(x.from*10)/10,to:x.to===''?'':Math.round(x.to*10)/10})),side:true,exclude:a.exclude}));delete r.parts}
-      else{r._areas=r.areas;r.parts=r._parts||{splits:[],names:[],exclude:[],extra:[]};delete r._parts}repChanged(true)}});
+      else{r._areas=r.areas;r.parts=r._parts||{v:2,splits:[],order:[],ids:[1],free:[],nm:{},nid:2,exclude:[],extra:[]};delete r._parts}repChanged(true)}});
   document.querySelectorAll('#rped .rpman').forEach(e=>e.hidden=!!r.parts);if(r.parts)repSplitEditor(r,$('#rpsplitbox'));
   const AB=$('#rpareas');(r.parts?[]:r.areas||[]).forEach((a,ai)=>{const c=document.createElement('div');c.className='rpcard';
     c.innerHTML=`<div class="rpch"><input aria-label="Områdenavn" value="${esc(a.name||'')}" placeholder="Områdenavn"><button class="btn ib" type="button" aria-label="Slett området" title="Slett området">${IC_T}</button></div>`;
@@ -2718,20 +2718,42 @@ function repChain(){if(!TP)return [];if(!MAP||MAP.src!==TP)mapBuild();const m=MA
   return (ml.ids||[]).map(id=>{const l=m.locById.get(id);if(!l||l.cl.length<2)return null;return {id,name:l.name,l,rev:!!ml.rev?.get(id),s0:Math.min(l.s0,l.s1),s1:Math.max(l.s0,l.s1)}}).filter(Boolean)}
 function repResolve(r){if(!r.parts)return {areas:r.areas||[],skip:[]};const P=r.parts,ex=new Set(P.exclude||[]),ch=repChain();
   let base=0;ch.forEach(c=>{c.base=base;base+=c.s1-c.s0});const tot=base;
-  const pos=(name,st)=>{const c=ch.find(c=>c.name===name);if(!c||!isFinite(+st))return null;const s=Math.max(c.s0,Math.min(c.s1,+st));return c.base+(c.rev?c.s1-s:s-c.s0)};
-  const cuts=[...new Set((P.splits||[]).map(x=>pos(x.loc,x.st)).filter(v=>v!=null&&v>1e-6&&v<tot-1e-6))].sort((a,b)=>a-b),bounds=[0,...cuts,tot],areas=[];
-  const nA=Math.max(bounds.length-1,P.count||1);
+  const pos=(name,st)=>{const c=ch.find(c=>c.name===name);if(!c||st===''||st==null||!isFinite(+st))return null;const s=Math.max(c.s0,Math.min(c.s1,+st));return c.base+(c.rev?c.s1-s:s-c.s0)};
+  const val=[];(P.splits||[]).forEach(s=>{if(!s.id)s.id=rpId('s');const p=pos(s.loc,s.st);if(p==null||p<=1e-6||p>=tot-1e-6||val.some(v=>Math.abs(v.p-p)<1e-6))return;val.push({id:s.id,p})});val.sort((a,b)=>a.p-b.p);
+  rpSyncIds(P,val,tot);
+  const cuts=val.map(v=>v.p),bounds=[0,...cuts,tot],areas=[],AID=[...P.ids,...P.free],nA=AID.length,aidx=id=>{const i=AID.indexOf(id);return i<0?0:i};
   for(let i=0;i<nA;i++){const a=i<bounds.length-1?bounds[i]:NaN,b=i<bounds.length-1?bounds[i+1]:NaN,segs=[];
     if(isFinite(a))ch.forEach(c=>{if(ex.has(c.name))return;const lo=Math.max(a,c.base),hi=Math.min(b,c.base+c.s1-c.s0);if(hi-lo<=1e-6)return;
       const st=p=>c.rev?c.s1-(p-c.base):c.s0+(p-c.base),x=st(lo),y=st(hi),atS=lo<=c.base+1e-6,atE=hi>=c.base+c.s1-c.s0-1e-6,lowO=c.rev?atE:atS,highO=c.rev?atS:atE;
       segs.push({loc:c.name,from:lowO?'':Math.min(x,y),to:highO?'':Math.max(x,y)})});
-    (P.extra||[]).filter(e=>Math.min(e.area,nA-1)===i&&!ex.has(e.loc)).forEach(e=>segs.push({loc:e.loc,from:'',to:''}));
-    areas.push({name:(P.names||[])[i]||('Område '+(i+1)),segs,side:true,exclude:[...ex]})}
+    (P.extra||[]).filter(e=>aidx(e.area)===i&&!ex.has(e.loc)).forEach(e=>segs.push({loc:e.loc,from:'',to:''}));
+    areas.push({name:P.nm[AID[i]]||('Område '+AID[i]),aid:AID[i],segs,side:true,exclude:[...ex]})}
+  const li=aidx(Math.min(...AID));
   // everything else that has tasks (no coordinates, or not connected to the main line) goes to Område 1 until the user moves it
   const get=k=>TP.A.by.get(k),G=tpBalAreas(TP.A,areas),chainN=new Set(ch.map(c=>c.name)),xN=new Set((P.extra||[]).map(e=>e.loc)),loose=[];
   const reached=new Set([...G.segs.keys(),...G.whole.keys()].map(id=>get(id)?.name));
-  [...new Set(tpLeaves(TP.A).map(t=>get(t.location)?.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nb',{numeric:true})).forEach(n=>{if(ex.has(n)||chainN.has(n)||xN.has(n)||reached.has(n))return;loose.push(n);areas[0].segs.push({loc:n,from:'',to:''})});
-  return {areas,skip:[...ex],chain:ch,cuts,bounds,tot,pos,split:true,loose}}
+  [...new Set(tpLeaves(TP.A).map(t=>get(t.location)?.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nb',{numeric:true})).forEach(n=>{if(ex.has(n)||chainN.has(n)||xN.has(n)||reached.has(n))return;loose.push(n);areas[li].segs.push({loc:n,from:'',to:''})});
+  return {areas,skip:[...ex],chain:ch,cuts,bounds,tot,pos,split:true,loose,looseIdx:li,aidx}}
+/* Stable area ids for «Del hovedlinja», so adding a split never renames or moves the areas you already have.
+   P.ids = area id per main-line piece (line order), P.free = areas without main line, P.nm = {id:name}, P.order = split ids (line order) at last sync.
+   A new split cuts one piece in two: the old area keeps the part next to its existing split, the new area gets the open end of the line
+   (so building high→low and low→high both work). Between two splits the smaller part becomes the new area. Removing a split merges into the older area. */
+function rpSyncIds(P,val,tot){const cur=val.map(v=>v.id),P2=new Map(val.map(v=>[v.id,v.p]));
+  if(P.v!==2){const nI=val.length+1,nA=Math.max(nI,P.count||1);P.ids=[...Array(nI)].map((_,i)=>i+1);P.free=[];for(let i=nI;i<nA;i++)P.free.push(i+1);
+    P.nm={};(P.names||[]).forEach((n,i)=>{if(n&&i<nA)P.nm[i+1]=n});P.extra=(P.extra||[]).map(e=>({...e,area:Math.min(+e.area||0,nA-1)+1}));P.nid=nA+1;P.order=cur;P.v=2;delete P.names;delete P.count;return}
+  P.nm=P.nm||{};P.free=P.free||[];P.extra=P.extra||[];let W=[...(P.order||[])],A=[...(P.ids||[])];
+  if(A.length!==W.length+1){A=[...Array(W.length+1)].map(()=>P.nid++)}
+  if(W.join('|')===cur.join('|')){P.ids=A;return}
+  const del=id=>{const j=W.indexOf(id);if(j<0)return;const keep=Math.min(A[j],A[j+1]),drop=Math.max(A[j],A[j+1]);A.splice(j,2,keep);W.splice(j,1);P.extra.forEach(e=>{if(e.area===drop)e.area=keep});delete P.nm[drop]};
+  W.filter(id=>!P2.has(id)).forEach(del);
+  // splits that moved past others: longest common subsequence keeps the rest in place
+  const a=W,b=cur.filter(id=>W.includes(id)),L=[...Array(a.length+1)].map(()=>new Array(b.length+1).fill(0));
+  for(let i=a.length-1;i>=0;i--)for(let j=b.length-1;j>=0;j--)L[i][j]=a[i]===b[j]?L[i+1][j+1]+1:Math.max(L[i+1][j],L[i][j+1]);
+  const keepS=new Set();for(let i=0,j=0;i<a.length&&j<b.length;){if(a[i]===b[j]){keepS.add(a[i]);i++;j++}else if(L[i+1][j]>=L[i][j+1])i++;else j++}
+  [...W].filter(id=>!keepS.has(id)).forEach(del);
+  cur.filter(id=>!W.includes(id)).forEach(id=>{const p=P2.get(id),k=W.filter(x=>P2.get(x)<p).length,lo=k?P2.get(W[k-1]):0,hi=k<W.length?P2.get(W[k]):tot,loO=k===0,hiO=k===W.length;
+    const side=loO&&hiO?'hi':loO?'lo':hiO?'hi':(p-lo<hi-p?'lo':'hi'),nid=P.nid++;A.splice(side==='lo'?k:k+1,0,nid);W.splice(k,0,id)});
+  P.order=W;P.ids=A}
 // map in the result pane
 let rmv=null,rmTool='split',rmArea=0,rmHov=null,rmDrag=null,rmW=0,rmH=0;
 const rmc=()=>$('#rpmap');
@@ -2783,8 +2805,8 @@ function rmInBox(x0,y0,x1,y1){const [ax,bx]=[Math.min(x0,x1),Math.max(x0,x1)],[a
 function rmApply(locs){const r=rpGet();if(!r?.parts||!locs.length)return;const P=r.parts,X=repLast.X,chain=new Set(X.chain.map(c=>c.name));P.exclude=P.exclude||[];P.extra=P.extra||[];
   const names=[...new Set(locs.map(l=>l.name).filter(Boolean))];
   if(rmTool==='ex'){const all=names.every(n=>P.exclude.includes(n));P.exclude=all?P.exclude.filter(n=>!names.includes(n)):[...new Set([...P.exclude,...names])];repNote(all?`${names.length} location${names.length===1?'':'s'} tatt med igjen`:`${names.length} location${names.length===1?'':'s'} utelatt`)}
-  else{const add=names.filter(n=>!chain.has(n));P.extra=P.extra.filter(e=>!add.includes(e.loc)).concat(add.map(n=>({loc:n,area:rmArea})));P.exclude=P.exclude.filter(n=>!add.includes(n));
-    repNote(add.length?`${add.length} location${add.length===1?'':'s'} lagt i ${(P.names||[])[rmArea]||'Område '+(rmArea+1)}`:'Hovedlinja deles med splitter, ikke ved å velge den')}
+  else{const add=names.filter(n=>!chain.has(n));P.extra=P.extra.filter(e=>!add.includes(e.loc)).concat(add.map(n=>({loc:n,area:X.areas[rmArea]?.aid??1})));P.exclude=P.exclude.filter(n=>!add.includes(n));
+    repNote(add.length?`${add.length} location${add.length===1?'':'s'} lagt i ${X.areas[rmArea]?.name||'området'}`:'Hovedlinja deles med splitter, ikke ved å velge den')}
   repChanged(true)}
 function rmBar(){const L=repLast,P=L?.r?.parts;const bar=$('#rpmbar');if(!P){bar.innerHTML='';return}const n=L.X.areas.length;if(rmArea>=n)rmArea=n-1;
   bar.innerHTML=`<div class="grp" role="group" aria-label="Verktøy i kartet"><button type="button" class="btn${rmTool==='split'?' on':''}" data-t="split" aria-pressed="${rmTool==='split'}" title="Pek langs hovedlinja og klikk for å dele. Klikk på en splitt for å fjerne den.">Splitt</button><button type="button" class="btn${rmTool==='add'?' on':''}" data-t="add" aria-pressed="${rmTool==='add'}" title="Klikk eller dra en boks rundt locations som skal høre til området du velger. Det holder at boksen berører dem.">Legg i område</button><button type="button" class="btn${rmTool==='ex'?' on':''}" data-t="ex" aria-pressed="${rmTool==='ex'}" title="Klikk eller dra en boks rundt locations som ikke skal være med. Gjør det samme igjen for å ta dem med.">Utelat</button></div>
@@ -2816,26 +2838,42 @@ $('#rmfit').onclick=()=>{rmFit();rmDraw()};
   c.addEventListener('dblclick',()=>{rmFit();rmDraw()});
   new ResizeObserver(()=>rmDraw()).observe(c)}
 let rpLooseAll=false;
-function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(TP.A),chainN=X.chain.map(c=>c.name);P.splits=P.splits||[];P.extra=P.extra||[];P.exclude=P.exclude||[];P.names=P.names||[];
-  const nParts=X.bounds.length-1;
+function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(TP.A),chainN=X.chain.map(c=>c.name);P.splits=P.splits||[];P.extra=P.extra||[];P.exclude=P.exclude||[];P.nm=P.nm||{};P.free=P.free||[];
+  const nParts=X.bounds.length-1,seq=X.areas.every((a,i)=>a.aid===i+1);
   box.innerHTML=`<p>Alt i planen er med. Del hovedlinja med splitter, i kartet eller med pel her. Sideveger følger området der de kobler seg på. Dra en location til et annet område for å flytte den.</p>
     <div class="rpml">${X.chain.length?'Hovedlinje: '+X.chain.map(c=>esc(c.name)).join(' → '):'Fant ingen hovedlinje med senterlinje. Bruk områdene under.'}</div>
-    <div class="rpsplits" id="rpsplits"></div><div class="rpacts">${X.chain.length?`<button class="btn" type="button" id="rpaddS">${IC_P}<span>Splitt</span></button>`:''}<button class="btn" type="button" id="rpaddP">${IC_P}<span>Nytt område</span></button></div>
+    <div class="rpsplits" id="rpsplits"></div><div class="rpacts">${X.chain.length?`<button class="btn" type="button" id="rpaddS">${IC_P}<span>Splitt</span></button>`:''}<button class="btn" type="button" id="rpaddP">${IC_P}<span>Nytt område</span></button>${seq?'':`<button class="btn" type="button" id="rprenum" title="Gi områdene nummer 1, 2, 3 … i rekkefølgen langs hovedlinja. Navn du har skrevet selv beholdes.">Nummerer langs linja</button>`}</div>
     <div id="rpparts" class="rpsec"></div>`;
   const SB=$('#rpsplits');[...P.splits].map((s,i)=>({s,i,p:X.pos(s.loc,s.st)??Infinity})).sort((a,b)=>a.p-b.p).forEach(({s,i},k)=>{const row=document.createElement('div');row.className='rpsplit';
-    row.innerHTML=`<span class="no">${k+1}</span><select aria-label="Location">${chainN.map(n=>`<option ${n===s.loc?'selected':''}>${esc(n)}</option>`).join('')}</select><input class="num" inputmode="decimal" aria-label="Pel" value="${s.st??''}"><button class="btn ib" type="button" aria-label="Fjern splitten" title="Fjern splitten">${IC_X}</button>`;
-    const [,ls,si,rm]=row.children;ls.onchange=()=>{s.loc=ls.value;repChanged()};si.oninput=()=>{const v=rpNum(si.value);if(v!==''){s.st=v;repChanged()}};si.onchange=()=>repChanged(true);rm.onclick=()=>{P.splits.splice(i,1);repChanged(true)};SB.append(row)});
-  const aS=$('#rpaddS');if(aS)aS.onclick=()=>{const c=X.chain[0];P.splits.push({loc:c.name,st:Math.round((c.s0+c.s1)/2)});repChanged(true);[...$('#rpsplits').querySelectorAll('input')].at(-1)?.focus()};
-  $('#rpaddP').onclick=()=>{P.count=Math.max(P.count||1,X.areas.length)+1;repChanged(true)};
+    const on=X.pos(s.loc,s.st)!=null&&s.st!=='';
+    row.innerHTML=`<span class="no">${on?k+1:'ny'}</span><select aria-label="Location">${chainN.map(n=>`<option ${n===s.loc?'selected':''}>${esc(n)}</option>`).join('')}</select><input class="num" inputmode="decimal" aria-label="Pel" placeholder="pel" value="${s.st??''}"><button class="btn ib" type="button" aria-label="Fjern splitten" title="Fjern splitten">${IC_X}</button><div class="rpsq" hidden></div>`;
+    const [,ls,si,rm,sq]=row.children;
+    // apply when the value is done (Enter / leaving the field), never per keystroke; check range and order first
+    const apply=()=>{const c=X.chain.find(c=>c.name===ls.value),v=rpNum(si.value);si.setCustomValidity('');sq.hidden=true;
+      if(v===''){if(si.value.trim()){si.setCustomValidity('Skriv et tall');si.reportValidity()}return}
+      if(c&&(v<c.s0-1e-6||v>c.s1+1e-6)){si.setCustomValidity(`${c.name} går fra pel ${nb(c.s0,0)} til ${nb(c.s1,0)}`);si.reportValidity();return}
+      const p=X.pos(ls.value,v),oth=P.splits.filter(x=>x!==s).map(x=>X.pos(x.loc,x.st)).filter(x=>x!=null);
+      if(oth.some(q=>Math.abs(q-p)<1e-6)){si.setCustomValidity('Det er allerede en splitt her');si.reportValidity();return}
+      const p0=on?X.pos(s.loc,s.st):null,crossed=p0==null?0:oth.filter(q=>(q-p0)*(q-p)<0).length;
+      const go=()=>{s.loc=ls.value;s.st=v;repChanged(true)};
+      if(!crossed){go();return}
+      sq.hidden=false;sq.innerHTML=`<span>Pel ${nb(v,0)} ligger forbi ${crossed===1?'en annen splitt':crossed+' andre splitter'}, så områdene mellom blir slått sammen og delt på nytt. Skrivefeil?</span><button type="button" class="btn">Flytt likevel</button><button type="button" class="btn">Angre</button>`;
+      const [,yes,no]=sq.children;yes.onclick=go;no.onclick=()=>{ls.value=s.loc;si.value=s.st??'';sq.hidden=true};no.focus()};
+    ls.onchange=()=>{if(si.value.trim())apply()};si.onchange=apply;si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}};si.oninput=()=>si.setCustomValidity('');
+    rm.onclick=()=>{P.splits.splice(i,1);repChanged(true)};SB.append(row)});
+  const aS=$('#rpaddS');if(aS)aS.onclick=()=>{const c=X.chain[0];P.splits.push({id:rpId('s'),loc:c.name,st:''});repChanged(true);[...$('#rpsplits').querySelectorAll('input')].at(-1)?.focus()};
+  $('#rpaddP').onclick=()=>{P.free.push(P.nid++);repChanged(true)};
+  const rn=$('#rprenum');if(rn)rn.onclick=()=>{const map=new Map(X.areas.map((a,i)=>[a.aid,i+1])),nm={};Object.entries(P.nm).forEach(([k,v])=>{if(map.has(+k))nm[map.get(+k)]=v});
+    P.nm=nm;P.ids=P.ids.map(id=>map.get(id)??id);P.free=P.free.map(id=>map.get(id)??id);P.extra.forEach(e=>{if(map.has(e.area))e.area=map.get(e.area)});P.nid=X.areas.length+1;repChanged(true)};
   const PB=$('#rpparts'),side=repLast?.B?.side||[];const loose=new Set(X.loose||[]);
   const chip=(n,ai,kind)=>`<span class="chip${kind==='off'?' off':''}" draggable="true" data-loc="${esc(n)}" title="${kind==='loose'?'Ingen kobling til hovedlinja: lagt her automatisk. Dra for å flytte.':kind==='off'?'Utelatt. Dra til et område eller klikk + for å ta med.':'Lagt her av deg. Dra for å flytte.'}"><span>${esc(n)}</span><button type="button" data-act="${kind==='off'?'in':'ex'}" aria-label="${kind==='off'?'Ta med':'Utelat'} ${esc(n)}">${kind==='off'?IC_P:IC_X}</button></span>`;
   X.areas.forEach((a,i)=>{const c=document.createElement('div');c.className='rpcard rppart';c.dataset.ai=i;
-    const mainSegs=a.segs.filter(s=>chainN.includes(s.loc)).map(s=>esc(s.loc)+(s.from===''&&s.to===''?'':' '+(s.from===''?'start':nb(+s.from,0))+'–'+(s.to===''?'slutt':nb(+s.to,0)))),mine=P.extra.filter(e=>Math.min(e.area,X.areas.length-1)===i).map(e=>e.loc).filter(n=>!P.exclude.includes(n)),lz=i===0?[...loose]:[];
+    const mainSegs=a.segs.filter(s=>chainN.includes(s.loc)).map(s=>esc(s.loc)+(s.from===''&&s.to===''?'':' '+(s.from===''?'start':nb(+s.from,0))+'–'+(s.to===''?'slutt':nb(+s.to,0)))),mine=P.extra.filter(e=>X.aidx(e.area)===i).map(e=>e.loc).filter(n=>!P.exclude.includes(n)),lz=i===X.looseIdx?[...loose]:[];
     c.innerHTML=`<div class="rpch"><i class="dot" style="background:${rpCol(i)}"></i><input aria-label="Områdenavn" value="${esc(a.name)}">${i>=Math.max(1,nParts)?`<button class="btn ib" type="button" aria-label="Slett området" title="Slett området (locationene går tilbake til Område 1)">${IC_T}</button>`:''}</div>
       ${mainSegs.length?`<div class="rpsub2">Hovedlinje: ${mainSegs.join(', ')}</div>`:''}${(side[i]||[]).length?`<div class="rpsub2">Sideveger: ${side[i].map(esc).join(', ')}</div>`:''}
       <div class="rpchips">${mine.map(n=>chip(n,i,'mine')).join('')}${(rpLooseAll?lz:lz.slice(0,6)).map(n=>chip(n,i,'loose')).join('')}${lz.length>6?`<button type="button" class="btn rpmore">${rpLooseAll?'Vis færre':'Vis alle '+lz.length+' uten kobling'}</button>`:''}</div><input list="rpdl-loc" class="rpadd" placeholder="Legg til location …" aria-label="Legg til location i ${esc(a.name)}">`;
-    const ni=c.querySelector('.rpch input');ni.oninput=()=>{P.names[i]=ni.value;repChanged()};
-    const del=c.querySelector('.rpch .btn');if(del)del.onclick=()=>{P.extra=P.extra.filter(e=>e.area!==i).map(e=>e.area>i?{...e,area:e.area-1}:e);P.names.splice(i,1);P.count=Math.max(1,(P.count||X.areas.length)-1);repChanged(true)};
+    const ni=c.querySelector('.rpch input');ni.oninput=()=>{if(ni.value.trim())P.nm[a.aid]=ni.value;else delete P.nm[a.aid];repChanged()};
+    const del=c.querySelector('.rpch .btn');if(del)del.onclick=()=>{const to=Math.min(...X.areas.filter(x=>x.aid!==a.aid).map(x=>x.aid));P.extra.forEach(e=>{if(e.area===a.aid)e.area=to});P.free=P.free.filter(x=>x!==a.aid);delete P.nm[a.aid];repChanged(true)};
     const inp=c.querySelector('.rpadd'),add=()=>{const v=cat.location.find(n=>n===inp.value)||cat.location.find(n=>n.toLowerCase()===inp.value.trim().toLowerCase());if(!v){inp.setCustomValidity('Velg en location fra lista');inp.reportValidity();return}
       if(chainN.includes(v)){inp.setCustomValidity('Hovedlinja deles med splitter');inp.reportValidity();return}rpMove(r,v,i);PB.querySelector(`.rppart[data-ai="${i}"] .rpadd`)?.focus()};
     inp.addEventListener('input',()=>{inp.setCustomValidity('');if(cat.location.includes(inp.value))add()});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
@@ -2846,7 +2884,7 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
   PB.ondragover=e=>{const t=e.target.closest('.rppart');if(!t)return;e.preventDefault();PB.querySelectorAll('.drop').forEach(x=>x!==t&&x.classList.remove('drop'));t.classList.add('drop')};
   PB.ondragleave=e=>{const t=e.target.closest('.rppart');if(t&&!t.contains(e.relatedTarget))t.classList.remove('drop')};
   PB.ondrop=e=>{const t=e.target.closest('.rppart');if(!t)return;e.preventDefault();t.classList.remove('drop');const n=e.dataTransfer.getData('text/plain');if(!n)return;if(t.dataset.ai==='ex'){P.exclude=[...new Set([...P.exclude,n])];P.extra=P.extra.filter(x=>x.loc!==n);repChanged(true)}else rpMove(r,n,+t.dataset.ai)}}
-function rpMove(r,n,i){const P=r.parts;P.exclude=(P.exclude||[]).filter(x=>x!==n);P.extra=(P.extra||[]).filter(x=>x.loc!==n).concat([{loc:n,area:i}]);repChanged(true)}
+function rpMove(r,n,i){const P=r.parts;i=repLast?.X?.areas?.[i]?.aid??i;P.exclude=(P.exclude||[]).filter(x=>x!==n);P.extra=(P.extra||[]).filter(x=>x.loc!==n).concat([{loc:n,area:i}]);repChanged(true)}
 /* --- mass balance as PDF pages (uses the PDF dialog: paper, header/footer from the file) and as a CSV file for Excel --- */
 function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {r,X}=L,B=L.V||L.B,U=rpU(r),PU=U==='pam3'?'pam³':'pfm³',ra=X.areas,pages=[];const opt={map:$('#prmap').checked&&!$('#prmap').disabled,chart:$('#prch').checked&&!$('#prch').disabled,mats:$('#prmat').checked,fit:$('#prmz').value!=='view'};let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
   const N0=v=>Math.round(v).toLocaleString('nb-NO'),INK='#111',MUTE='#6b6f7a',LINE='#d5d8df';
@@ -2956,9 +2994,9 @@ function repCurve(){const L=repLast,X=L?.X;if(!X?.chain?.length||!X.tot)return n
   const chainBy=new Map(X.chain.map(c=>[c.id,c])),ints=[...A.by.values()].filter(o=>o._cls==='domain__Intersection'&&o.parent&&o.locationTo).map(i=>({s:i.parent,l:i.locationTo,st:+i.stationTo}));ints.push(...tpGeoLinks(A,ints));
   const jp=new Map();ints.forEach(i=>{const c=chainBy.get(i.l);if(c&&!chainBy.has(i.s)&&!jp.has(i.s))jp.set(i.s,X.pos(c.name,i.st))});
   for(let grew=true,k=0;grew&&k<20;k++){grew=false;ints.forEach(i=>{if(!jp.has(i.s)&&!chainBy.has(i.s)&&jp.has(i.l)){jp.set(i.s,jp.get(i.l));grew=true}})}
-  const ex2=new Map((L.r.parts?.extra||[]).map(e=>[e.loc,e.area])),loose=new Set(X.loose||[]),nP=X.bounds.length-1,leaves=tpLeaves(A);
+  const ex2=new Map((L.r.parts?.extra||[]).map(e=>[e.loc,X.aidx?X.aidx(e.area):e.area])),loose=new Set(X.loose||[]),nP=X.bounds.length-1,leaves=tpLeaves(A);
   // locations placed in an area by hand (or with no link to the main line) are put at the END of their area, so the rise/fall between two splits equals the area's balance
-  const lump=ln=>{const i=ex2.has(ln)?ex2.get(ln):loose.has(ln)?0:null;return i==null||i>=nP?null:X.bounds[i+1]-1e-6};
+  const lump=ln=>{const i=ex2.has(ln)?ex2.get(ln):loose.has(ln)?(X.looseIdx||0):null;return i==null||i>=nP?null:X.bounds[i+1]-1e-6};
   return {tot:X.tot,dx,groups:(L.r.groups||[]).map(g=>{const role=new Map((g.mats||[]).map(m=>[m.name,m])),bins=new Float64Array(N+1);
     leaves.forEach(t=>{if(keep&&!keep(t))return;const m=get(t.material),d=m&&role.get(m.name);if(!d)return;const loc=get(t.location),ln=loc?.name;if(!loc||ex.has(ln))return;const f=+d.f>0?+d.f:1,sg=d.role==='fill'?-1/f:f;
       if(chainBy.has(loc._id)){(t.intervals||[]).forEach(v=>{const lo=Math.min(v[0],v[1]),hi=Math.max(v[0],v[1]),q=+v[2]||0;if(hi<=lo||!q)return;const n=Math.min(400,Math.max(1,Math.ceil((hi-lo)/Math.max(1,dx/2))));

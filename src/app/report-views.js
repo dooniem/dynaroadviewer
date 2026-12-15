@@ -13,9 +13,9 @@ function repCurve(){const L=repLast,X=L?.X;if(!X?.chain?.length||!X.tot)return n
   const chainBy=new Map(X.chain.map(c=>[c.id,c])),ints=[...A.by.values()].filter(o=>o._cls==='domain__Intersection'&&o.parent&&o.locationTo).map(i=>({s:i.parent,l:i.locationTo,st:+i.stationTo}));ints.push(...tpGeoLinks(A,ints));
   const jp=new Map();ints.forEach(i=>{const c=chainBy.get(i.l);if(c&&!chainBy.has(i.s)&&!jp.has(i.s))jp.set(i.s,X.pos(c.name,i.st))});
   for(let grew=true,k=0;grew&&k<20;k++){grew=false;ints.forEach(i=>{if(!jp.has(i.s)&&!chainBy.has(i.s)&&jp.has(i.l)){jp.set(i.s,jp.get(i.l));grew=true}})}
-  const ex2=new Map((L.r.parts?.extra||[]).map(e=>[e.loc,e.area])),loose=new Set(X.loose||[]),nP=X.bounds.length-1,leaves=tpLeaves(A);
+  const ex2=new Map((L.r.parts?.extra||[]).map(e=>[e.loc,X.aidx?X.aidx(e.area):e.area])),loose=new Set(X.loose||[]),nP=X.bounds.length-1,leaves=tpLeaves(A);
   // locations placed in an area by hand (or with no link to the main line) are put at the END of their area, so the rise/fall between two splits equals the area's balance
-  const lump=ln=>{const i=ex2.has(ln)?ex2.get(ln):loose.has(ln)?0:null;return i==null||i>=nP?null:X.bounds[i+1]-1e-6};
+  const lump=ln=>{const i=ex2.has(ln)?ex2.get(ln):loose.has(ln)?(X.looseIdx||0):null;return i==null||i>=nP?null:X.bounds[i+1]-1e-6};
   return {tot:X.tot,dx,groups:(L.r.groups||[]).map(g=>{const role=new Map((g.mats||[]).map(m=>[m.name,m])),bins=new Float64Array(N+1);
     leaves.forEach(t=>{if(keep&&!keep(t))return;const m=get(t.material),d=m&&role.get(m.name);if(!d)return;const loc=get(t.location),ln=loc?.name;if(!loc||ex.has(ln))return;const f=+d.f>0?+d.f:1,sg=d.role==='fill'?-1/f:f;
       if(chainBy.has(loc._id)){(t.intervals||[]).forEach(v=>{const lo=Math.min(v[0],v[1]),hi=Math.max(v[0],v[1]),q=+v[2]||0;if(hi<=lo||!q)return;const n=Math.min(400,Math.max(1,Math.ceil((hi-lo)/Math.max(1,dx/2))));
