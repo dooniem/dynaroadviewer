@@ -95,6 +95,7 @@ canvas.drag{cursor:grabbing}
 #tip .tt-a span{display:block;color:var(--mute);margin-bottom:2px}#tip .tt-m{color:var(--mute)}
 #lnote{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:10px;max-width:min(680px,calc(100% - 24px));padding:10px 10px 10px 14px;background:var(--bg);border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px -8px #0003;font-size:13.5px}
 #lnote .lt{flex:1}
+#zoomchip{background:light-dark(#fff3d1,#3a2c0c);border-color:light-dark(#efc66a,#6b5216);color:var(--ink);font-variant-numeric:tabular-nums}#zoomchip[hidden]{display:none}#zoomchip kbd,#lnote kbd{font:600 12px Inter,sans-serif;padding:1px 5px;border:1px solid var(--line);border-bottom-width:2px;border-radius:4px;background:var(--bg)}
 .fdlg .search{display:flex}
 #flist{list-style:none;margin:0;padding:0;max-height:min(60vh,520px);overflow:auto;border:1px solid var(--line);border-radius:8px}
 #flist li+li{border-top:1px solid var(--line)}
@@ -138,6 +139,7 @@ footer{font-size:12.5px}
   <span id="demotag" hidden title="Den fiktive eksempelplanen vises">DEMO</span>
   <span id="sub" title="">Eksempeldata. Åpne en .drproj-, .tpp- eller .xml-fil for å se en ekte plan.</span>
   <div class="acts">
+    <button id="zoomchip" class="btn" type="button" hidden title="Nettleseren er zoomet. Klikk for å se hvordan du tilbakestiller."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4M6.5 8.5h4M8.5 6.5v4"/></svg><span id="zoomtxt">Zoom</span></button>
     <label class="btn primary file"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/></svg><span>Åpne fil</span><input id="f" type="file" accept=".drproj,.tpp,.xml,.json,.csv,.txt" multiple></label>
     <button id="opendir" class="btn" title="Velg en mappe med planer (f.eks. en synkronisert SharePoint-mappe) og åpne fra lista" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/><path d="M6 11h8M6 13.5h5"/></svg><span>Planmappe</span></button>
     <button id="openlink" class="btn ib" aria-label="Åpne fra lenke" title="Åpne fra lenke (f.eks. SharePoint) og lag en delbar adresse"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></button>
@@ -1481,6 +1483,17 @@ const b64url=s=>btoa(unescape(encodeURIComponent(s))).replace(/=+$/,'').replace(
 const nameFromUrl=u=>{try{const p=new URL(u).pathname.split('/').filter(Boolean).pop()||'';return decodeURIComponent(p)}catch{return ''}};
 function showLinkNote(html,btn){const n=$('#lnote');n.querySelector('.lt').innerHTML=html;const b=n.querySelector('button.act');b.hidden=!btn;if(btn){b.textContent=btn.label;b.onclick=btn.run}n.hidden=false}
 $('#lnote .x').onclick=()=>$('#lnote').hidden=true;
+// Browser zoom: the app has its own zoom, so Ctrl/Cmd+wheel, pinch and Ctrl/Cmd +/- never zoom the page. If the page is zoomed anyway
+// (browser menu, or zoom remembered by the browser), a chip shows the level and how to reset it (pages cannot reset browser zoom themselves).
+addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault()},{passive:false,capture:true});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&['+','=','-','_','Add','Subtract'].includes(e.key))e.preventDefault()},true);
+{const mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent),key=mac?'<kbd>⌘</kbd> <kbd>0</kbd>':'<kbd>Ctrl</kbd> <kbd>0</kbd>';
+ const top_=(()=>{try{return window.top===window}catch{return false}})();
+ const est=()=>{if(top_&&outerWidth>200&&innerWidth>0){const r=outerWidth/innerWidth;if(r>1.08&&r<5)return r}const b=+sessionStorage.getItem('dv-dpr0')||0;return b?devicePixelRatio/b:1};
+ try{if(!sessionStorage.getItem('dv-dpr0')){const r=top_&&outerWidth>200?outerWidth/innerWidth:1;sessionStorage.setItem('dv-dpr0',String(devicePixelRatio/(r>1.08&&r<5?r:1)))}}catch{}
+ const chk=()=>{const z=est(),on=Math.abs(z-1)>.06,c=$('#zoomchip');c.hidden=!on;if(on)$('#zoomtxt').textContent='Zoom '+Math.round(z*100)+' %'};
+ $('#zoomchip').onclick=()=>showLinkNote(`Siden er zoomet til <b>${Math.round(est()*100)} %</b> i nettleseren, og alt blir større. Trykk ${key} for å tilbakestille til 100 %. Appen stopper Ctrl+hjul og knipe-zoom, så det skjer ikke ved et uhell.`);
+ addEventListener('resize',chk);chk()}
 // Microsoft sign-in: authorization code with PKCE in a popup, no external library
 async function msToken(){
   const c=sessionStorage.getItem('dv-ms');if(c){const t=JSON.parse(c);if(t.exp>Date.now()+60e3)return t.at}
