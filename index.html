@@ -152,7 +152,8 @@ footer{font-size:12.5px}
   <button id="tpip" class="btn" aria-pressed="false" title="Vis kartet over Time-location" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 9.5h15"/><path d="m5.5 7 2-1.5 2 1 3-1.5 2 1"/></svg><span>Kartpanel</span></button>
   <span class="sep"></span>
   <select id="layout" aria-label="Location layout" title="Location layout" hidden></select>
-  <select id="filter" aria-label="Filter" title="Filter lagret i filen" hidden></select>
+  <select id="filter" aria-label="Filter" title="Filter" hidden></select>
+  <button id="fedit" class="btn ib" type="button" hidden aria-label="Egne filtre" title="Lag og rediger egne filtre"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5l3 3L7 16H4v-3z"/><path d="m11 6 3 3"/></svg></button>
   <div class="search"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="m12.75 12.75 4 4"/></svg><input id="q" type="search" placeholder="Søk aktivitet" aria-label="Søk aktivitet"></div>
   <span class="grow"></span>
   <div class="grp" role="group" aria-label="Zoom">
@@ -248,6 +249,55 @@ footer{font-size:12.5px}
 #dbody table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}#dbody th{position:sticky;top:0;background:var(--panel);font-weight:600;text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
 #dbody td{padding:5px 10px;border-bottom:1px solid var(--line);white-space:nowrap}#dbody .r{text-align:right}#dbody tfoot td{font-weight:600;border-top:2px solid var(--line);border-bottom:0}#dbody th .u{color:var(--mute);font-weight:500}
 #dbody dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:16px 0}#dbody dt{color:var(--mute)}#dbody dd{margin:0}#dbody .de{color:var(--mute);padding:16px 0}#dbody .dt{white-space:pre-wrap;padding:16px 0;margin:0}#dbody>table{margin-top:0}#dbody>dl+table,#dbody>.dpart:first-child h4{margin-top:4px}</style>
+<dialog id="ufdlg" aria-labelledby="uftitle">
+  <div class="dhead"><div><h2 id="uftitle">Egne filtre</h2><div class="ufsub">Lagres i denne nettleseren og i «Lagre oppsett». Planfila endres ikke.</div></div><button class="btn ib" id="ufclose" type="button" aria-label="Lukk" title="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+  <div class="ufbody">
+    <nav class="ufnav" aria-label="Mine filtre"><ul id="uflist"></ul><button id="ufnew" class="btn" type="button"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg><span>Nytt filter</span></button></nav>
+    <section class="ufed" id="ufed">
+      <label class="ufname"><span>Navn</span><input id="ufname" autocomplete="off" spellcheck="false"></label>
+      <div class="ufmatch"><span>Vis aktiviteter som oppfyller</span><div class="grp" role="group" aria-label="Hvor mange regler"><button type="button" class="btn" data-m="all">alle reglene</button><button type="button" class="btn" data-m="any">minst én regel</button></div></div>
+      <div id="ufrules"></div>
+      <div><button id="ufadd" class="btn" type="button"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg><span>Legg til regel</span></button></div>
+      <div class="ufres" id="ufres" aria-live="polite"></div>
+    </section>
+    <div class="ufempty" id="ufempty" hidden><p>Du har ingen egne filtre ennå.</p><p>Et filter er en eller flere regler, for eksempel «Materiale er en av 25 Jord, 22 Fjell».</p></div>
+  </div>
+  <div class="uffoot"><button id="ufdel" class="btn" type="button">Slett filter</button><button id="ufdup" class="btn" type="button">Dupliser</button><span class="grow"></span><button id="ufoff" class="btn" type="button">Lukk</button><button id="ufuse" class="btn primary" type="button">Bruk filteret</button></div>
+  <div id="ufdls"></div>
+</dialog>
+<style>
+#ufdlg{max-width:980px;width:calc(100% - 32px);height:min(640px,calc(100vh - 32px));padding:0;display:none;flex-direction:column}#ufdlg[open]{display:flex}
+#ufdlg .ufsub{font-size:12.5px;color:var(--mute);margin-top:2px}
+.ufbody{flex:1;min-height:0;display:grid;grid-template-columns:220px 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ufnav{display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--panel);border-right:1px solid var(--line);min-height:0}
+#uflist{list-style:none;margin:0;padding:0;display:grid;gap:2px;overflow:auto;align-content:start}
+#uflist button{width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;padding:7px 9px;border-radius:6px;display:grid;gap:1px;cursor:pointer}
+#uflist button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#uflist button[aria-current=true]{background:var(--bg);box-shadow:0 0 0 1px var(--line),0 1px 2px #0001;font-weight:600}
+#uflist small{font-weight:400;color:var(--mute);font-size:11.5px}
+#uflist .act small::after{content:' · i bruk';color:var(--acc)}
+.ufnav>.btn{justify-content:center}
+.ufed{padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0}
+.ufname{display:grid;gap:4px;font-size:12.5px;color:var(--mute);max-width:420px}
+#ufdlg input,#ufdlg select{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;min-width:0;box-sizing:border-box;max-width:none}
+#ufname{font-size:14px;font-weight:600}
+.ufmatch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+#ufrules{display:grid;gap:8px}
+.ufr{display:grid;grid-template-columns:minmax(130px,170px) minmax(110px,140px) 1fr 28px;gap:6px;align-items:start;padding:8px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--panel) 50%,var(--bg))}
+.ufr .btn.ib{width:28px;height:30px;background:none;border-color:transparent;box-shadow:none;color:var(--mute)}.ufr .btn.ib:hover{color:var(--ink);border-color:var(--line)}
+.ufv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}.ufv>input{flex:1 1 120px}.ufv .to{color:var(--mute);font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 9px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));font-size:12.5px;max-width:100%}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip.miss{background:light-dark(#fff3d1,#3a2c0c);border-color:light-dark(#efc66a,#6b5216)}
+.chip button{border:0;background:none;color:var(--mute);width:18px;height:18px;border-radius:9px;display:grid;place-items:center;cursor:pointer;padding:0}.chip button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.chip button .ic{width:12px;height:12px}
+.ufck{display:inline-flex;align-items:center;gap:5px;font-size:13px;margin-right:8px}.ufck input{height:auto}
+.ufres{margin-top:auto;padding:10px 12px;border-radius:8px;background:var(--panel);font-size:13px;display:grid;gap:4px}
+.ufres b{font-variant-numeric:tabular-nums}.ufres .ex{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ufed[hidden],.ufempty[hidden]{display:none}.ufempty p{margin:0;max-width:44ch}.ufempty{padding:40px 24px;text-align:center;color:var(--mute);display:grid;gap:12px;justify-items:center;align-content:center}
+.uffoot{display:flex;gap:8px;align-items:center;padding:10px 14px}
+#ufdel.armed{background:light-dark(#fde8e8,#3a1515);border-color:light-dark(#e5a3a3,#7a3030);color:light-dark(#a11d1d,#ffb4b4)}
+@media(max-width:720px){.ufbody{grid-template-columns:1fr;grid-template-rows:auto 1fr}.ufnav{border-right:0;border-bottom:1px solid var(--line)}#uflist{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto}.ufr{grid-template-columns:1fr 1fr 28px}.ufr .ufv{grid-column:1/3;grid-row:2}}
+</style>
 <dialog id="pdlg">
   <form id="pform" method="dialog">
     <div class="pset">
@@ -349,6 +399,33 @@ function tpTaskName(t,get){const m=get(t.material);if(t.autoname&&m?.name)return
 function tpMassUsage(m){if(!m)return 'None';const S=m.sources||[];
   if(S.some(e=>Array.isArray(e)&&Array.isArray(e[1])&&Array.isArray(e[1][1])&&e[1][1].some(r=>Array.isArray(r))))return 'Facility';
   if((m.destinations||[]).length)return 'Cut';if(S.length)return 'Fill';return 'None'}
+/* ---------- user filters: made in the viewer, kept outside the plan file. Values are stored by NAME so a filter keeps working on new plan versions ---------- */
+const TP_UFIELDS={name:'text',material:'set',location:'set',parent:'set',usage:'set',file:'set',start:'date',finish:'date',period:'date',qty:'num'};
+function tpUFCatalog(A){const all=[...A.by.values()],get=id=>A.by.get(id),u=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'nb',{numeric:true}));
+  const tasks=all.filter(o=>o._cls==='domain__Task'),sum=t=>(t.children||[]).some(c=>get(c)?._cls==='domain__Task');
+  return {material:u(tasks.map(t=>get(t.material)?.name)),location:u(all.filter(o=>o._cls==='domain__Location').map(o=>o.name)),
+    parent:u(tasks.filter(sum).map(t=>t.name)),usage:['Cut','Fill','Facility','None'],file:u(all.filter(o=>o._cls==='presentation__Filter').map(o=>o.name)),
+    name:u(tasks.filter(t=>!sum(t)).map(t=>tpTaskName(t,get)))}}
+function tpUFActive(r){const v=r.value;return Array.isArray(v)?v.some(x=>x!==''&&x!=null):v!=null&&String(v).trim()!==''}
+function tpUserFilterFn(A,uf){const get=id=>A.by.get(id),all=[...A.by.values()];
+  const ffn=new Map(),ff=n=>{if(!ffn.has(n)){const f=all.find(o=>o._cls==='presentation__Filter'&&o.name===n);ffn.set(n,f?tpFilterFn(A,f._id).fn:()=>false)}return ffn.get(n)};
+  const chain=(id,cls)=>{const out=[];let o=get(id),k=40;while(o&&o._cls===cls&&k--){if(o.name)out.push(o.name);o=get(o.parent)}return out};
+  const D=864e5,day=x=>{const d=Date.parse(x);return isFinite(d)?d:NaN},num=x=>x===''||x==null?NaN:+String(x).replace(/\s/g,'').replace(',','.');
+  const rules=(uf?.rules||[]).filter(r=>TP_UFIELDS[r.field]&&tpUFActive(r));
+  const test=(r,t)=>{const v=r.value,ty=TP_UFIELDS[r.field];
+    if(ty==='set'){const want=Array.isArray(v)?v:[v];let hit;
+      if(r.field==='file')hit=want.some(n=>ff(n)(t));
+      else{const have=r.field==='material'?[get(t.material)?.name]:r.field==='location'?chain(t.location,'domain__Location'):r.field==='parent'?chain(t.parent,'domain__Task'):[tpMassUsage(get(t.material))];hit=have.some(h=>want.includes(h))}
+      return r.op==='notin'?!hit:hit}
+    if(ty==='text'){const s=tpTaskName(t,get).toLowerCase(),w=String(v).toLowerCase().trim();return r.op==='notcontains'?!s.includes(w):r.op==='starts'?s.startsWith(w):r.op==='equals'?s===w:s.includes(w)}
+    if(ty==='num'){const q=(t.intervals||[]).reduce((s,x)=>s+x[2]*Math.abs(x[1]-x[0]),0),[a,b]=(Array.isArray(v)?v:[v]).map(num);
+      return r.op==='lt'?!(q>=a):r.op==='between'?!(q<a)&&!(q>b):!(q<=a)}
+    if(ty==='date'){const t0=tpTime(t.startTime),t1=tpTime(t.finishTime),[a,b]=(Array.isArray(v)?v:[v]).map(day),lo=isFinite(a)?a:-Infinity,hi=isFinite(b)?b+D:Infinity;
+      if(r.field==='period')return t0<hi&&t1>lo;const x=r.field==='start'?t0:t1;
+      return r.op==='before'?x<(isFinite(a)?a:Infinity):r.op==='between'?x>=lo&&x<hi:x>=lo}
+    return true};
+  const any=uf?.match==='any';
+  return {fn:t=>!rules.length||(any?rules.some(r=>test(r,t)):rules.every(r=>test(r,t))),notes:[]}}
 function tpFilters(A){
   const all=[...A.by.values()];
   const list=all.filter(o=>o._cls==='presentation__Filter'&&o.name).map(o=>({id:o._id,name:o.name})).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
@@ -358,6 +435,7 @@ function tpFilters(A){
 }
 // returns task => bool, plus notes about parts that could only be approximated
 function tpFilterFn(A,fid){
+  if(typeof fid==='string'&&fid.startsWith('u:'))return tpUserFilterFn(A,(globalThis.TP_UF||[]).find(x=>x.id===fid));
   const get=id=>A.by.get(id),f=get(fid);
   if(!f)return {fn:()=>true,notes:[]};
   const notes=[];const NIL='00000000-0000-0000-0000-000000000000';
@@ -1437,6 +1515,75 @@ function showLayout(id){queueMicrotask(()=>typeof syncFlipAll==='function'&&sync
   $('#msg').textContent=`${m.activities.length} oppgaver, ${m.sections.length} locations, ${m.deps.length} avhengigheter`+(m.filterNotes.length?' · filteret inneholder regler vieweren bare tilnærmer':'')
   if(MAP&&MAP.src!==TP)MAP=null;if(MAP)mapBuild();G=null;setMode(mode)}
 fsel.addEventListener('change',()=>{if(TP&&mode==='gantt'){TP.fl.gantt=fsel.value;G=null;gy=0;gdraw();return}if(TP)TP.fl.tl=fsel.value;try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke bruke filteret: '+err.message}});
+
+/* ---------- user filters («Egne filtre»): built in the dialog, stored in localStorage (dv-ufilters) and in .planoppsett.json; values by name ---------- */
+let UF=(()=>{try{const a=JSON.parse(store.get('dv-ufilters')||'[]');return Array.isArray(a)?a:[]}catch{return []}})();globalThis.TP_UF=UF;
+const saveUF=()=>{globalThis.TP_UF=UF;store.set('dv-ufilters',JSON.stringify(UF))};
+function fillFilters(){if(!TP||!TP.F)return;const cur=fsel.value,o=f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`;
+  fsel.innerHTML='<option value="">(Ingen filter)</option>'+(UF.length?`<optgroup label="Mine filtre">${UF.map(f=>o({id:f.id,name:f.name||'Uten navn'})).join('')}</optgroup>`:'')+(TP.F.list.length?`<optgroup label="Fra fila">${TP.F.list.map(o).join('')}</optgroup>`:'');
+  const ok=v=>!v||[...fsel.options].some(x=>x.value===v);if(TP.fl){if(!ok(TP.fl.tl))TP.fl.tl='';if(!ok(TP.fl.gantt))TP.fl.gantt=''}fsel.value=ok(cur)?cur:''}
+const UFD={name:['Navn','text'],material:['Materiale','set'],location:['Location','set'],parent:['Ligger under','set'],usage:['Mass usage','set'],file:['Filter fra fila','set'],start:['Start','date'],finish:['Slutt','date'],period:['Pågår i perioden','date'],qty:['Mengde','num']};
+const UFO={text:[['contains','inneholder'],['notcontains','inneholder ikke'],['starts','starter med'],['equals','er lik']],set:[['in','er en av'],['notin','er ingen av']],
+  date:[['after','fra og med'],['before','før'],['between','mellom']],period:[['between','overlapper']],num:[['gt','større enn'],['lt','mindre enn'],['between','mellom']],file:[['in','oppfyller ett av'],['notin','oppfyller ingen av']]};
+const ufOps=f=>UFO[f==='period'?'period':f==='file'?'file':UFD[f][1]];
+let ufCur=null,ufCat=null,ufT=0;
+const ufGet=()=>UF.find(f=>f.id===ufCur);
+function ufNew(base){const n=base?{...JSON.parse(JSON.stringify(base)),id:'u:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}:{id:'u:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),match:'all',rules:[{field:'name',op:'contains',value:''}]};
+  const names=new Set(UF.map(f=>f.name));let nm=base?(base.name||'Filter')+' (kopi)':'Nytt filter',i=2;const stem=nm;while(names.has(nm))nm=stem+' '+i++;n.name=nm;UF.push(n);saveUF();return n}
+function ufList(){const L=$('#uflist'),act=fsel.value;L.innerHTML=UF.map(f=>{const n=(f.rules||[]).filter(tpUFActive).length;return `<li><button type="button" data-id="${esc(f.id)}" aria-current="${f.id===ufCur}" class="${f.id===act?'act':''}"><span>${esc(f.name||'Uten navn')}</span><small>${n?n+' regel'+(n===1?'':'er'):'Ingen regler ennå'}</small></button></li>`}).join('')}
+function ufValue(r,box){const ty=UFD[r.field][1],c=ufCat||{};box.innerHTML='';
+  const set=v=>{r.value=v;ufChanged()};
+  if(ty==='set'&&r.field==='usage'){const v=Array.isArray(r.value)?r.value:[];c.usage.forEach(u=>{const l=document.createElement('label');l.className='ufck';l.innerHTML=`<input type="checkbox" ${v.includes(u)?'checked':''}> ${u}`;l.firstChild.onchange=e=>{const a=new Set(Array.isArray(r.value)?r.value:[]);e.target.checked?a.add(u):a.delete(u);set([...a])};box.append(l)});return}
+  if(ty==='set'){const v=Array.isArray(r.value)?r.value:[],opts=c[r.field]||[],have=new Set(opts);
+    v.forEach(n=>{const ch=document.createElement('span');ch.className='chip'+(have.has(n)?'':' miss');ch.title=have.has(n)?n:n+' – finnes ikke i denne planen';ch.innerHTML=`<span>${esc(n)}</span><button type="button" aria-label="Fjern ${esc(n)}"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button>`;ch.querySelector('button').onclick=()=>{set(v.filter(x=>x!==n));ufRules();box.closest('.ufr')?.querySelector('.ufv input')?.focus()};box.append(ch)});
+    const dl='ufdl-'+r.field,inp=document.createElement('input');inp.setAttribute('list',dl);inp.placeholder=v.length?'Legg til flere …':'Skriv for å søke …';inp.setAttribute('aria-label',UFD[r.field][0]);
+    const add=()=>{const x=inp.value.trim();if(!x)return;const hit=opts.find(o=>o===x)||opts.find(o=>o.toLowerCase()===x.toLowerCase());if(!hit){inp.setCustomValidity('Velg et navn fra lista');inp.reportValidity();return}
+      if(!v.includes(hit))set([...v,hit]);ufRules();const again=[...$('#ufrules').children][(ufGet().rules||[]).indexOf(r)]?.querySelector('.ufv input');again?.focus()};
+    inp.addEventListener('input',()=>{inp.setCustomValidity('');if(opts.includes(inp.value))add()});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}if(e.key==='Backspace'&&!inp.value&&v.length){set(v.slice(0,-1));ufRules();[...$('#ufrules').children][(ufGet().rules||[]).indexOf(r)]?.querySelector('.ufv input')?.focus()}});
+    box.append(inp);return}
+  const two=r.op==='between',mk=(i,type)=>{const e=document.createElement('input');e.type=type;if(type==='text')e.inputMode='decimal';const a=Array.isArray(r.value)?r.value:[r.value];e.value=a[i]??'';e.oninput=()=>{const b=Array.isArray(r.value)?[...r.value]:[r.value??''];b[i]=e.value;set(two?b.slice(0,2):b[0])};return e};
+  if(ty==='text'){const e=document.createElement('input');e.value=r.value??'';e.placeholder='Tekst i aktivitetsnavnet';e.setAttribute('aria-label','Tekst');e.oninput=()=>set(e.value);box.append(e);return}
+  const type=ty==='date'?'date':'text';const a=mk(0,type);a.setAttribute('aria-label',two?'Fra':'Verdi');if(ty==='num')a.placeholder=two?'fra':'mengde';box.append(a);
+  if(two){const t=document.createElement('span');t.className='to';t.textContent=ty==='date'?'til og med':'og';const b=mk(1,type);b.setAttribute('aria-label','Til');if(ty==='num')b.placeholder='til';box.append(t,b)}}
+function ufRules(){const f=ufGet(),box=$('#ufrules');box.innerHTML='';if(!f)return;
+  f.rules.forEach((r,i)=>{const row=document.createElement('div');row.className='ufr';
+    const fs=document.createElement('select');fs.setAttribute('aria-label','Egenskap');fs.innerHTML=Object.entries(UFD).filter(([k])=>k!=='file'||(ufCat?.file||[]).length).map(([k,[l]])=>`<option value="${k}" ${k===r.field?'selected':''}>${l}</option>`).join('');
+    const os=document.createElement('select');os.setAttribute('aria-label','Betingelse');os.innerHTML=ufOps(r.field).map(([k,l])=>`<option value="${k}" ${k===r.op?'selected':''}>${l}</option>`).join('');
+    const vb=document.createElement('div');vb.className='ufv';
+    const rm=document.createElement('button');rm.type='button';rm.className='btn ib';rm.setAttribute('aria-label','Fjern regel');rm.title='Fjern regel';rm.innerHTML='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6"/></svg>';
+    fs.onchange=()=>{const was=UFD[r.field][1];r.field=fs.value;r.op=ufOps(r.field)[0][0];if(UFD[r.field][1]!==was||was==='set')r.value=UFD[r.field][1]==='set'?[]:'';ufChanged();ufRules();box.children[i]?.querySelector('.ufv input')?.focus()};
+    os.onchange=()=>{r.op=os.value;if(r.op!=='between'&&Array.isArray(r.value)&&UFD[r.field][1]!=='set')r.value=r.value[0]??'';ufChanged();ufValue(r,vb)};
+    rm.onclick=()=>{f.rules.splice(i,1);ufChanged();ufRules();(box.children[Math.min(i,box.children.length-1)]?.querySelector('select')||$('#ufadd')).focus()};
+    row.append(fs,os,vb,rm);box.append(row);ufValue(r,vb)})}
+function ufResult(){const f=ufGet(),el=$('#ufres');if(!f||!TP){el.innerHTML='';return}
+  try{const A=TP.A,get=id=>A.by.get(id),fn=tpUserFilterFn(A,f).fn,leaf=[...A.by.values()].filter(t=>t._cls==='domain__Task'&&!(t.children||[]).some(c=>get(c)?._cls==='domain__Task')&&(t.intervals||[]).length);
+    const hit=leaf.filter(fn),n=(f.rules||[]).filter(tpUFActive).length;
+    el.innerHTML=`<div><b>${hit.length.toLocaleString('nb-NO')}</b> av ${leaf.length.toLocaleString('nb-NO')} aktiviteter passer${n?'':' (ingen regler med verdi ennå)'}</div>`+(hit.length&&n?`<div class="ex">${hit.slice(0,6).map(t=>esc(tpTaskName(t,get))).join(' · ')}${hit.length>6?' …':''}</div>`:'')}
+  catch(e){el.textContent='Kunne ikke teste filteret: '+e.message}}
+function ufChanged(){saveUF();ufList();clearTimeout(ufT);ufT=setTimeout(ufResult,120)}
+function ufShow(id){ufCur=id;const f=ufGet(),has=!!f;$('#ufed').hidden=!has;$('#ufempty').hidden=has;$('#ufdel').disabled=$('#ufdup').disabled=$('#ufuse').disabled=!has;ufDisarm();ufList();
+  if(!has){$('#ufres').innerHTML='';return}
+  $('#ufname').value=f.name||'';document.querySelectorAll('#ufdlg [data-m]').forEach(b=>{const on=b.dataset.m===(f.match||'all');b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)});ufRules();ufResult()}
+function ufOpen(){if(!TP)return;ufCat=tpUFCatalog(TP.A);
+  $('#ufdls').innerHTML=Object.keys(UFD).filter(k=>UFD[k][1]==='set'&&k!=='usage').map(k=>`<datalist id="ufdl-${k}">${(ufCat[k]||[]).map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`).join('');
+  const d=$('#ufdlg');let id=fsel.value.startsWith('u:')?fsel.value:UF[0]?.id;if(!id){id=ufNew().id}ufShow(id);if(!d.open)d.showModal();
+  const nm=$('#ufname');if(nm.value.startsWith('Nytt filter')){nm.focus();nm.select()}else $('#uflist [aria-current=true]')?.focus()}
+function ufApply(id){fsel.value=id;fsel.dispatchEvent(new Event('change'))}
+function ufDisarm(){const b=$('#ufdel');b.classList.remove('armed');b.textContent='Slett filter'}
+$('#fedit').onclick=ufOpen;
+$('#uflist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){ufShow(b.dataset.id);b.focus()}});
+$('#ufnew').onclick=()=>{const f=ufNew();ufShow(f.id);$('#ufname').focus();$('#ufname').select()};
+$('#ufdup').onclick=()=>{const f=ufGet();if(!f)return;const n=ufNew(f);ufShow(n.id);$('#ufname').focus();$('#ufname').select()};
+$('#ufname').oninput=e=>{const f=ufGet();if(!f)return;f.name=e.target.value;saveUF();ufList();fillFilters()};
+document.querySelectorAll('#ufdlg [data-m]').forEach(b=>b.onclick=()=>{const f=ufGet();if(!f)return;f.match=b.dataset.m;ufShow(f.id)});
+$('#ufadd').onclick=()=>{const f=ufGet();if(!f)return;const last=f.rules[f.rules.length-1];f.rules.push({field:last&&last.field!=='name'?last.field:'material',op:'in',value:[]});if(UFD[f.rules.at(-1).field][1]!=='set')f.rules.at(-1).op=ufOps(f.rules.at(-1).field)[0][0],f.rules.at(-1).value='';ufChanged();ufRules();[...$('#ufrules').children].at(-1)?.querySelector('.ufv input,.ufv select')?.focus()};
+$('#ufdel').onclick=()=>{const b=$('#ufdel'),f=ufGet();if(!f)return;if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent=`Slett «${f.name||'Uten navn'}»?`;setTimeout(ufDisarm,4000);return}
+  const i=UF.indexOf(f);UF.splice(i,1);saveUF();const wasActive=fsel.value===f.id;fillFilters();if(wasActive)fsel.dispatchEvent(new Event('change'));ufShow(UF[Math.min(i,UF.length-1)]?.id||null);if(!UF.length)$('#ufnew').focus()};
+const ufClose=()=>{$('#ufdlg').close()};
+$('#ufclose').onclick=ufClose;$('#ufoff').onclick=ufClose;
+$('#ufdlg').addEventListener('close',()=>{fillFilters();if(TP&&fsel.value.startsWith('u:'))fsel.dispatchEvent(new Event('change'))});
+$('#ufuse').onclick=()=>{const f=ufGet();if(!f)return;fillFilters();$('#ufdlg').close();ufApply(f.id)};
+$('#ufdlg').addEventListener('click',e=>{if(e.target.id==='ufdlg')ufClose()});
 lsel.addEventListener('change',()=>{try{showLayout(lsel.value)}catch(err){$('#msg').textContent='Kunne ikke vise visningen: '+err.message}});
 async function openFile(file){
   const msg=$('#msg');msg.textContent='Leser '+file.name+' …';
@@ -1445,7 +1592,7 @@ async function openFile(file){
     else txt=new TextDecoder().decode(buf);
     if(/^\s*</.test(txt)){openArchive(tpParse(txt),file.name);return}
     if(/^\s*\{/.test(txt)&&/"planviewer-oppsett"/.test(txt.slice(0,200))){setupApply(JSON.parse(txt),file.name);return}
-    setDemo(false);TP=null;MAP=null;lsel.hidden=true;fsel.hidden=true;mbar.hidden=true;
+    setDemo(false);TP=null;MAP=null;lsel.hidden=true;fsel.hidden=true;$('#fedit').hidden=true;mbar.hidden=true;
     const p=/^\s*[{[]/.test(txt)?JSON.parse(txt):parseCSV(txt);
     load(p,file.name);msg.textContent=`Lastet ${P.activities.length} aktiviteter, ${P.sections.length} seksjoner`}
   catch(err){msg.textContent='Kunne ikke lese filen: '+err.message;console.error(err)}}
@@ -1460,7 +1607,7 @@ function openArchive(A,file){setDemo(A.app==='fiktiv eksempelplan');
       if(!L.list.length&&!L.locs.length)throw new Error('Fant verken location layouts eller locations i filen');
       const opt=l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`;lsel.innerHTML=(L.list.length?`<optgroup label="Location layouts">${L.list.map(opt).join('')}</optgroup>`:'')+(L.locs.length?`<optgroup label="Locations">${L.locs.map(opt).join('')}</optgroup>`:'');
       const all=[...L.list,...L.locs];lsel.value=(all.find(l=>l.id===L.active||l.id==='loc:'+L.active)||L.list[0]||L.locs.find(l=>l.root)||all[0]).id;lsel.hidden=false;
-      const F=tpFilters(A);fsel.innerHTML='<option value="">(Ingen filter)</option>'+F.list.map(f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`).join('');TP.fl={tl:F.active,gantt:F.gantt};fsel.value=mode==='gantt'?F.gantt:F.active;fsel.hidden=false;
+      const F=tpFilters(A);TP.F=F;fillFilters();TP.fl={tl:F.active,gantt:F.gantt};fsel.value=mode==='gantt'?F.gantt:F.active;fsel.hidden=false;$('#fedit').hidden=false;
       if(mode==='map')setMode('map');showLayout(lsel.value);
       // a newly opened plan always starts with the whole plan in view, with no half-finished drag or zoom box
       ptrs.clear();pinch=null;downAt=null;zb=null;cv.classList.remove('drag');view={...ext};draw()}
@@ -2062,7 +2209,7 @@ function setupOut(){const by=TP.A.by,nm=id=>by.get(id)?.name||null;const f=[...f
   return {type:'planviewer-oppsett',version:1,project:projName()||null,file:TP.file,saved:new Date().toISOString(),
     flip:f.filter(k=>!k.startsWith('layout:')).map(id=>({id,name:nm(id)})),
     flipLayout:f.filter(k=>k.startsWith('layout:')).map(k=>{const id=k.slice(7);return {id,name:id.startsWith('loc:')?'Location: '+(nm(id.slice(4))||''):nm(id)}}),
-    mainLine:Array.isArray(main)?main.map(id=>({id,name:nm(id)})):null,mapFlip:mapFlip()}}
+    mainLine:Array.isArray(main)?main.map(id=>({id,name:nm(id)})):null,mapFlip:mapFlip(),userFilters:UF}}
 const isSetup=o=>o&&typeof o==='object'&&o.type==='planviewer-oppsett';
 function setupApply(o,src){if(!TP)throw new Error('Åpne planen først, så oppsettet');
   const by=TP.A.by,all=[...by.values()];let miss=0;
@@ -2072,9 +2219,10 @@ function setupApply(o,src){if(!TP)throw new Error('Åpne planen først, så opps
   TP.flip=new Set([...fl,...ly]);store.set(pkey('flip'),JSON.stringify([...TP.flip]));
   if(Array.isArray(o.mainLine))store.set(pkey('main'),JSON.stringify(o.mainLine.map(e=>res(e,'domain__Location')).filter(Boolean)));
   if(typeof o.mapFlip==='boolean')store.set(pkey('mapflip'),o.mapFlip?'1':'0');syncMapFlip();
+  let nUF=0;if(Array.isArray(o.userFilters))o.userFilters.forEach(f=>{if(!f||typeof f.id!=='string'||!f.id.startsWith('u:')||!Array.isArray(f.rules))return;const i=UF.findIndex(x=>x.id===f.id);if(i>=0)UF[i]=f;else UF.push(f);nUF++});if(nUF){saveUF();fillFilters()}
   store.set(pkey('otime'),String(Date.parse(o.saved)||Date.now()));
   if(MAP)MAP.main=mainLine(MAP);showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw();
-  const n=TP.flip.size;$('#msg').textContent=`Oppsett lastet${src?' fra '+src:''}: ${n} speilvending${n===1?'':'er'}${Array.isArray(o.mainLine)?', hovedlinje':''}${miss?` · ${miss} location${miss===1?'':'s'} fantes ikke i planen`:''}`}
+  const n=TP.flip.size;$('#msg').textContent=`Oppsett lastet${src?' fra '+src:''}: ${n} speilvending${n===1?'':'er'}${Array.isArray(o.mainLine)?', hovedlinje':''}${nUF?`, ${nUF} eget filter${nUF===1?'':'e'}`:''}${miss?` · ${miss} location${miss===1?'':'s'} fantes ikke i planen`:''}`}
 $('#osave').onclick=async()=>{if(!TP)return;const o=setupOut();const name=(o.project||TP.file.replace(/\.[^.]+$/,'')).replace(/[\\/:*?"<>|]+/g,'_').replace(/[æÆ]/g,m=>m==='æ'?'ae':'AE').replace(/[øØ]/g,m=>m==='ø'?'o':'O').replace(/[åÅ]/g,m=>m==='å'?'a':'A').replace(/[–—]/g,'-').normalize('NFKD').replace(/[^\x20-\x7e]/g,'')+'.planoppsett.json';
   const blob=new Blob([JSON.stringify(o,null,1)],{type:'application/json'});const note=$('#onote');
   try{if(window.showSaveFilePicker&&!window.claude){const h=await showSaveFilePicker({suggestedName:name,id:'dv-plans',types:[{description:'Planoppsett',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close()}

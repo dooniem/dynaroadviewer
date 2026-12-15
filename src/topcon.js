@@ -51,6 +51,33 @@ function tpTaskName(t,get){const m=get(t.material);if(t.autoname&&m?.name)return
 function tpMassUsage(m){if(!m)return 'None';const S=m.sources||[];
   if(S.some(e=>Array.isArray(e)&&Array.isArray(e[1])&&Array.isArray(e[1][1])&&e[1][1].some(r=>Array.isArray(r))))return 'Facility';
   if((m.destinations||[]).length)return 'Cut';if(S.length)return 'Fill';return 'None'}
+/* ---------- user filters: made in the viewer, kept outside the plan file. Values are stored by NAME so a filter keeps working on new plan versions ---------- */
+const TP_UFIELDS={name:'text',material:'set',location:'set',parent:'set',usage:'set',file:'set',start:'date',finish:'date',period:'date',qty:'num'};
+function tpUFCatalog(A){const all=[...A.by.values()],get=id=>A.by.get(id),u=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'nb',{numeric:true}));
+  const tasks=all.filter(o=>o._cls==='domain__Task'),sum=t=>(t.children||[]).some(c=>get(c)?._cls==='domain__Task');
+  return {material:u(tasks.map(t=>get(t.material)?.name)),location:u(all.filter(o=>o._cls==='domain__Location').map(o=>o.name)),
+    parent:u(tasks.filter(sum).map(t=>t.name)),usage:['Cut','Fill','Facility','None'],file:u(all.filter(o=>o._cls==='presentation__Filter').map(o=>o.name)),
+    name:u(tasks.filter(t=>!sum(t)).map(t=>tpTaskName(t,get)))}}
+function tpUFActive(r){const v=r.value;return Array.isArray(v)?v.some(x=>x!==''&&x!=null):v!=null&&String(v).trim()!==''}
+function tpUserFilterFn(A,uf){const get=id=>A.by.get(id),all=[...A.by.values()];
+  const ffn=new Map(),ff=n=>{if(!ffn.has(n)){const f=all.find(o=>o._cls==='presentation__Filter'&&o.name===n);ffn.set(n,f?tpFilterFn(A,f._id).fn:()=>false)}return ffn.get(n)};
+  const chain=(id,cls)=>{const out=[];let o=get(id),k=40;while(o&&o._cls===cls&&k--){if(o.name)out.push(o.name);o=get(o.parent)}return out};
+  const D=864e5,day=x=>{const d=Date.parse(x);return isFinite(d)?d:NaN},num=x=>x===''||x==null?NaN:+String(x).replace(/\s/g,'').replace(',','.');
+  const rules=(uf?.rules||[]).filter(r=>TP_UFIELDS[r.field]&&tpUFActive(r));
+  const test=(r,t)=>{const v=r.value,ty=TP_UFIELDS[r.field];
+    if(ty==='set'){const want=Array.isArray(v)?v:[v];let hit;
+      if(r.field==='file')hit=want.some(n=>ff(n)(t));
+      else{const have=r.field==='material'?[get(t.material)?.name]:r.field==='location'?chain(t.location,'domain__Location'):r.field==='parent'?chain(t.parent,'domain__Task'):[tpMassUsage(get(t.material))];hit=have.some(h=>want.includes(h))}
+      return r.op==='notin'?!hit:hit}
+    if(ty==='text'){const s=tpTaskName(t,get).toLowerCase(),w=String(v).toLowerCase().trim();return r.op==='notcontains'?!s.includes(w):r.op==='starts'?s.startsWith(w):r.op==='equals'?s===w:s.includes(w)}
+    if(ty==='num'){const q=(t.intervals||[]).reduce((s,x)=>s+x[2]*Math.abs(x[1]-x[0]),0),[a,b]=(Array.isArray(v)?v:[v]).map(num);
+      return r.op==='lt'?!(q>=a):r.op==='between'?!(q<a)&&!(q>b):!(q<=a)}
+    if(ty==='date'){const t0=tpTime(t.startTime),t1=tpTime(t.finishTime),[a,b]=(Array.isArray(v)?v:[v]).map(day),lo=isFinite(a)?a:-Infinity,hi=isFinite(b)?b+D:Infinity;
+      if(r.field==='period')return t0<hi&&t1>lo;const x=r.field==='start'?t0:t1;
+      return r.op==='before'?x<(isFinite(a)?a:Infinity):r.op==='between'?x>=lo&&x<hi:x>=lo}
+    return true};
+  const any=uf?.match==='any';
+  return {fn:t=>!rules.length||(any?rules.some(r=>test(r,t)):rules.every(r=>test(r,t))),notes:[]}}
 function tpFilters(A){
   const all=[...A.by.values()];
   const list=all.filter(o=>o._cls==='presentation__Filter'&&o.name).map(o=>({id:o._id,name:o.name})).sort((a,b)=>a.name.localeCompare(b.name,'nb'));
@@ -60,6 +87,7 @@ function tpFilters(A){
 }
 // returns task => bool, plus notes about parts that could only be approximated
 function tpFilterFn(A,fid){
+  if(typeof fid==='string'&&fid.startsWith('u:'))return tpUserFilterFn(A,(globalThis.TP_UF||[]).find(x=>x.id===fid));
   const get=id=>A.by.get(id),f=get(fid);
   if(!f)return {fn:()=>true,notes:[]};
   const notes=[];const NIL='00000000-0000-0000-0000-000000000000';
