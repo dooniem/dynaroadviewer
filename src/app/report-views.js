@@ -1,10 +1,10 @@
 /* --- views above the table: map (areas or balance colours) and mass curve along the main line --- */
-let rpShow=(()=>{try{return {map:true,chart:false,...JSON.parse(store.get('dv-rshow')||'{}')}}catch{return {map:true,chart:false}}})(),rmCol=store.get('dv-rmcol')||'area',rcHover=null;
+let rpShow=(()=>{try{return {map:true,chart:false,prof:false,...JSON.parse(store.get('dv-rshow')||'{}')}}catch{return {map:true,chart:false,prof:false}}})(),rmCol=store.get('dv-rmcol')||'area',rcHover=null;
 const GCOL=['#26324a','#a2601f','#3f7d52','#7a4fa0'];
 function rpViews(){const X=repLast?.X,on=!!X?.split;$('#rpviews').hidden=!on||!X.chain?.length&&!on;
-  $('#rpviews').querySelectorAll('[data-v]').forEach(b=>{const v=rpShow[b.dataset.v];b.setAttribute('aria-pressed',v);b.classList.toggle('on',v);b.disabled=b.dataset.v==='chart'&&!X?.chain?.length});
-  $('#rpmapw').hidden=!on||!rpShow.map;$('#rpchw').hidden=!on||!rpShow.chart||!X.chain?.length}
-$('#rpviews').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;rpShow[b.dataset.v]=!rpShow[b.dataset.v];store.set('dv-rshow',JSON.stringify(rpShow));rpViews();requestAnimationFrame(()=>{rmDraw();rcDraw()})});
+  $('#rpviews').querySelectorAll('[data-v]').forEach(b=>{const v=rpShow[b.dataset.v];b.setAttribute('aria-pressed',v);b.classList.toggle('on',v);b.disabled=(b.dataset.v==='chart'||b.dataset.v==='prof')&&!X?.chain?.length});
+  $('#rpmapw').hidden=!on||!rpShow.map;$('#rpchw').hidden=!on||!rpShow.chart||!X.chain?.length;$('#rpprw').hidden=!on||!rpShow.prof||!X.chain?.length;if(!$('#rpprw').hidden)ppBar()}
+$('#rpviews').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;rpShow[b.dataset.v]=!rpShow[b.dataset.v];store.set('dv-rshow',JSON.stringify(rpShow));rpViews();requestAnimationFrame(()=>{rmDraw();rcDraw();ppDraw()})});
 // colour of area i on the map: by area, or diverging by that area's balance in a group
 function rmColFn(){const B=repLast?.B;if(rmCol==='area'||!B)return i=>rpCol(i);const G=B.groups[+rmCol.slice(1)];if(!G)return i=>rpCol(i);
   const mx=Math.max(1,...G.rows.map(r=>Math.abs(r.bal)));return i=>{if(i<0)return '#9aa0ab';const b=G.rows[i]?.bal||0,t=.25+.75*Math.min(1,Math.abs(b)/mx);
