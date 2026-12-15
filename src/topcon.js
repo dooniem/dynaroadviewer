@@ -478,8 +478,10 @@ function tpQtyIn(t,a,b){let s=0;for(const v of t.intervals||[]){if(!v||v.length<
 // one row per material name: unit, usage, total, typical coefficient (fills: most frequent coefficient from CUT sources)
 function tpMatInfo(A){const get=k=>k&&A.by.get(k),M=new Map();
   for(const t of tpLeaves(A)){const m=get(t.material);if(!m||!m.name)continue;let r=M.get(m.name);if(!r)M.set(m.name,r={name:m.name,unit:m.unit||'',usage:tpMassUsage(m),qty:0,n:0,m});r.qty+=tpQtyIn(t);r.n++}
-  for(const r of M.values()){const c={};(r.m.sources||[]).forEach(s=>{const src=get(s[0]),k=Array.isArray(s[1])?+s[1][0]:NaN;if(!src||!isFinite(k))return;if(tpMassUsage(src)!=='Cut'&&!/fjell|stein|jord|tunnel/i.test(src.name||''))return;c[k]=(c[k]||0)+1});
-    const best=Object.entries(c).sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0];r.coef=best?+best[0]:1;r.feeds=(r.m.sources||[]).map(s=>get(s[0])?.name).filter(Boolean);delete r.m}
+  // a fill's factor = the Coefficient towards its LARGEST cut source in the plan (25.42 Utslaking jord ← 25 Jord 1,1), not the most frequent value
+  for(const r of M.values()){const L=[];(r.m.sources||[]).forEach(s=>{const src=get(s[0]),k=Array.isArray(s[1])?+s[1][0]:NaN;if(!src||!isFinite(k))return;if(tpMassUsage(src)!=='Cut'&&!/fjell|stein|jord|tunnel/i.test(src.name||''))return;L.push({name:src.name,k,q:M.get(src.name)?.qty||0})});
+    const c={};L.forEach(x=>c[x.k]=(c[x.k]||0)+1);const big=L.filter(x=>x.q>0).sort((a,b)=>b.q-a.q)[0],freq=Object.entries(c).sort((a,b)=>b[1]-a[1]||b[0]-a[0])[0];
+    r.coef=big?big.k:freq?+freq[0]:1;r.coefFrom=big?.name||'';r.coefs=L.map(x=>x.name+' '+String(x.k).replace('.',','));r.feeds=(r.m.sources||[]).map(s=>get(s[0])?.name).filter(Boolean);delete r.m}
   return M}
 // first-guess groups for a new balance report: «Stein» (rock cut + rock fills + forsterkningslag) and «Jord» (soil cut incl. vegetation + soil fills)
 function tpBalSuggest(A){const M=tpMatInfo(A),V=[...M.values()].filter(r=>TP_VOL(r.unit)&&r.qty>0&&r.usage!=='Facility'&&!/mellomlager|lager|deponi.*mottak/i.test(r.name));
