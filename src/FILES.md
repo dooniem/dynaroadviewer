@@ -75,7 +75,7 @@ Functions: repPages, repCSV, zipStore, xlsxBlob, repXlsx, repSaveCSV
 Rapport views: map colours and massekurve
 Functions: rpViews, rmColFn, repCurve, rcDraw, rpOffscreen, rcPaint
 
-## src/app/report-profile.js (344 lines)
+## src/app/report-profile.js (351 lines)
 Rapport: Masseprofil (terrain from Kartverket høydedata, volumes stacked into cut/fill bodies, traubunn)
 Functions: ppStep, ppCached, ppSamples, ppFetch, ppX, ppGetTerrain, ppBar, ppTerrain, ppClass, ppModel, ppPerStart, ppPerAdd, ppPeriods, ppPerLabel, ppWin, ppActs, ppProg, ppTimeState, ppTimeBar, ppStOf, ppBodyLabel, ppAreaAt, ppHaulF, ppPairs, ppTaskName, ppArrows, ppSelBody, ppBodyTasks, ppSideRender, ppSelectTasks, ppMapDraw, ppBodiesOf, ppDraw, ppBodyDone, ppPick
 
