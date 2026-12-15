@@ -122,9 +122,11 @@ dialog p,dialog li{font-size:14.5px}
 #mbar{box-shadow:0 6px 20px -8px #0003}
 input[type=range],input[type=checkbox]{accent-color:var(--acc)}
 footer{font-size:12.5px}
-#mbar input[type=range]{flex:1 1 220px}
+#mbar input[type=range]{flex:1 1 160px;min-width:120px}
+.mg{display:flex;flex-wrap:wrap;align-items:center;gap:8px}.mtime{flex:1 1 560px}.mshow{flex:0 1 auto;margin-left:auto}
+.grp .btn+.btn{margin-left:-1px}.grp .btn[aria-pressed=true]{position:relative;z-index:1}.grp .btn:focus-visible{position:relative;z-index:2}.grp .btn:not(:first-child):not(:last-child){border-radius:0}
 #mdl{font-weight:600;min-width:88px;font-variant-numeric:tabular-nums}
-#mact{color:var(--mute)}
+#mact{color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 #mnote{flex-basis:100%;color:var(--mute)}#mnote:empty{display:none}
 .zon canvas{cursor:crosshair}
 @media(max-width:700px){input[type=search]{width:130px}#sub{display:none}.btn span{display:none}.btn.file,.btn#pdf,#vbtn{width:32px;padding:0;justify-content:center}#vbtn .ic+.ic{display:none}}
@@ -181,17 +183,24 @@ footer{font-size:12.5px}
   <div id="pipbar" hidden><button id="pipmain" class="btn" popovertarget="mlmenu" title="Velg hvilke locations som er hovedlinjen kartet retter seg etter"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5c3-1 4.5-6 7.5-6s3.5 3 6.5 2"/><circle cx="3" cy="13.5" r="1.25"/><circle cx="17" cy="9.5" r="1.25"/></svg><span>Hovedlinje</span></button><button id="pipfit" class="btn ib" aria-label="Tilpass kartet" title="Tilpass kartet til valgt aktivitet eller hovedlinjen (dobbeltklikk i kartet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button><button id="pipflip" class="btn" aria-pressed="false" title="Snu kartet 180°, slik at nord og stedsnavn står riktig vei selv om Time-location går motsatt vei. Huskes per prosjekt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 8.5A6 6 0 0 1 15 6.2M15.5 11.5A6 6 0 0 1 5 13.8"/><path d="M15.5 2.8v3.7h-3.7M4.5 17.2v-3.7h3.7"/></svg><span>Flip</span></button><span class="pipsep"></span><button id="piplive" class="btn" aria-pressed="false" title="Vis aktivitetene som pågår på datoen under musepekeren, nær pekeren i profilretningen"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg><span>Følg tid</span></button><button id="pipfrz" class="btn" aria-pressed="false" title="Lås zoom og rotasjon. Valgte aktiviteter markeres fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>Frys</span></button><select id="piprad" title="Hvor langt til hver side av musepekeren i Time-location aktiviteter tas med i kartet" aria-label="Bredde rundt musepekeren"><option value="40">Bredde: smal</option><option value="70">Bredde: middels</option><option value="120">Bredde: bred</option><option value="9999">Bredde: hele profilen</option></select><span id="pipdate"></span></div>
   <canvas id="mc" aria-label="Kart" hidden></canvas>
   <div id="mbar" hidden>
+    <div class="mg mtime">
     <button id="mplay" class="btn ib" title="Spill av framdriften" aria-label="Spill av"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg></button>
     <input type="range" id="mdate" aria-label="Dato" min="0" max="1" value="0">
     <span id="mdl"></span>
     <button id="mtoday" class="btn" title="Gå til dagens dato">I dag</button>
-    <span id="mact"></span>
-    <select id="mbg" aria-label="Bakgrunnskart"><option value="none">Bakgrunn: ingen</option><option value="topo" selected>Bakgrunn: Kartverket topo</option><option value="topograatone">Bakgrunn: Kartverket gråtone</option></select><span id="mlayers" hidden></span>
     <select id="mspan" aria-label="Periode" title="Vis alle aktiviteter i en periode fra valgt dato"><option value="0">Periode: én dag</option><option value="7">Periode: 1 uke</option><option value="14">Periode: 2 uker</option><option value="30">Periode: 1 måned</option><option value="91">Periode: 3 måneder</option><option value="182">Periode: 6 måneder</option><option value="365">Periode: 1 år</option><option value="all">Hele planen (alt i filteret)</option></select>
-    <button id="mdone" class="btn" type="button" aria-pressed="false" title="Behold aktiviteter som er ferdige før valgt dato, dempet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Ferdige</span></button>
-    <button id="mstat" class="btn" type="button" aria-pressed="false" title="Status som i DynaRoad: alle aktiviteter vises – ferdige i full farge, pågående stripet med navn, ikke startet som omriss"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6h14M3 10h3m3 0h2m3 0h3"/><rect x="3" y="12.5" width="14" height="3" rx="1.5"/></svg><span>Status</span></button>
+    <span id="mact" aria-live="polite"></span>
+    </div>
+    <div class="mg mshow">
+    <div class="grp" role="group" aria-label="Hva kartet viser">
+      <button id="mvact" class="btn" type="button" aria-pressed="true" title="Vis bare aktiviteter som pågår på valgt dato eller i perioden">Pågående</button>
+      <button id="mdone" class="btn" type="button" aria-pressed="false" title="Vis også aktiviteter som er ferdige før valgt dato, merket med hake">Med ferdige</button>
+      <button id="mstat" class="btn" type="button" aria-pressed="false" title="Status som i DynaRoad: alle aktiviteter vises – ferdige i full farge, pågående stripet med navn, ikke startet som omriss">Status</button>
+    </div>
     <button id="mnames" class="btn" type="button" aria-pressed="true" title="Vis eller skjul navn på aktivitetene i kartet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h9M3.5 14.5h11"/></svg><span>Navn</span></button>
-    <label><input type="checkbox" id="mimg" checked> Bilder</label>
+    <button id="mimgb" class="btn" type="button" aria-pressed="true" title="Vis eller skjul bildene som ligger i planfila"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="m3.5 14 4-4 3 3 2-2 4 3.5"/><circle cx="13" cy="7.5" r="1.2"/></svg><span>Bilder</span></button><input type="checkbox" id="mimg" checked hidden>
+    <select id="mbg" aria-label="Bakgrunnskart"><option value="none">Bakgrunn: ingen</option><option value="topo" selected>Bakgrunn: Kartverket topo</option><option value="topograatone">Bakgrunn: Kartverket gråtone</option></select><span id="mlayers" hidden></span>
+    </div>
     <span id="mnote" role="status"></span>
   </div>
   <div id="tip"></div>
@@ -227,7 +236,7 @@ footer{font-size:12.5px}
     <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="lcancel" class="btn">Lukk</button><button type="submit" class="btn primary">Åpne</button></div>
   </form>
 </dialog>
-<style>#pdlg{max-width:1180px;width:calc(100% - 32px);max-height:calc(100vh - 32px)}#pform{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:20px;min-height:0}#pform .pset{display:grid;gap:10px;align-content:start;overflow:auto;max-height:calc(100vh - 80px);padding:4px 6px 4px 4px;margin:-4px -2px -4px -4px}#pform h2{margin:0 0 4px}#pform .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pform .pgrid label,#pform .pm label{display:grid;gap:4px;font-size:12.5px;color:var(--mute)}#pform .pgrid .wide{grid-column:1/-1}#pform select,#pform input:not([type=checkbox]){width:100%;box-sizing:border-box;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;min-width:0}#pform fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;margin:0;display:grid;gap:8px}#pform legend{padding:0 4px;font-size:13px;font-weight:600}#pform .hf{display:grid;grid-template-columns:auto 1fr 1fr 1fr;gap:6px;align-items:center}#pform .hf .hl{font-size:12px;color:var(--mute)}#pform .hf[aria-disabled=true]{opacity:.45;pointer-events:none}#pform .pm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pform .pmb,#pform .pbtn{display:flex;gap:6px;flex-wrap:wrap}#pform .pbtn{justify-content:flex-end}#pform .phint{margin:0;font-size:12px;color:var(--mute)}#pform .pprev{display:grid;align-content:start;justify-items:center;gap:6px;background:var(--panel);border-radius:8px;padding:14px;min-height:0}#pcv{position:static;inset:auto;cursor:default;touch-action:auto;max-width:100%;box-shadow:0 2px 10px #0002;background:#fff}@media (max-width:820px){#pform{grid-template-columns:1fr}}#pform label.chk{display:flex;justify-content:flex-start;align-items:center;gap:8px}#pform label.chk[hidden]{display:none}#pform label.chk input{margin:0;accent-color:var(--acc)}</style>
+<style>#pdlg{max-width:1180px;width:calc(100% - 32px);max-height:calc(100vh - 32px)}#pform{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:20px;min-height:0}#pform .pset{display:grid;gap:10px;align-content:start;overflow:auto;max-height:calc(100vh - 80px);padding:4px 6px 4px 4px;margin:-4px -2px -4px -4px}#pform h2{margin:0 0 4px;outline:none}#pform .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pform .pgrid label,#pform .pm label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:12.5px;color:var(--mute)}#pform .pgrid .wide{grid-column:1/-1}#pform select,#pform input:not([type=checkbox]){width:100%;max-width:none;box-sizing:border-box;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;min-width:0}#pform fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;margin:0;display:grid;gap:8px}#pform legend{padding:0 4px;font-size:13px;font-weight:600}#pform .hf{display:grid;grid-template-columns:auto 1fr 2fr 1fr;gap:6px;align-items:center}#pform .hf .hl{font-size:12px;color:var(--mute)}#pform .hf[aria-disabled=true]{opacity:.45;pointer-events:none}#pform .pm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pform .pmb,#pform .pbtn{display:flex;gap:6px;flex-wrap:wrap}#pform .pbtn{justify-content:flex-end;align-items:center;padding-top:4px}#pform .pbtn #preset{margin-right:auto}#pform .phint{margin:0;font-size:12px;color:var(--mute)}#pform .pprev{display:grid;align-content:start;justify-items:center;gap:6px;background:var(--panel);border-radius:8px;padding:14px;min-height:0}#pcv{position:static;inset:auto;cursor:default;touch-action:auto;max-width:100%;box-shadow:0 2px 10px #0002;background:#fff}@media (max-width:820px){#pform{grid-template-columns:1fr}}#pform label.chk{display:flex;justify-content:flex-start;align-items:center;gap:8px}#pform label.chk[hidden]{display:none}#pform label.chk input{margin:0;accent-color:var(--acc)}</style>
 <dialog id="ddlg" aria-labelledby="dtitle"><div class="dhead"><div><h2 id="dtitle"></h2><div id="dsub"></div></div><button class="btn ib" id="dclose" aria-label="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div><div class="dtbar"><div id="dtabs" role="tablist"></div><select id="dhdir" hidden aria-label="Rekkefølge i Hauls" title="Vis hauls gruppert etter kilde eller mottaker"><option value="auto">Auto (som Topcon)</option><option value="sd">Source → Destination</option><option value="ds">Destination → Source</option></select><button class="btn" id="dexp" hidden title="Åpne alle grupper">Åpne alle</button><button class="btn" id="dcol" hidden title="Lukk alle grupper">Lukk alle</button><button class="btn" id="dcopy" title="Kopier tabellen med overskrifter, klar til å limes inn i Excel"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9.5" height="10" rx="1.5"/><path d="M4.5 13V4.5A1.5 1.5 0 0 1 6 3h7"/></svg><span>Kopier tabell</span></button></div><div id="dbody" role="tabpanel"></div></dialog>
 <style>#ddlg{max-width:1100px;width:calc(100% - 32px);height:min(780px,calc(100vh - 32px));padding:0;display:none;flex-direction:column}#ddlg[open]{display:flex}
 .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px 8px}.dhead h2{margin:0}#dsub{color:var(--mute);margin-top:4px}
@@ -240,7 +249,7 @@ footer{font-size:12.5px}
 <dialog id="pdlg">
   <form id="pform" method="dialog">
     <div class="pset">
-      <h2>Lag PDF</h2>
+      <h2 tabindex="-1" autofocus>Lag PDF</h2>
       <div class="pgrid">
         <label>Papir <select id="ppaper"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>
         <label>Retning <select id="porient"><option value="l" selected>Liggende</option><option value="p">Stående</option></select></label>
@@ -258,10 +267,10 @@ footer{font-size:12.5px}
       </fieldset>
       <fieldset><legend>Marger (mm)</legend>
         <div class="pm"><label>Topp <input id="pmt" type="number" min="0" max="60" step="1"></label><label>Bunn <input id="pmb" type="number" min="0" max="60" step="1"></label><label>Venstre <input id="pml" type="number" min="0" max="60" step="1"></label><label>Høyre <input id="pmr" type="number" min="0" max="60" step="1"></label></div>
-        <div class="pmb"><button type="button" id="pmdef" class="btn">Standard (8 mm)</button><button type="button" id="pmfile" class="btn" hidden>Fra fila</button><button type="button" id="preset" class="btn" title="Hent tekster, marger og papir fra fila igjen">Tilbakestill alt</button></div>
+        <div class="pmb"><button type="button" id="pmdef" class="btn">Standard (8 mm)</button><button type="button" id="pmfile" class="btn" hidden>Fra fila</button></div>
       </fieldset>
       <p id="pmsg" class="pe" role="status"></p>
-      <div class="pbtn"><button type="button" id="pcancel" class="btn">Avbryt</button><button type="submit" id="pgo" class="btn primary">Lagre PDF</button></div>
+      <div class="pbtn"><button type="button" id="preset" class="btn" title="Hent tekster, marger og papir fra fila igjen">Tilbakestill alt</button><button type="button" id="pcancel" class="btn">Avbryt</button><button type="submit" id="pgo" class="btn primary">Lagre PDF</button></div>
     </div>
     <div class="pprev"><canvas id="pcv" aria-label="Forhåndsvisning av arket"></canvas><p class="phint" id="pcap"></p></div>
   </form>
@@ -1634,7 +1643,7 @@ function drawTileLayer(c,Ly){const L=Ly.key;
     if(!t){t=new Image();t.crossOrigin='anonymous';const src=Ly.url(z,x,y);t.onload=()=>{t.ok=true;if(mode==='map'||pipActive())pipDraw()};
       // without CORS headers: load again plainly (shows on screen, but is left out of the PDF)
       t.onerror=()=>{if(t.crossOrigin&&!Ly.kv){const u=new Image();u.onload=()=>{u.ok=true;u.taint=true;if(mode==='map'||pipActive())pipDraw()};u.onerror=()=>{u.bad=true};u.src=src;tiles.set(key,u);return}
-        t.bad=true;if(Ly.kv&&![...tiles.entries()].some(([k,q])=>q.ok&&!k.startsWith('f:'))){bgBlocked=true;$('#mnote').textContent='Bakgrunnskartet fra Kartverket kunne ikke lastes her. Nettleservinduet i Claude blokkerer eksterne kartbilder. Åpne viewer-fila lokalt i nettleseren for å bruke bakgrunnskart.'}};t.src=src;tiles.set(key,t)}
+        t.bad=true;if(Ly.kv&&![...tiles.entries()].some(([k,q])=>q.ok&&!k.startsWith('f:'))){bgBlocked=true;$('#mnote').textContent='Bakgrunnskartet kan ikke lastes i Claude-vinduet. Åpne viewer-fila lokalt i nettleseren for å se det.'}};t.src=src;tiles.set(key,t)}
     if(!t.ok||t.taint&&pdfRendering)continue;
     const nw=P_.fwd(lat2(y),lon2(x)),ne=P_.fwd(lat2(y),lon2(x+1)),sw=P_.fwd(lat2(y+1),lon2(x));
     const p0=[MX(nw[0]),MY(nw[1])],p1=[MX(ne[0]),MY(ne[1])],p2=[MX(sw[0]),MY(sw[1])];
@@ -1717,7 +1726,7 @@ function mdraw(){
      const base=t.front?rot(t.front[0],t.front[1]):null;[.5,.25,.75,.1,.9].forEach(f=>{const [x,y,nx,ny]=along(f);[1,-1].forEach(sg=>[16,30].forEach(d=>cand.push([x,y,x+nx*d*sg,y+ny*d*sg]))) });
      if(base)cand.unshift([base[0],base[1],base[0],base[1]-18],[base[0],base[1],base[0],base[1]+18]);
      let txt=t.a.name;if(txt.length>34)txt=txt.slice(0,33)+'…';c.font=(t.on?'600 ':'500 ')+'11.5px Inter,sans-serif';const tw=c.measureText(txt).width,bw=tw+22,bh=20;
-     for(const [ax,ay,x,y] of cand){const b={x:x-bw/2,y:y-bh/2,w:bw,h:bh};if(b.x<4||b.y<4||b.x+b.w>MW-4||b.y+b.h>MH-(pip?8:90))continue;
+     for(const [ax,ay,x,y] of cand){const b={x:x-bw/2,y:y-bh/2,w:bw,h:bh};if(b.x<4||b.y<4||b.x+b.w>MW-4||b.y+b.h>MH-(pip?8:(mbar.offsetHeight||60)+24))continue;
        if(lab.some(p=>p.x<b.x+b.w+3&&b.x<p.x+p.w+3&&p.y<b.y+b.h+2&&b.y<p.y+p.h+2))continue;lab.push(b);
        if(Math.hypot(x-ax,y-ay)>12){c.beginPath();c.moveTo(ax,ay);c.lineTo(x,y);c.strokeStyle=t.a.color;c.lineWidth=1.25;c.globalAlpha=.9;c.stroke();c.globalAlpha=1}
        c.beginPath();c.roundRect(b.x,b.y,b.w,b.h,b.h/2);c.fillStyle=bg;c.globalAlpha=.94;c.fill();c.globalAlpha=1;c.lineWidth=t.on?1.5:1;c.strokeStyle=t.on?css('--acc'):t.a.color;c.stroke();
@@ -1726,10 +1735,10 @@ function mdraw(){
    todo.forEach(tryPut)}
   if(mv.s>.15)MAP.polys.filter(p=>p.visible&&p.name).forEach(p=>{let sx=0,sy=0;p.pts.forEach(q=>{sx+=q[0];sy+=q[1]});const x=MX(sx/p.pts.length),y=MY(sy/p.pts.length);if(x>0&&y>0&&x<MW&&y<MH)put(x,y,p.name,'11px Inter,sans-serif',mute)});
   // scale bar
-  const sb=nice(120/mv.s,120,120);const sw=sb*mv.s;c.fillStyle=ink;const sbY=pip?MH-14:MH-76;c.fillRect(MW-sw-16,sbY,sw,3);c.font='11px Inter,sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText((sb>=1000?sb/1000+' km':sb+' m')+(MAP.proj&&!pip?' · '+MAP.proj.name:''),MW-16,sbY-4);
-  $('#mdl').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);$('#mact').textContent=qm?`${nQ} treff på «${q}» (vises uansett dato)`:mAll?nAct+' aktiviteter':(stat?`${nDone} ferdige · ${nAct} pågår · ${nNs} ikke startet`:(mSpan?nAct+' aktive i perioden':nAct+' aktive oppgaver')+(mDone?` · ${nDone} ferdige`:''));
-  for(const id of ['#mdate','#mplay','#mtoday','#mdone','#mstat'])$(id).disabled=mAll;if(!mAll)$('#mdone').disabled=mStat;
-  if(!pip)drawDemo(c,0,0,MW,MH-80);drawZB(c);if(pip)$('#pipdate').hidden=!pipLive;drawNorth(c,R_);if(pip)$('#pipdate').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);
+  const sb=nice(120/mv.s,120,120);const sw=sb*mv.s;c.fillStyle=ink;const barH=pip?0:(mbar.offsetHeight||60)+10;const sbY=pip?MH-14:MH-barH-10;c.fillRect(MW-sw-16,sbY,sw,3);c.font='11px Inter,sans-serif';c.textAlign='right';c.textBaseline='bottom';c.fillText((sb>=1000?sb/1000+' km':sb+' m')+(MAP.proj&&!pip?' · '+MAP.proj.name:''),MW-16,sbY-4);
+  $('#mdl').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);$('#mact').textContent=qm?`${nQ} treff på «${q}» (vises uansett dato)`:mAll?nAct+' aktiviteter':(stat?`${nDone} ferdige · ${nAct} pågår · ${nNs} ikke startet`:(mSpan?nAct+' aktive i perioden':nAct+' pågår')+(mDone?` · ${nDone} ferdige`:''));
+  for(const id of ['#mdate','#mplay','#mtoday','#mvact','#mdone','#mstat'])$(id).disabled=mAll;
+  if(!pip)drawDemo(c,0,0,MW,MH-(mbar.offsetHeight||60)-14);drawZB(c);if(pip)$('#pipdate').hidden=!pipLive;drawNorth(c,R_);if(pip)$('#pipdate').textContent=mAll?'Hele planen':mSpan?fmtD(D)+' – '+fmtD(D1):fmtD(D);
 }
 function mhit(px,py){let best=null,bd=8;
   mHits.forEach(h=>{for(let i=1;i<h.pts.length;i++){const d=segD(px,py,h.pts[i-1][0],h.pts[i-1][1],h.pts[i][0],h.pts[i][1]);if(d<bd){bd=d;best=h.a}}});
@@ -1765,9 +1774,12 @@ $('#mplay').onclick=()=>{const b=$('#mplay');if(mPlay){clearInterval(mPlay);mPla
 $('#mlayers').addEventListener('click',e=>{const b=e.target.closest('[data-l]');if(!b||!MAP)return;const T=MAP.tiles.find(x=>x.id===b.dataset.l);const h=layerState();h[T.id]=!layerOn(T);pset('layers',JSON.stringify(h));layerBar();mdraw()});
 $('#mbg').onchange=e=>{store.set('dv-bg',e.target.value);bgBlocked=false;$('#mnote').textContent='';tiles.forEach((t,k)=>{if(t.bad)tiles.delete(k)});mdraw()};
 $('#mimg').onchange=mdraw;
+if(window.ResizeObserver)new ResizeObserver(()=>{if(mode==='map')mdraw()}).observe(mbar);
 {const sp=$('#mspan');sp.value=store.get('dv-mspan')||'0';if(!sp.value)sp.value='0';const pv=v=>v==='all'?'all':+v;mSpan=pv(sp.value);sp.onchange=()=>{mSpan=pv(sp.value);if(mSpan==='all'&&mPlay)$('#mplay').click();store.set('dv-mspan',sp.value);mdraw()};
- {const b=$('#mstat');const set=on=>{mStat=on;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);store.set('dv-mstat',on?'1':'0')};set(store.get('dv-mstat')==='1');b.onclick=()=>{set(!mStat);mdraw()}}
- const b=$('#mdone');const set=on=>{mDone=on;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);store.set('dv-mdone',on?'1':'0')};set(store.get('dv-mdone')==='1');b.onclick=()=>{set(!mDone);mdraw()}}
+ }
+{const V={act:$('#mvact'),done:$('#mdone'),stat:$('#mstat')};const set=v=>{mDone=v==='done';mStat=v==='stat';for(const k in V){V[k].setAttribute('aria-pressed',k===v);V[k].classList.toggle('on',k===v)}store.set('dv-mdone',mDone?'1':'0');store.set('dv-mstat',mStat?'1':'0')};
+ set(store.get('dv-mstat')==='1'?'stat':store.get('dv-mdone')==='1'?'done':'act');for(const k in V)V[k].onclick=()=>{set(k);mdraw()}}
+{const b=$('#mimgb'),cb=$('#mimg');const set=on=>{cb.checked=on;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);store.set('dv-mimg',on?'1':'0')};set(store.get('dv-mimg')!=='0');b.onclick=()=>{set(!cb.checked);mdraw()}}
 {const b=$('#mnames');const set=on=>{mNames=on;b.setAttribute('aria-pressed',on);b.classList.toggle('on',on);store.set('dv-mnames',on?'1':'0')};set(store.get('dv-mnames')!=='0');b.onclick=()=>{set(!mNames);mdraw()}}
 {const mp=new Map();let pin=null,down=null;
  mc.addEventListener('wheel',e=>{e.preventDefault();if(!mv)return;const r=mc.getBoundingClientRect(),[px,py]=unrot(e.clientX-r.left,e.clientY-r.top);const x=iMX(px),y=iMY(py);
