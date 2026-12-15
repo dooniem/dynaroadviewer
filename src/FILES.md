@@ -67,7 +67,7 @@ Functions: closeCm, geoOf, openCm, showInMap, useView, pset, syncMapFlip, flipSe
 Rapport tab: report list, balance table, editor, file reports, TSV, split map (rm*), «Del hovedlinja» editor
 Functions: rpNew, repKeep, repList, repSelect, repDraw, rpRef, rpViewB, repBalance, repChanged, repEditor, repSideChips, repImport, repExport, repFileOut, repColsMenu, repTSV, repChain, repResolve, rpSyncIds, rmFit, rmAreaOf, rmDraw, rmPaint, rmLabel, rmSplits, rmSugg, rmNearChain, rmNearLoc, rmInBox, rmApply, rmBar, rmCtx, repSplitEditor, rpMove
 
-## src/app/report-export.js (94 lines)
+## src/app/report-export.js (96 lines)
 Rapport PDF pages and .xlsx writer
 Functions: repPages, repCSV, zipStore, xlsxBlob, repXlsx, repSaveCSV
 
@@ -75,7 +75,7 @@ Functions: repPages, repCSV, zipStore, xlsxBlob, repXlsx, repSaveCSV
 Rapport views: map colours and massekurve
 Functions: rpViews, rmColFn, repCurve, rcDraw, rpOffscreen, rcPaint
 
-## src/app/report-profile.js (165 lines)
+## src/app/report-profile.js (181 lines)
 Rapport: Masseprofil (terrain from Kartverket høydedata, volumes stacked into cut/fill bodies, traubunn)
 Functions: ppStep, ppCached, ppSamples, ppFetch, ppX, ppBar, ppTerrain, ppClass, ppModel, ppBodiesOf, ppDraw, ppPick
 

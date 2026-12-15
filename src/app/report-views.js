@@ -29,7 +29,7 @@ function rcDraw(o){if(o){const h=rcHover;rcHover=null;try{rcPaint(o.c,o.sc,o.w,o
   rcPaint(c,d,r.width,r.height)}
 /* paint the mass curve; o = print target (light colours, no hover) */
 function rpOffscreen(kind,w,h,sc,fit){const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const de=document.documentElement,cs=de.style.colorScheme;de.style.colorScheme='light';
-  try{if(kind==='map')rmDraw({c,w,h,sc,fit});else rcDraw({c,w,h,sc})}finally{de.style.colorScheme=cs}return c}
+  try{if(kind==='map')rmDraw({c,w,h,sc,fit});else if(kind==='prof')ppDraw({c,w,h,sc});else rcDraw({c,w,h,sc})}finally{de.style.colorScheme=cs}return c}
 function rcPaint(c,d,W,H){const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);
   if(!RC||RC.src!==repLast)RC={src:repLast,cv:repCurve()};const C=RC.cv,X=repLast.X;if(!C)return;
   const l=72,rr=14,t=40,b=34,pw=W-l-rr,ph=H-t-b;let y0=0,y1=0;C.groups.forEach(G=>G.pts.forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}));if(y1-y0<1)y1=y0+1;const pad=(y1-y0)*.08;y0-=pad;y1+=pad;

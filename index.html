@@ -431,7 +431,7 @@ table.rpt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;fo
         <label class="wide" id="parearow">Utsnitt <select id="parea"><option value="view" selected>Det du ser nå</option><option value="all">Hele planen</option></select></label>
       </div>
       <label class="chk" id="pmaprow" hidden><input type="checkbox" id="pmap" checked> Ta med kartpanelet over diagrammet</label>
-      <fieldset id="prep" hidden><legend>Innhold</legend><label class="chk" id="prmaprow"><input type="checkbox" id="prmap"> Kart over områdene</label><label class="chk" id="prchrow"><input type="checkbox" id="prch"> Massekurve langs hovedlinja</label><label class="chk"><input type="checkbox" id="prmat"> Materialer under alle områder <span class="phint">(ellers bare de du har åpnet)</span></label><label id="prmzrow">Kartutsnitt <select id="prmz"><option value="fit">Hele hovedlinja</option><option value="view">Som i kartet nå</option></select></label><p class="phint" id="prnote"></p></fieldset>
+      <fieldset id="prep" hidden><legend>Innhold</legend><label class="chk" id="prmaprow"><input type="checkbox" id="prmap"> Kart over områdene</label><label class="chk" id="prchrow"><input type="checkbox" id="prch"> Massekurve langs hovedlinja</label><label class="chk" id="prprofrow"><input type="checkbox" id="prprof"> Masseprofil (det du har valgt i visningen)</label><label class="chk"><input type="checkbox" id="prmat"> Materialer under alle områder <span class="phint">(ellers bare de du har åpnet)</span></label><label id="prmzrow">Kartutsnitt <select id="prmz"><option value="fit">Hele hovedlinja</option><option value="view">Som i kartet nå</option></select></label><p class="phint" id="prnote"></p></fieldset>
       <fieldset><legend><label class="chk"><input type="checkbox" id="ptitle" checked> Topptekst og bunntekst</label></legend>
         <div class="hf" id="phf">
           <span class="hl">Topp</span><input id="phl" placeholder="Venstre" aria-label="Topptekst venstre"><input id="phc" placeholder="Midten" aria-label="Topptekst midten"><input id="phr" placeholder="Høyre" aria-label="Topptekst høyre">
@@ -1721,7 +1721,7 @@ function preview(){if(!pdlg.open||!PC)return;pcFromForm();const [pw,ph]=paperMm(
   const x=cv.getContext('2d');x.setTransform(dp*k,0,0,dp*k,0,0);x.fillStyle='#fff';x.fillRect(0,0,pw,ph);
   const L=pageLayout(pw,ph,PC,0,1,pdfInfo()),b=L.box;
   // content thumbnail (re-rendered only when its size or source changes)
-  const key=[b.w.toFixed(1),b.h.toFixed(1),$('#parea').value,$('#pmap').checked,mode,...(mode==='rep'?[$('#prmap').checked,$('#prch').checked,$('#prmat').checked,$('#prmz').value]:[])].join('|');
+  const key=[b.w.toFixed(1),b.h.toFixed(1),$('#parea').value,$('#pmap').checked,mode,...(mode==='rep'?[$('#prmap').checked,$('#prch').checked,$('#prprof').checked,$('#prmat').checked,$('#prmz').value]:[])].join('|');
   if(key!==prevKey){prevKey=key;try{const wC=pxmm(b.w),hC=pxmm(b.h),sc=Math.min(1,900/wC);prevImg=mode==='rep'?(repPages(wC,hC,Math.max(sc,1))[0]||null):mode==='gantt'?(ganttPages(wC,hC,sc,$('#parea').value==='all')[0]||null):tlCanvas(wC,hC,sc)}catch(e){prevImg=null;console.warn(e)}}
   if(prevImg)x.drawImage(prevImg,b.x,b.y,b.w,b.h);x.strokeStyle='#0002';x.lineWidth=.3;x.strokeRect(b.x,b.y,b.w,b.h);
   x.setLineDash([1.5,1.5]);x.strokeStyle='#2b6cff66';x.strokeRect(PC.m.l,PC.m.t,pw-PC.m.l-PC.m.r,ph-PC.m.t-PC.m.b);x.setLineDash([]);
@@ -1729,8 +1729,8 @@ function preview(){if(!pdlg.open||!PC)return;pcFromForm();const [pw,ph]=paperMm(
   L.texts.forEach(t=>{const fs=t.size*.3528;x.font=`${t.bold?'bold ':''}${fs}px Helvetica, Arial, sans-serif`;x.fillStyle=t.gray?`rgba(0,0,0,${1-t.gray*.9})`:'#111';x.textAlign=t.align;x.textBaseline='alphabetic';x.fillText(t.str,t.x,t.y)});
   $('#pcap').textContent=`${$('#ppaper').value} ${$('#porient').value==='p'?'stående':'liggende'} · ${pw} × ${ph} mm · stiplet linje = marger`}
 async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive()||mode==='rep';$('#parearow').hidden=mode==='rep';$('#prep').hidden=mode!=='rep';
-  if(mode==='rep'){const X=repLast?.X,ok=!!(X?.split&&X.chain?.length),hasMap=ok&&!!MAP;$('#prmap').disabled=!hasMap;$('#prch').disabled=!ok;$('#prmap').checked=hasMap&&rpShow.map;$('#prch').checked=ok&&rpShow.chart;$('#prmat').checked=false;
-    $('#prnote').textContent=ok?'Kart og massekurve kommer øverst på første side, tabellen under.':'Kart og massekurve finnes bare når områdene lages med «Del hovedlinja».';prepSync()}
+  if(mode==='rep'){const X=repLast?.X,ok=!!(X?.split&&X.chain?.length),hasMap=ok&&!!MAP;$('#prmap').disabled=!hasMap;$('#prch').disabled=!ok;$('#prmap').checked=hasMap&&rpShow.map;$('#prch').checked=ok&&rpShow.chart;$('#prprof').disabled=!ok;$('#prprof').checked=ok&&rpShow.prof;$('#prmat').checked=false;
+    $('#prnote').textContent=ok?'Kart, massekurve og masseprofil kommer øverst på første side, tabellen under.':'Kart, massekurve og masseprofil finnes bare når områdene lages med «Del hovedlinja».';prepSync()}
   const key=TP?TP.file+'|'+projName():'-';if(!PC||PC.key!==key){PC=pcDefaults();PC.key=key;if(PC.paper)$('#ppaper').value=PC.paper;if(PC.orient)$('#porient').value=PC.orient}
   await ensureLogo();pcToForm();prevKey='';pdlg.showModal();getDownloads();preview()}
 function prepSync(){$('#prmzrow').hidden=!$('#prmap').checked}
@@ -2904,7 +2904,7 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
   PB.ondrop=e=>{const t=e.target.closest('.rppart');if(!t)return;e.preventDefault();t.classList.remove('drop');const n=e.dataTransfer.getData('text/plain');if(!n)return;if(t.dataset.ai==='ex'){P.exclude=[...new Set([...P.exclude,n])];P.extra=P.extra.filter(x=>x.loc!==n);repChanged(true)}else rpMove(r,n,+t.dataset.ai)}}
 function rpMove(r,n,i){const P=r.parts;i=repLast?.X?.areas?.[i]?.aid??i;P.exclude=(P.exclude||[]).filter(x=>x!==n);P.extra=(P.extra||[]).filter(x=>x.loc!==n).concat([{loc:n,area:i}]);repChanged(true)}
 /* --- mass balance as PDF pages (uses the PDF dialog: paper, header/footer from the file) and as a CSV file for Excel --- */
-function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {r,X}=L,B=L.V||L.B,U=rpU(r),PU=U==='pam3'?'pam³':'pfm³',ra=X.areas,pages=[];const opt={map:$('#prmap').checked&&!$('#prmap').disabled,chart:$('#prch').checked&&!$('#prch').disabled,mats:$('#prmat').checked,fit:$('#prmz').value!=='view'};let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
+function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {r,X}=L,B=L.V||L.B,U=rpU(r),PU=U==='pam3'?'pam³':'pfm³',ra=X.areas,pages=[];const opt={map:$('#prmap').checked&&!$('#prmap').disabled,chart:$('#prch').checked&&!$('#prch').disabled,prof:$('#prprof').checked&&!$('#prprof').disabled,mats:$('#prmat').checked,fit:$('#prmz').value!=='view'};let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
   const N0=v=>Math.round(v).toLocaleString('nb-NO'),INK='#111',MUTE='#6b6f7a',LINE='#d5d8df';
   const page=()=>{c=document.createElement('canvas');c.width=Math.round(W0*sc);c.height=Math.round(H0*sc);g=c.getContext('2d');g.setTransform(sc*K,0,0,sc*K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);pages.push(c);y=0};
   const txt=(s,x,yy,o={})=>{g.font=`${o.b?'600 ':''}${o.size||11}px Inter, Helvetica, Arial, sans-serif`;g.fillStyle=o.c||INK;g.textAlign=o.a||'left';g.textBaseline='alphabetic';g.fillText(s,x,yy)};
@@ -2921,6 +2921,8 @@ function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];cons
       if(bg&&bg!=='none'){g.fillStyle=bg;g.fillRect(lx,y+3,9,9)}else{g.strokeStyle='#9aa0ab';g.setLineDash([2,2]);g.strokeRect(lx+.5,y+3.5,8,8);g.setLineDash([])}txt(t,lx+13,y+11.5,{size:10,c:MUTE});lx+=w+28})}
     if(opt.chart)txt('Massekurve: akkumulert skjæring − fyllbehov i pfm³ langs hovedlinja. Stigende = overskudd, synkende = underskudd.',opt.map?mw+gap:0,y+11.5,{size:10,c:MUTE});
     y+=26}
+  if(X.split&&opt.prof){const h=Math.min(H*.36,W*.4),ks=Math.max(1,sc*K);g.drawImage(rpOffscreen('prof',W,h,ks),0,y,W,h);g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(.5,y+.5,W-1,h-1);y+=h+6;
+    const sel=$('#ppsel')?.selectedOptions[0]?.textContent||'Hele hovedlinja';txt('Masseprofil: '+sel+'. Volum per meter delt på bredden, skråning 1:1,5 fylling, 1:2 jord, 10:1 fjell. Svart linje = traubunn, stiplet = anslått. Høyden er overdrevet.',0,y+11.5,{size:10,c:MUTE});y+=24}
   const cols=[['Område',0,'left'],['Skjæring '+PU,.50,'right'],['Fylling pam³',.62,'right'],['Fyllbehov '+PU,.74,'right'],['Balanse '+PU,.88,'right']],bx=.90;
   const head=()=>{cols.forEach(([t,f,a])=>txt(t,a==='right'?W*f:0,y+11,{c:MUTE,size:9.5,b:1,a}));y+=16;g.fillStyle=LINE;g.fillRect(0,y,W,1);y+=2};
   B.groups.forEach((G,gi)=>{need(90);y+=6;txt(G.name,0,y+14,{b:1,size:13.5});const t=G.total,v=Math.abs(t.bal)<.5?'I balanse':(t.bal>0?'Overskudd ':'Underskudd ')+N0(Math.abs(t.bal))+' '+PU;
@@ -3028,7 +3030,7 @@ function rcDraw(o){if(o){const h=rcHover;rcHover=null;try{rcPaint(o.c,o.sc,o.w,o
   rcPaint(c,d,r.width,r.height)}
 /* paint the mass curve; o = print target (light colours, no hover) */
 function rpOffscreen(kind,w,h,sc,fit){const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const de=document.documentElement,cs=de.style.colorScheme;de.style.colorScheme='light';
-  try{if(kind==='map')rmDraw({c,w,h,sc,fit});else rcDraw({c,w,h,sc})}finally{de.style.colorScheme=cs}return c}
+  try{if(kind==='map')rmDraw({c,w,h,sc,fit});else if(kind==='prof')ppDraw({c,w,h,sc});else rcDraw({c,w,h,sc})}finally{de.style.colorScheme=cs}return c}
 function rcPaint(c,d,W,H){const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);
   if(!RC||RC.src!==repLast)RC={src:repLast,cv:repCurve()};const C=RC.cv,X=repLast.X;if(!C)return;
   const l=72,rr=14,t=40,b=34,pw=W-l-rr,ph=H-t-b;let y0=0,y1=0;C.groups.forEach(G=>G.pts.forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}));if(y1-y0<1)y1=y0+1;const pad=(y1-y0)*.08;y0-=pad;y1+=pad;
@@ -3089,9 +3091,11 @@ function ppBar(){const X0=repLast?.X,bar=$('#rppbar');if(!X0?.chain?.length){bar
   const X=ppX(),have=X.chain.filter(c=>ppCached(c.name)).length,all=X.chain.length;
   bar.innerHTML=`<select id="ppsel" aria-label="Område eller location i masseprofilet"><optgroup label="Hovedlinja"><option value="all">Hele hovedlinja</option>${X0.areas.map((a,i)=>i<X0.bounds.length-1?`<option value="${i}">${esc(a.name)}</option>`:'').join('')}</optgroup>${sideL.length?`<optgroup label="Sideveger">${sideL.map(n=>`<option value="loc:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:''}${restL.length?`<optgroup label="Andre locations">${restL.map(n=>`<option value="loc:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:''}</select>
     <span>${ppBusy?esc(ppBusy):have===all?'Terreng: Kartverket høydedata':have?`Terreng for ${have} av ${all} locations`:X.single?'Ingen terrengdata for denne locationen ennå':'Ingen terrengdata ennå'}</span><span class="grow"></span>
+ ${X.single?'':`<label class="ppchk"><input type="checkbox" id="ppsv" ${ppSv?'checked':''}> Sideveger</label><label class="ppchk" ${ppSv?'':'hidden'}><input type="checkbox" id="ppsvn" ${ppSvN?'checked':''}> Navn</label>`}
     <label class="ppchk"><input type="checkbox" id="ppk" ${ppKon?'checked':''}> Konstruksjoner</label><select id="ppkv" aria-label="Plassering av kulverter" ${ppKon?'':'hidden'}><option value="bunn">Kulvert i bunn av fyllingen</option><option value="topp">Kulvert i flukt med traubunn</option></select>
     <label class="ppchk"><input type="checkbox" id="ppov" ${ppOver?'checked':''}> Lag over traubunn</label>
     ${ppBusy?'':`<button type="button" class="btn" id="ppget">${have===all?'Hent terreng på nytt':'Hent terreng'}</button>`}`;
+  const sv=$('#ppsv');if(sv){sv.onchange=e=>{ppSv=e.target.checked;store.set('dv-ppsv',ppSv?'1':'0');ppBar();ppDraw()};$('#ppsvn').onchange=e=>{ppSvN=e.target.checked;store.set('dv-ppsvn',ppSvN?'1':'0');ppDraw()}}
   $('#ppk').onchange=e=>{ppKon=e.target.checked;store.set('dv-ppk',ppKon?'1':'0');ppBar();ppDraw()};const kv=$('#ppkv');kv.value=ppKulv;kv.onchange=()=>{ppKulv=kv.value;store.set('dv-ppkv',ppKulv);ppDraw()};
   $('#ppov').onchange=e=>{ppOver=e.target.checked;store.set('dv-ppov',ppOver?'1':'0');ppDraw()};
   const s=$('#ppsel');s.value=String(ppArea);s.onchange=()=>{ppArea=s.value;store.set('dv-rparea',ppArea);ppBar();ppDraw()};
@@ -3099,7 +3103,7 @@ function ppBar(){const X0=repLast?.X,bar=$('#rppbar');if(!X0?.chain?.length){bar
     try{const n=await ppFetch(X.chain,(d,t)=>{ppBusy=`Henter terreng … ${Math.round(d/t*100)} %`;const sp=$('#rppbar span');if(sp)sp.textContent=ppBusy});repNote(n?'Terrenghøyder hentet fra Kartverket':'Terrenget var allerede hentet')}
     catch(e){repNote(e.message)}finally{ppBusy=null;ppBar();ppDraw()}};
   const Mo=ppModel(X),tun=Mo.tun.v>0?' Tunnelen er tegnet som et hull med såle på traubunn og høyde lik tverrsnittet delt på bredden.':'';
-  $('#rppcap').innerHTML=`<span class="pplg">${Object.entries(PPC).filter(([k])=>k!=='ov'||ppOver).map(([k,[n,c]])=>`<span><i style="background:${c}${k==='tun'?';outline:1px solid #888':''}${k==='hs'?';background-image:repeating-linear-gradient(135deg,#fff8 0 1px,transparent 1px 4px)':''}"></i>${n}</span>`).join('')}<span><i class="tb"></i>Traubunn</span><span><i class="tb est"></i>Anslått</span></span> Volum per meter delt på bredden til locationen, med skråning 1:1,5 i fylling, 1:2 i jord og 10:1 i fjell. Vegetasjon er et 20 cm topplag. Høyden er overdrevet.${X.chain.some(c=>!ppCached(c.name))?' Uten høydedata ligger traubunn flatt på 0, og terrenget (stiplet) er utledet fra massene: skjæring over linja, fylling under.':''}${tun}`}
+  $('#rppcap').innerHTML=`<span class="pplg">${Object.entries(PPC).filter(([k])=>k!=='ov'||ppOver).map(([k,[n,c]])=>`<span><i style="background:${c}${k==='tun'?';outline:1px solid #888':''}${k==='hs'?';background-image:repeating-linear-gradient(135deg,#fff8 0 1px,transparent 1px 4px)':''}"></i>${n}</span>`).join('')}<span><i class="tb"></i>Traubunn</span><span><i class="tb est"></i>Anslått</span>${ppSv&&!X.single?'<span><i style="width:7px;height:7px;border-radius:50%;background:#2f6fdf"></i>Sideveg som krysser</span><span><i style="height:3px;background:#2f6fdf"></i>Sideveg langs linja</span>':''}</span> Volum per meter delt på bredden til locationen, med skråning 1:1,5 i fylling, 1:2 i jord og 10:1 i fjell. Vegetasjon er et 20 cm topplag. Høyden er overdrevet.${X.chain.some(c=>!ppCached(c.name))?' Uten høydedata ligger traubunn flatt på 0, og terrenget (stiplet) er utledet fra massene: skjæring over linja, fylling under.':''}${tun}`}
 // terrain as [[pos,z]] along the main line, between a and b (positions)
 function ppTerrain(X,a,b,bins){const out=[];X.chain.forEach(c=>{const T=ppCached(c.name);if(!T){const pts=(bins||[]).filter(x=>x.c===c&&x.p>=a-1e-6&&x.p<=b+1e-6).map(x=>[x.p,x.z]);if(pts.length)out.push({c,pts,est:true});return}const seg=[];T.pts.forEach(([st,z])=>{const p=X.pos(c.name,st);if(p!=null&&p>=a-1e-6&&p<=b+1e-6)seg.push([p,z])});seg.sort((u,v)=>u[0]-v[0]);if(seg.length)out.push({c,pts:seg})});return out}
 /* --- the mass model: volumes per metre in short bins along the main line, stacked into layers, and a traubunn line ---
@@ -3107,7 +3111,7 @@ function ppTerrain(X,a,b,bins){const out=[];X.chain.forEach(c=>{const T=ppCached
    location width as bottom width and fixed side slopes (horizontal per vertical): fill 1:1,5, soil 1:2, rock 10:1. */
 const PPC={tun:['Tunnel','#fbfbfd'],hs:['Halvskjæring','#8f8aa8'],veg:['Vegetasjon','#6f9a4c'],myr:['Myr','#5f4b32'],jo:['Jord / løsmasser','#c69c5d'],fj:['Fjell','#7d828c'],fst:['Steinfylling','#9fb0c9'],fjo:['Jordfylling','#ddc48f'],ov:['Lag over traubunn','#3d4250']};
 const PPS={fill:1.5,soil:2,rock:.1,veg:.2};
-let ppKon=store.get('dv-ppk')!=='0',ppKulv=store.get('dv-ppkv')||'bunn',ppKons=[],ppOver=store.get('dv-ppov')==='1',ppHit=null,ppBodies=[],PPM=null;
+let ppSv=store.get('dv-ppsv')!=='0',ppSvN=store.get('dv-ppsvn')!=='0',ppKon=store.get('dv-ppk')!=='0',ppKulv=store.get('dv-ppkv')||'bunn',ppKons=[],ppOver=store.get('dv-ppov')==='1',ppHit=null,ppBodies=[],PPM=null;
 function ppClass(name,usage){const n=String(name||'').toLowerCase().trim();if(usage!=='Cut'&&usage!=='Fill')return null;
   if(/tunnel|\bt-n\d|^32(\.|\s|$)/.test(n))return 'tun';
   if(usage==='Cut'){if(/vegetasjon|matjord|^21\./.test(n))return 'veg';if(/myr|masseutskift/.test(n))return 'myr';if(/fjell|berg|alunskifer|^22(\.|\s|$)/.test(n))return 'fj';return 'jo'}
@@ -3154,7 +3158,14 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
     const kn=nm.match(kRe),ty=tRe(n)||(!/montasje|arbeid|rigg|sikring|komplett|mobil|slakk/.test(n)&&span<=Math.min(500,(c.s1-c.s0)*.3)&&tRe(mn.toLowerCase()));if(!kn&&!ty)return;const key=kn?'K'+kn[1]:c.name+'|'+nm;
     const k=K.get(key)||{key,name:nm,kno:kn?'K'+kn[1]:'',type:ty||'konstr',c,s0:Infinity,s1:-Infinity,tasks:new Set()};k.s0=Math.min(k.s0,...st);k.s1=Math.max(k.s1,...st);k.tasks.add(t._id);if(!k.type||k.type==='konstr')k.type=ty||'konstr';K.set(key,k)});
   const kons=[...K.values()].map(k=>{const p0=X.pos(k.c.name,k.s0),p1=X.pos(k.c.name,k.s1);return p0==null||p1==null?null:{...k,p0:Math.min(p0,p1),p1:Math.max(p0,p1)}}).filter(Boolean);
-  PPM={key,src:repLast,bins,tun,kons};return PPM}
+  // side roads joining the main line (Intersection in the file): crossing ones as a point at the junction, ones that run along the main line as a line under traubunn
+  const sroads=[];if(!X.single){const near=(x,y)=>{let best=null;X.chain.forEach(c=>{const cl=c.l.cl;for(let i=1;i<cl.length;i++){const ax=cl[i-1][1],ay=cl[i-1][2],dx=cl[i][1]-ax,dy=cl[i][2]-ay,L2=dx*dx+dy*dy;let t=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+      const d=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(!best||d<best.d)best={d,c,st:cl[i-1][0]+(cl[i][0]-cl[i-1][0])*t,dir:Math.atan2(dy,dx)}}});return best};
+    [...A.by.values()].forEach(o=>{if(o._cls!=='domain__Intersection')return;const c=X.chain.find(c=>c.id===o.locationTo);const sl=MAP?.locById?.get(o.parent);if(!c||!sl||ex.has(sl.name)||X.chain.some(q=>q.id===sl.id)||sroads.some(q=>q.id===sl.id))return;
+      const p=X.pos(c.name,+o.stationTo);if(p==null)return;const w=Math.max(15,(+c.l.width||10)/2+10);let lo=Infinity,hi=-Infinity,along=0;
+      if(sl.cl.length>1){const hits=sl.cl.map(q=>near(q[1],q[2])).filter(h=>h&&h.d<w);hits.forEach(h=>{const hp=X.pos(h.c.name,h.st);if(hp!=null){lo=Math.min(lo,hp);hi=Math.max(hi,hp)}});along=isFinite(lo)?hi-lo:0}
+      sroads.push({name:sl.name,id:sl.id,p,lo:along>40?lo:p,hi:along>40?hi:p,along:along>40})})}
+  PPM={key,src:repLast,bins,tun,kons,sroads};return PPM}
 // bodies: runs of neighbouring bins that hold the same class (one rock knoll, one whole fill), regardless of how the plan splits the tasks
 function ppBodiesOf(bins){const out=[];Object.keys(PPC).forEach(cl=>{let cur=null;bins.forEach((b,i)=>{const L=b.L[cl];const prev=bins[i-1];const cont=cur&&prev&&prev.L[cl]&&Math.abs(b.p-prev.p)<(b.len+prev.len)*1.01;
     if(L&&L[0]-L[1]>1e-3){if(!cont){cur={cl,bins:[],tasks:new Set(),vols:{}};out.push(cur)}cur.bins.push(b);(cl==='hs'?['fj','fst','fjo']:[cl]).forEach(k=>{if(b.a[k]){const key=PPC[k][0]+'|'+(b.u?.[k]||'m3');cur.vols[key]=(cur.vols[key]||0)+b.a[k]*b.len}});(b.t[cl]||[]).forEach(id=>cur.tasks.add(id))}else cur=null})});return out}
@@ -3193,6 +3204,13 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
     if(k.type==='vilt'){g.fillStyle='#ffffffcc';g.beginPath();g.ellipse((x0+x1)/2,y1,Math.max(2,(x1-x0)*.35),(y1-y0)*.6,0,Math.PI,0);g.fill()}
     const lab=(k.kno&&!k.name.includes(k.kno)?k.kno+' ':'')+k.name;g.font='600 10.5px Inter,sans-serif';g.textAlign='center';g.textBaseline='bottom';const lw=g.measureText(lab).width+8,lx=(x0+x1)/2;
     const lr=[lx-lw/2,y0-17,lx+lw/2,y0-3];if(!ppKons.some(q=>q.lab&&lr[0]<q.lab[2]&&lr[2]>q.lab[0]&&lr[1]<q.lab[3]&&lr[3]>q.lab[1])){g.fillStyle='#ffffffe6';g.fillRect(lr[0],lr[1],lw,14);g.fillStyle=col;g.fillText(lab,lx,y0-4)}else lr.length=0;ppKons.push({lab:lr.length?lr:null,k,box:[Math.min(x0,lx-lw/2),y0-17,Math.max(x1,lx+lw/2),y1]})});
+  // side roads
+  if(ppSv&&!X.single){const tbAt=p=>{const x=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);return x?x.tb:0};const labs=[];
+    (Mo.sroads||[]).forEach(r=>{if(r.hi<a||r.lo>b)return;g.fillStyle=g.strokeStyle='#2f6fdf';let lx,ly;
+      if(r.along){const N=24,pts=[];for(let i=0;i<=N;i++){const p=r.lo+(r.hi-r.lo)*i/N;if(p<a||p>b)continue;pts.push([sx(p),sy(tbAt(p))+9])}if(pts.length<2)return;g.lineWidth=3;g.lineCap='round';g.beginPath();pts.forEach((q,i)=>i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1]));g.stroke();g.lineCap='butt';lx=pts[0][0];ly=pts[0][1]+6}
+      else{const x=sx(r.p),y=sy(tbAt(r.p));g.beginPath();g.arc(x,y,4,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();lx=x;ly=y+8}
+      if(ppSvN){g.font='500 10.5px Inter,sans-serif';g.textAlign=r.along?'left':'center';g.textBaseline='top';const w=g.measureText(r.name).width,x0=r.along?lx:lx-w/2;let yy=ly;while(labs.some(q=>x0-6<q[2]&&x0+w+6>q[0]&&yy<q[3]&&yy+13>q[1]))yy+=13;labs.push([x0,yy,x0+w,yy+13]);
+        g.fillStyle='#ffffffd9';g.fillRect(x0-2,yy-1,w+4,14);g.fillStyle='#2f6fdf';g.fillText(r.name,r.along?lx:lx,yy)}})}
   g.restore();
   // locations, pel ticks, splits
   g.textBaseline='top';X.chain.forEach(cc=>{const p0=cc.base,p1=cc.base+cc.s1-cc.s0;if(p1<a||p0>b)return;const x0=sx(Math.max(a,p0)),x1=sx(Math.min(b,p1));if(p0>a){g.fillStyle=line;g.fillRect(Math.round(x0),t,1,ph)}

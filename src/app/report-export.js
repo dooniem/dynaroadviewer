@@ -1,5 +1,5 @@
 /* --- mass balance as PDF pages (uses the PDF dialog: paper, header/footer from the file) and as a CSV file for Excel --- */
-function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {r,X}=L,B=L.V||L.B,U=rpU(r),PU=U==='pam3'?'pam³':'pfm³',ra=X.areas,pages=[];const opt={map:$('#prmap').checked&&!$('#prmap').disabled,chart:$('#prch').checked&&!$('#prch').disabled,mats:$('#prmat').checked,fit:$('#prmz').value!=='view'};let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
+function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {r,X}=L,B=L.V||L.B,U=rpU(r),PU=U==='pam3'?'pam³':'pfm³',ra=X.areas,pages=[];const opt={map:$('#prmap').checked&&!$('#prmap').disabled,chart:$('#prch').checked&&!$('#prch').disabled,prof:$('#prprof').checked&&!$('#prprof').disabled,mats:$('#prmat').checked,fit:$('#prmz').value!=='view'};let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
   const N0=v=>Math.round(v).toLocaleString('nb-NO'),INK='#111',MUTE='#6b6f7a',LINE='#d5d8df';
   const page=()=>{c=document.createElement('canvas');c.width=Math.round(W0*sc);c.height=Math.round(H0*sc);g=c.getContext('2d');g.setTransform(sc*K,0,0,sc*K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);pages.push(c);y=0};
   const txt=(s,x,yy,o={})=>{g.font=`${o.b?'600 ':''}${o.size||11}px Inter, Helvetica, Arial, sans-serif`;g.fillStyle=o.c||INK;g.textAlign=o.a||'left';g.textBaseline='alphabetic';g.fillText(s,x,yy)};
@@ -16,6 +16,8 @@ function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];cons
       if(bg&&bg!=='none'){g.fillStyle=bg;g.fillRect(lx,y+3,9,9)}else{g.strokeStyle='#9aa0ab';g.setLineDash([2,2]);g.strokeRect(lx+.5,y+3.5,8,8);g.setLineDash([])}txt(t,lx+13,y+11.5,{size:10,c:MUTE});lx+=w+28})}
     if(opt.chart)txt('Massekurve: akkumulert skjæring − fyllbehov i pfm³ langs hovedlinja. Stigende = overskudd, synkende = underskudd.',opt.map?mw+gap:0,y+11.5,{size:10,c:MUTE});
     y+=26}
+  if(X.split&&opt.prof){const h=Math.min(H*.36,W*.4),ks=Math.max(1,sc*K);g.drawImage(rpOffscreen('prof',W,h,ks),0,y,W,h);g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(.5,y+.5,W-1,h-1);y+=h+6;
+    const sel=$('#ppsel')?.selectedOptions[0]?.textContent||'Hele hovedlinja';txt('Masseprofil: '+sel+'. Volum per meter delt på bredden, skråning 1:1,5 fylling, 1:2 jord, 10:1 fjell. Svart linje = traubunn, stiplet = anslått. Høyden er overdrevet.',0,y+11.5,{size:10,c:MUTE});y+=24}
   const cols=[['Område',0,'left'],['Skjæring '+PU,.50,'right'],['Fylling pam³',.62,'right'],['Fyllbehov '+PU,.74,'right'],['Balanse '+PU,.88,'right']],bx=.90;
   const head=()=>{cols.forEach(([t,f,a])=>txt(t,a==='right'?W*f:0,y+11,{c:MUTE,size:9.5,b:1,a}));y+=16;g.fillStyle=LINE;g.fillRect(0,y,W,1);y+=2};
   B.groups.forEach((G,gi)=>{need(90);y+=6;txt(G.name,0,y+14,{b:1,size:13.5});const t=G.total,v=Math.abs(t.bal)<.5?'I balanse':(t.bal>0?'Overskudd ':'Underskudd ')+N0(Math.abs(t.bal))+' '+PU;
