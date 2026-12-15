@@ -56,7 +56,7 @@ function ppBar(){const X0=repLast?.X,bar=$('#rppbar');if(!X0?.chain?.length){bar
   $('#ppfit').onclick=()=>{ppZoom=null;ppDraw()};
   const hs=$('#pphaul');hs.value=ppHaul;hs.onchange=()=>{ppHaul=hs.value;store.set('dv-pphaul',ppHaul);ppDraw()};
   $('#ppmapb').onclick=()=>{ppMapOn=!ppMapOn;store.set('dv-ppmap',ppMapOn?'1':'0');ppBar();requestAnimationFrame(()=>ppDraw())};$('#ppsideb').onclick=()=>{ppSide=!ppSide;store.set('dv-ppside',ppSide?'1':'0');ppSideSig='';ppBar();requestAnimationFrame(()=>ppDraw())};
-  $('#rppmapw').hidden=!ppMapOn;$('#rppside').hidden=!ppSide;$('#rppcol').hidden=!ppMapOn&&!ppSide;ppTimeBar();
+  $('#rppmapw').hidden=!ppMapOn;$('#rppmgrip').hidden=!ppMapOn;$('#rppside').hidden=!ppSide;$('#rppcol').hidden=!ppSide;ppTimeBar();
   const s=$('#ppsel');if(s){s.value=isLoc?String(ppArea):'';s.onchange=()=>{ppArea=s.value||'all';ppSel=null;store.set('dv-rparea',ppArea);ppBar();ppDraw()}}
   const g=$('#ppget');if(g)g.onclick=()=>ppGetTerrain(false);const st=$('#rppbar .ppst');if(st&&ppFail&&!have&&ppTerrOn)st.title=ppFail;
   ppCapSig=''}
@@ -267,24 +267,37 @@ function ppSelectTasks(ids,what){const am=new Map((typeof acts!=='undefined'?act
   repNote(s.length?`${what}: ${s.length} aktivitet${s.length===1?'':'er'} valgt i Time-location.`:`${what}: aktivitetene er ikke med i Time-location-layouten som vises nå.`)}
 /* --- kartblad: a small map turned so the line runs left to right like the profile; shows the part in view, the pointer, the selection --- */
 let ppMapOn=store.get('dv-ppmap')==='1';
-function ppMapDraw(){const w=$('#rppmapw');if(!w)return;w.hidden=!ppMapOn;if(!ppMapOn||!ppCtx||!MAP)return;const c=$('#rppmap'),r=c.getBoundingClientRect();if(r.width<40)return;const d=devicePixelRatio||1,W_=r.width,H_=r.height;
-  if(c.width!==Math.round(W_*d)||c.height!==Math.round(H_*d)){c.width=Math.round(W_*d);c.height=Math.round(H_*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--panel');g.fillRect(0,0,W_,H_);
+function ppMapDraw(){const w=$('#rppmapw');if(!w)return;w.hidden=!ppMapOn;$('#rppmgrip').hidden=!ppMapOn;if(!ppMapOn||!ppCtx||!MAP)return;const c=$('#rppmap'),r=c.getBoundingClientRect();if(r.width<40)return;const d=devicePixelRatio||1,W_=r.width,H_=r.height;
+  if(c.width!==Math.round(W_*d)||c.height!==Math.round(H_*d)){c.width=Math.round(W_*d);c.height=Math.round(H_*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W_,H_);
   const {X,a,b,W,bodies,bins}=ppCtx,ink=css('--ink'),mute=css('--mute'),acc=css('--acc');const at=(x,p)=>clAt(x.c.l.cl,ppStOf(x,p));
   const inV=bins.filter(x=>x.c.l.cl.length>1).map(x=>at(x,x.p));if(inV.length<2){g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Ingen koordinater',W_/2,H_/2);return}
+  // like the map panel in Time-location: the background map and the plan, turned so the line runs left to right as in the profile
   const th=Math.atan2(inV.at(-1)[1]-inV[0][1],inV.at(-1)[0]-inV[0][0]),co=Math.cos(th),si=Math.sin(th);let u0=1e18,u1=-1e18,v0=1e18,v1=-1e18;inV.forEach(([x,y])=>{const u=x*co+y*si,v=-x*si+y*co;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)});
-  const pad=16,s=Math.min((W_-2*pad)/((u1-u0)||1),(H_-2*pad)/((v1-v0)||1)),uc=(u0+u1)/2,vc=(v0+v1)/2,S=(x,y)=>[W_/2+(x*co+y*si-uc)*s,H_/2-(-x*si+y*co-vc)*s];
-  const line=(pts,col,lw,dash)=>{if(pts.length<2)return;g.beginPath();pts.forEach((p,i)=>{const q=S(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.setLineDash(dash||[]);g.strokeStyle=col;g.lineWidth=lw;g.stroke();g.setLineDash([])};
-  g.lineCap='round';g.lineJoin='round';MAP.locs.forEach(l=>{if(l.poly.length>2){g.beginPath();l.poly.forEach((p,i)=>{const q=S(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath();g.fillStyle='#8890a018';g.fill()}});
-  const chainIds=new Set(X.chain.map(c=>c.id));MAP.locs.forEach(l=>{if(l.cl.length>1&&!chainIds.has(l.id))line(l.cl.map(p=>[p[1],p[2]]),'#9aa0ab',1.5)});
-  X.chain.forEach(cc=>line(cc.l.cl.map(p=>[p[1],p[2]]),'#b9bec8',3));line(inV,ink,3.5);
-  if(W)bins.forEach(x=>{const f=Object.values(x.fw||{}).some(v=>v>.01);if(f&&x.c.l.cl.length>1)line([at(x,x.p-x.len/2),at(x,x.p+x.len/2)],PPACC,6)});
-  const selB=ppSelBody(bodies);if(selB)line(selB.bins.map(x=>at(x,x.p)),acc,7);
-  if(ppHover&&ppCtx.pos!=null){const x=bins.reduce((m,v)=>!m||Math.abs(v.p-ppCtx.pos)<Math.abs(m.p-ppCtx.pos)?v:m,null);if(x&&x.c.l.cl.length>1){const q=S(...at(x,ppCtx.pos));g.beginPath();g.arc(q[0],q[1],5,0,7);g.fillStyle=acc;g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}}
-  // north arrow
-  {const nx=Math.sin(th),ny=-Math.cos(th),cx=W_-16,cy=17;g.strokeStyle=ink;g.fillStyle=ink;g.lineWidth=1.5;g.beginPath();g.moveTo(cx-nx*8,cy-ny*8);g.lineTo(cx+nx*8,cy+ny*8);g.stroke();
-    g.beginPath();g.moveTo(cx+nx*10,cy+ny*10);g.lineTo(cx+nx*3-ny*4,cy+ny*3+nx*4);g.lineTo(cx+nx*3+ny*4,cy+ny*3-nx*4);g.closePath();g.fill();g.font='600 9px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('N',cx-nx*13,cy-ny*13)}
-  // start and end pel of the view
-  g.font='10px Inter,sans-serif';g.fillStyle=mute;g.textBaseline='bottom';const f0=bins[0],f1=bins.at(-1);g.textAlign='left';g.fillText('pel '+ppN(ppStOf(f0,f0.p)),6,H_-4);g.textAlign='right';g.fillText('pel '+ppN(ppStOf(f1,f1.p)),W_-6,H_-4)}
+  const pad=22,s=Math.min((W_-2*pad)/((u1-u0)||1),(H_-2*pad)/((v1-v0)||1)),uc=(u0+u1)/2,vc=(v0+v1)/2;
+  const sv=[MW,MH,mv];try{MW=W_;MH=H_;mv={cx:uc*co-vc*si,cy:uc*si+vc*co,s,r:th};
+    g.save();g.translate(W_/2,H_/2);g.rotate(th);g.translate(-W_/2,-H_/2);
+    try{drawTiles(g)}catch(e){}
+    const line=(pts,col,lw,dash)=>{if(pts.length<2)return;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(MX(p[0]),MY(p[1])):g.moveTo(MX(p[0]),MY(p[1])));g.setLineDash(dash||[]);g.strokeStyle=col;g.lineWidth=lw;g.stroke();g.setLineDash([])};
+    g.lineCap='round';g.lineJoin='round';MAP.locs.forEach(l=>{if(l.poly.length>2){g.beginPath();l.poly.forEach((p,i)=>i?g.lineTo(MX(p[0]),MY(p[1])):g.moveTo(MX(p[0]),MY(p[1])));g.closePath();g.fillStyle='#8890a022';g.fill()}});
+    const chainIds=new Set(X.chain.map(c=>c.id));MAP.locs.forEach(l=>{if(l.cl.length>1&&!chainIds.has(l.id)){line(l.cl.map(p=>[p[1],p[2]]),'#ffffffcc',3.5);line(l.cl.map(p=>[p[1],p[2]]),'#7d8494',1.6)}});
+    X.chain.forEach(cc=>{line(cc.l.cl.map(p=>[p[1],p[2]]),'#ffffffcc',5);line(cc.l.cl.map(p=>[p[1],p[2]]),'#9aa0ab',3)});line(inV,'#ffffff',6.5);line(inV,'#14110f',3.5);
+    if(W)bins.forEach(x=>{const f=Object.values(x.fw||{}).some(v=>v>.01);if(f&&x.c.l.cl.length>1)line([at(x,x.p-x.len/2),at(x,x.p+x.len/2)],PPACC,6)});
+    const selB=ppSelBody(bodies);if(selB)line(selB.bins.map(x=>at(x,x.p)),acc,7);
+    if(ppHover&&ppCtx.pos!=null){const x=bins.reduce((m,v)=>!m||Math.abs(v.p-ppCtx.pos)<Math.abs(m.p-ppCtx.pos)?v:m,null);if(x&&x.c.l.cl.length>1){const q=at(x,ppCtx.pos);g.beginPath();g.arc(MX(q[0]),MY(q[1]),5.5,0,7);g.fillStyle=acc;g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}}
+    g.restore()}finally{[MW,MH,mv]=sv}
+  // north arrow and the pel at each end
+  {const nx=Math.sin(th),ny=-Math.cos(th),cx=W_-18,cy=19;g.beginPath();g.arc(cx,cy,13,0,7);g.fillStyle='#ffffffe0';g.fill();g.strokeStyle='#14110f';g.fillStyle='#14110f';g.lineWidth=1.5;g.beginPath();g.moveTo(cx-nx*7,cy-ny*7);g.lineTo(cx+nx*7,cy+ny*7);g.stroke();
+    g.beginPath();g.moveTo(cx+nx*9,cy+ny*9);g.lineTo(cx+nx*3-ny*4,cy+ny*3+nx*4);g.lineTo(cx+nx*3+ny*4,cy+ny*3-nx*4);g.closePath();g.fill()}
+  g.font='500 10.5px Inter,sans-serif';g.textBaseline='bottom';const f0=bins[0],f1=bins.at(-1),lab=(t,x,al)=>{g.textAlign=al;const w=g.measureText(t).width;g.fillStyle='#ffffffd9';g.fillRect(al==='left'?x-3:x-w-3,H_-19,w+6,15);g.fillStyle='#14110f';g.fillText(t,x,H_-5)};lab('pel '+ppN(ppStOf(f0,f0.p)),8,'left');lab('pel '+ppN(ppStOf(f1,f1.p)),W_-8,'right')}
+// redraw the kartblad when background tiles arrive
+function ppTileLoaded(){if(ppMapOn&&!$('#rpprw').hidden)requestAnimationFrame(ppMapDraw)}
+{const gr=$('#rppmgrip'),w=$('#rppmapw');const set=h=>{w.style.setProperty('--ppmh',h+'px')};const h0=+store.get('dv-ppmaph')||0;if(h0)set(h0);let dr=null;
+  gr.addEventListener('pointerdown',e=>{dr={y:e.clientY,h:w.getBoundingClientRect().height};gr.setPointerCapture(e.pointerId)});
+  gr.addEventListener('pointermove',e=>{if(!dr)return;const h=Math.max(80,Math.min(700,dr.h+e.clientY-dr.y));set(h);ppDraw()});
+  gr.addEventListener('pointerup',()=>{if(!dr)return;dr=null;store.set('dv-ppmaph',String(Math.round(w.getBoundingClientRect().height)))});
+  gr.addEventListener('dblclick',()=>{w.style.removeProperty('--ppmh');store.set('dv-ppmaph','');ppDraw()});
+  gr.addEventListener('keydown',e=>{if(e.key!=='ArrowUp'&&e.key!=='ArrowDown')return;e.preventDefault();const h=Math.max(80,Math.min(700,w.getBoundingClientRect().height+(e.key==='ArrowDown'?20:-20)));set(h);store.set('dv-ppmaph',String(h));ppDraw()});
+  new ResizeObserver(()=>ppMapDraw()).observe(w)}
 // bodies: runs of neighbouring bins that hold the same class (one rock knoll, one whole fill), regardless of how the plan splits the tasks
 function ppBodiesOf(bins){const out=[];Object.keys(PPC).forEach(cl=>{let cur=null;bins.forEach((b,i)=>{const L=b.L[cl];const prev=bins[i-1];const cont=cur&&prev&&prev.L[cl]&&Math.abs(b.p-prev.p)<(b.len+prev.len)*1.01;
     if(L&&L[0]-L[1]>1e-3){if(!cont){cur={cl,bins:[],tasks:new Set(),vols:{},p0:b.p-b.len/2,p1:b.p+b.len/2};out.push(cur)}cur.bins.push(b);cur.p0=Math.min(cur.p0,b.p-b.len/2);cur.p1=Math.max(cur.p1,b.p+b.len/2);(cl==='hs'?['fj','fst','fjo']:[cl]).forEach(k=>{if(b.a[k]){const key=PPC[k][0]+'|'+(b.u?.[k]||'m3');cur.vols[key]=(cur.vols[key]||0)+b.a[k]*b.len}});(b.t[cl]||[]).forEach(id=>cur.tasks.add(id))}else cur=null})});return out}

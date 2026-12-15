@@ -63,7 +63,7 @@ function drawTileLayer(c,Ly){const L=Ly.key;
   c.save();c.globalAlpha=Ly.op;const base=c.getTransform();
   for(let x=xa;x<=xb;x++)for(let y=ya;y<=yb;y++){if(x<0||y<0||x>=n||y>=n||bx&&(x<bx[0]||x>bx[2]||y<bx[1]||y>bx[3]))continue;
     const key=L+'/'+z+'/'+x+'/'+y;let t=tiles.get(key);
-    if(!t){t=new Image();t.crossOrigin='anonymous';const src=Ly.url(z,x,y);t.onload=()=>{t.ok=true;if(mode==='map'||pipActive())pipDraw()};
+    if(!t){t=new Image();t.crossOrigin='anonymous';const src=Ly.url(z,x,y);t.onload=()=>{t.ok=true;if(mode==='map'||pipActive())pipDraw();if(typeof ppTileLoaded==='function')ppTileLoaded()};
       // without CORS headers: load again plainly (shows on screen, but is left out of the PDF)
       t.onerror=()=>{if(t.crossOrigin&&!Ly.kv){const u=new Image();u.onload=()=>{u.ok=true;u.taint=true;if(mode==='map'||pipActive())pipDraw()};u.onerror=()=>{u.bad=true};u.src=src;tiles.set(key,u);return}
         t.bad=true;if(Ly.kv&&![...tiles.entries()].some(([k,q])=>q.ok&&!k.startsWith('f:'))){bgBlocked=true;$('#mnote').textContent='Bakgrunnskartet kan ikke lastes i Claude-vinduet. Åpne viewer-fila lokalt i nettleseren for å se det.'}};t.src=src;tiles.set(key,t)}
