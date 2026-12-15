@@ -205,7 +205,8 @@ function ppPairs(Mo,X,a,b,W,bodies){const node=e=>{if(e.on){if(e.p==null)return 
     return {key:'l:'+e.loc,label:e.loc,p:e.jp!=null&&e.jp>=a&&e.jp<=b?e.jp:null,ext:true}};
   const M=new Map();(Mo.hauls||[]).forEach(h=>{const S=node(h.s),D=node(h.d);if(S.key===D.key)return;if(S.edge&&D.edge)return;const f=ppHaulF(h,W);if(f<=1e-6)return;const k=S.key+'>'+D.key;
     const r=M.get(k)||{k,S,D,q:0,qd:0,n:0,u:h.u,tasks:new Map(),list:[]};const q=h.q*f;r.q+=q;r.qd+=q*h.dist;r.n++;r.list.push(h);const tk=h.s.id+'>'+h.d.id;r.tasks.set(tk,(r.tasks.get(tk)||0)+q);M.set(k,r)});
-  return [...M.values()].sort((u,v)=>v.q-u.q)}
+  // amounts that round to 0 (DynaRoad lists 0,00 hauls too) are left out
+  return [...M.values()].filter(r=>r.q>=.5).sort((u,v)=>v.q-u.q)}
 function ppTaskName(id){const t=TP.A.by.get(id);return t?tpTaskName(t,k=>TP.A.by.get(k))||'Aktivitet':'?'}
 // arrows: thickness by quantity, arc height by distance, label with the amount; returns hit shapes
 function ppArrows(g,pairs,geo,o){const out=[];if(!pairs.length)return out;const qmax=Math.max(...pairs.map(p=>p.q)),acc=PPHC,ink=css('--ink'),labs=[];
@@ -251,7 +252,7 @@ function ppSideRender(){const el=$('#rppside');if(!el)return;el.hidden=!ppSide;i
     const tdone=W?T.reduce((s,x)=>s+x.q*(x.done||0),0)/(T.reduce((s,x)=>s+x.q,0)||1):null;
     el.innerHTML=`<div class="pph"><div><b>${esc(ppBodyLabel(selB))}</b><small>${T.length} aktivitet${T.length===1?'':'er'} · ${vols}${W?` · ${Math.round(tdone*100)} % utført ved slutten av perioden`:''}</small></div><button type="button" class="btn ib" id="ppsx" aria-label="Lukk valget" title="Lukk valget (Esc)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
       <div class="ppact"><button type="button" class="btn" id="ppselall">Velg aktivitetene i Time-location</button></div>
-      <h5>Aktiviteter</h5>${tr(T.map(x=>`<tr data-id="${esc(x.id)}" title="Klikk for å velge aktiviteten"><td>${esc(x.name)}</td><td class="n">${x.s0==null?'–':ppN(x.s0)+'–'+ppN(x.s1)}</td><td class="n">${ppN(x.q)}</td><td class="n">${ppD(x.t0)}–<wbr>${ppD(x.t1)}</td>${W?`<td class="n">${Math.round((x.done||0)*100)} %</td>`:''}</tr>`),[['Aktivitet'],['Pel',1,'n2'],['Mengde',1,'n1'],['Tid',1,'n2'],...(W?[['Utført',1,'n1']]:[])])}
+      <h5>Aktiviteter</h5>${tr(T.map(x=>`<tr data-id="${esc(x.id)}" title="Klikk for å velge aktiviteten"><td>${esc(x.name)}</td><td class="n">${x.s0==null?'–':ppN(x.s0)+'–'+ppN(x.s1)}</td><td class="n">${ppN(x.q)}</td><td class="n t">${ppD(x.t0)}–<wbr>${ppD(x.t1)}</td>${W?`<td class="n">${Math.round((x.done||0)*100)} %</td>`:''}</tr>`),[['Aktivitet'],['Pel',1,'n2'],['Mengde',1,'n1'],['Tid',1,'n2'],...(W?[['Utført',1,'n1']]:[])])}
       <h5>Transport ut${W?' i perioden':''}</h5>${outs.length?tr(outs.map(r=>hr(r,r.D)),[['Til'],['Mengde',1,'n1'],['Avst. [m]',1,'n1']]):'<p class="pphint">Ingen.</p>'}
       <h5>Transport inn${W?' i perioden':''}</h5>${ins.length?tr(ins.map(r=>hr(r,r.S)),[['Fra'],['Mengde',1,'n1'],['Avst. [m]',1,'n1']]):'<p class="pphint">Ingen.</p>'}`;
     $('#ppsx').onclick=()=>{ppSel=null;ppDraw()};$('#ppselall').onclick=()=>ppSelectTasks(T.map(x=>x.id),ppBodyLabel(selB))}
