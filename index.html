@@ -3229,8 +3229,10 @@ function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.
   // traubunn where unknown (no masses, or halvskjæring): straight line between the nearest known bins
   const known=bins.map((b,i)=>b.tb!=null?i:-1).filter(i=>i>=0);bins.forEach((b,i)=>{b.est=b.tb==null;if(!b.est)return;const L=known.filter(k=>k<i).at(-1),R=known.find(k=>k>i);
     if(L!=null&&R!=null){const f=(b.p-bins[L].p)/((bins[R].p-bins[L].p)||1);b.tb=bins[L].tb+(bins[R].tb-bins[L].tb)*f}else if(L!=null)b.tb=bins[L].tb;else if(R!=null)b.tb=bins[R].tb;else b.tb=b.z});
-  // light smoothing of traubunn (a road line is smooth)
-  const sm=bins.map((b,i)=>{let s=0,n=0;for(let k=Math.max(0,i-2);k<=Math.min(bins.length-1,i+2);k++){if(bins[k].c!==b.c)continue;s+=bins[k].tb;n++}return s/n});bins.forEach((b,i)=>b.tb=sm[i]);
+  // smoothing of traubunn: a road line has no short humps (Magnus: a halvskjæring between two stone fills should not make a high point).
+  // Gaussian over distance (sigma 30 m, ±90 m) within one location; estimated bins weigh less than bins whose masses give traubunn.
+  const sm=bins.map((b,i)=>{let s=0,n=0;for(let k=i;k>=0&&b.p-bins[k].p<=90;k--)add(k);for(let k=i+1;k<bins.length&&bins[k].p-b.p<=90;k++)add(k);
+    function add(k){const x=bins[k];if(x.c!==b.c)return;const d=(x.p-b.p)/30,w=Math.exp(-d*d/2)*(x.est?.35:1)*(x.len||1);s+=x.tb*w;n+=w}return n?s/n:b.tb});bins.forEach((b,i)=>b.tb=sm[i]);
   bins.forEach(b=>{b.Lc={...b.L}}); // the plain cut layers, kept for bins that turn out to lie under a bridge
   // halvskjæring: rock down to traubunn, fill up to traubunn from below; plain fill: fill body from the dug bottom up to traubunn
   bins.forEach(b=>{const a=b.a;if(b.hs){const top=b.L.fj?b.L.fj[0]:(b.z??0);delete b.L.fj;b.L.hs=[Math.max(top,b.tb),Math.min(top,b.tb)];b.a.hs=1;b.t.hs=new Set([...(b.t.fj||[]),...(b.t.fst||[]),...(b.t.fjo||[])]);b.ta=b.ta||{};b.ta.hs={};['fj','fst','fjo'].forEach(k=>Object.entries(b.ta[k]||{}).forEach(([id,v])=>b.ta.hs[id]=(b.ta.hs[id]||0)+v))}
