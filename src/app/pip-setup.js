@@ -1,0 +1,120 @@
+function setupOut(){const by=TP.A.by,nm=id=>by.get(id)?.name||null;const f=[...flipSet()];
+  const main=(()=>{try{return JSON.parse(pget('main')||'null')}catch{return null}})();
+  return {type:'planviewer-oppsett',version:1,project:projName()||null,file:TP.file,saved:new Date().toISOString(),
+    flip:f.filter(k=>!k.startsWith('layout:')).map(id=>({id,name:nm(id)})),
+    flipLayout:f.filter(k=>k.startsWith('layout:')).map(k=>{const id=k.slice(7);return {id,name:id.startsWith('loc:')?'Location: '+(nm(id.slice(4))||''):nm(id)}}),
+    mainLine:Array.isArray(main)?main.map(id=>({id,name:nm(id)})):null,mapFlip:mapFlip(),userFilters:UF,reports:RP}}
+const isSetup=o=>o&&typeof o==='object'&&o.type==='planviewer-oppsett';
+function setupApply(o,src){if(!TP)throw new Error('Åpne planen først, så oppsettet');
+  const by=TP.A.by,all=[...by.values()];let miss=0;
+  const res=(e,cls)=>{if(!e)return null;const o_=by.get(e.id);if(o_&&o_._cls===cls)return e.id;const n=all.find(x=>x._cls===cls&&e.name&&x.name===e.name);if(n)return n._id;miss++;return null};
+  const fl=(o.flip||[]).map(e=>res(e,'domain__Location')).filter(Boolean);
+  const ly=(o.flipLayout||[]).map(e=>{if(String(e.id).startsWith('loc:')){const id=res({id:e.id.slice(4),name:(e.name||'').replace(/^Location: /,'')},'domain__Location');return id&&'loc:'+id}return res(e,'presentation__LocationLayout')}).filter(Boolean).map(id=>'layout:'+id);
+  TP.flip=new Set([...fl,...ly]);store.set(pkey('flip'),JSON.stringify([...TP.flip]));
+  if(Array.isArray(o.mainLine))store.set(pkey('main'),JSON.stringify(o.mainLine.map(e=>res(e,'domain__Location')).filter(Boolean)));
+  if(typeof o.mapFlip==='boolean')store.set(pkey('mapflip'),o.mapFlip?'1':'0');syncMapFlip();
+  let nUF=0;if(Array.isArray(o.userFilters))o.userFilters.forEach(f=>{if(!f||typeof f.id!=='string'||!f.id.startsWith('u:')||!Array.isArray(f.rules))return;const i=UF.findIndex(x=>x.id===f.id);if(i>=0)UF[i]=f;else UF.push(f);nUF++});if(nUF){saveUF();fillFilters()}
+  if(Array.isArray(o.reports))o.reports.forEach(r=>{if(!r||typeof r.id!=='string'||!r.id.startsWith('r:'))return;const i=RP.findIndex(x=>x.id===r.id);if(i>=0)RP[i]=r;else RP.push(r)});if(Array.isArray(o.reports)){saveRP();if(mode==='rep')repDraw(true)}
+  store.set(pkey('otime'),String(Date.parse(o.saved)||Date.now()));
+  if(MAP)MAP.main=mainLine(MAP);showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw();
+  const n=TP.flip.size;$('#msg').textContent=`Oppsett lastet${src?' fra '+src:''}: ${n} speilvending${n===1?'':'er'}${Array.isArray(o.mainLine)?', hovedlinje':''}${nUF?`, ${nUF} eget filter${nUF===1?'':'e'}`:''}${miss?` · ${miss} location${miss===1?'':'s'} fantes ikke i planen`:''}`}
+$('#osave').onclick=async()=>{if(!TP)return;const o=setupOut();const name=(o.project||TP.file.replace(/\.[^.]+$/,'')).replace(/[\\/:*?"<>|]+/g,'_').replace(/[æÆ]/g,m=>m==='æ'?'ae':'AE').replace(/[øØ]/g,m=>m==='ø'?'o':'O').replace(/[åÅ]/g,m=>m==='å'?'a':'A').replace(/[–—]/g,'-').normalize('NFKD').replace(/[^\x20-\x7e]/g,'')+'.planoppsett.json';
+  const blob=new Blob([JSON.stringify(o,null,1)],{type:'application/json'});const note=$('#onote');
+  try{if(window.showSaveFilePicker&&!window.claude){const h=await showSaveFilePicker({suggestedName:name,id:'dv-plans',types:[{description:'Planoppsett',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close()}
+    else{const dl=await getDownloads();await dl.save({filename:name,data:blob})}
+    note.textContent='Lagret '+name+'. Legg den i samme mappe som planen, så lastes den automatisk fra Planmappe.'}
+  catch(e){if(e?.name!=='AbortError')note.textContent=e?.code==='declined'?'Lagring avbrutt.':'Kunne ikke lagre: '+(e?.message||e)}};
+$('#oload').onclick=()=>$('#ofile').click();
+$('#ofile').addEventListener('change',async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());if(!isSetup(o))throw new Error('Fila er ikke en planoppsett-fil');setupApply(o,f.name);$('#onote').textContent='Lastet '+f.name}catch(err){$('#onote').textContent=err.message}});
+function toggleFlip(id){const f=flipSet();f.has(id)?f.delete(id):f.add(id);pset('flip',JSON.stringify([...f]));showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw()}
+const mainKey=()=>pkey('main');
+// main line: start at the location with most tasks and follow locations whose ends meet and keep the direction
+function mainLine(m){
+  try{const saved=JSON.parse(pget('main')||'null');if(Array.isArray(saved)){const ok=saved.filter(id=>m.locById.get(id)?.cl.length>1);if(ok.length)return {ids:ok,manual:true}}}catch{}
+  const L_=m.locs.filter(l=>l.cl.length>1);if(!L_.length)return {ids:[],manual:false};
+  const len=l=>Math.abs(l.s1-l.s0),score=l=>l.ntask*1000+len(l);
+  const end=(l,tail)=>{const p=tail?l.cl.at(-1):l.cl[0];return [p[1],p[2]]};
+  const tan=(l,tail)=>{const a=clAt(l.cl,tail?l.s1:l.s0),b=clAt(l.cl,tail?Math.max(l.s0,l.s1-30):Math.min(l.s1,l.s0+30));const dx=a[0]-b[0],dy=a[1]-b[1],n=Math.hypot(dx,dy)||1;return [dx/n,dy/n]}; // pointing outwards
+  const seed=L_.reduce((b,l)=>score(l)>score(b)?l:b);const used=new Set([seed.id]);
+  const chain=[{l:seed,rev:false}];
+  const grow=fwd=>{for(let guard=0;guard<50;guard++){const e=fwd?chain.at(-1):chain[0];const atTail=fwd!==e.rev;const P_=end(e.l,atTail),d=tan(e.l,atTail);
+      let best=null;for(const l of L_){if(used.has(l.id)||!(l.ntask>0||len(l)>300))continue;
+        for(const t of [false,true]){const q=end(l,t);const gap=Math.hypot(q[0]-P_[0],q[1]-P_[1]);if(gap>Math.max(30,len(e.l)*.01))continue;
+          const o=tan(l,!t);const cos=-(o[0]*d[0]+o[1]*d[1])*-1;if(o[0]*d[0]+o[1]*d[1]<Math.cos(60*Math.PI/180))continue;
+          const sc=score(l)-gap;if(!best||sc>best.sc)best={l,rev:fwd?t:!t,sc}}}
+      if(!best)return;used.add(best.l.id);const it={l:best.l,rev:best.rev};fwd?chain.push(it):chain.unshift(it)}};
+  grow(true);grow(false);
+  return {ids:chain.map(c=>c.l.id),rev:new Map(chain.map(c=>[c.l.id,c.rev])),manual:false}}
+function fitWorld(pts,dir,k=1){if(!pts.length||!MW)return;
+  let mx=0,my=0;pts.forEach(p=>{mx+=p[0];my+=p[1]});mx/=pts.length;my/=pts.length;let sxx=0,syy=0,sxy=0;pts.forEach(p=>{const x=p[0]-mx,y=p[1]-my;sxx+=x*x;syy+=y*y;sxy+=x*y});
+  let a=.5*Math.atan2(2*sxy,sxx-syy);if(sxx+syy<1&&dir)a=Math.atan2(dir[1],dir[0]);if(dir&&Math.cos(a)*dir[0]+Math.sin(a)*dir[1]<0)a+=Math.PI;if(mapFlip())a+=Math.PI;
+  const c=Math.cos(a),s_=Math.sin(a);let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;pts.forEach(([x,y])=>{const qx=c*x+s_*y,qy=s_*x-c*y;x0=Math.min(x0,qx);x1=Math.max(x1,qx);y0=Math.min(y0,qy);y1=Math.max(y1,qy)});
+  const padX=14,padT=40,padB=18;let sc=Math.min(60,(MW-2*padX)/Math.max(x1-x0,40),(MH-padT-padB)/Math.max(y1-y0,20));
+  sc/=k;const qcx=(x0+x1)/2,qcy=(y0+y1)/2-(padT-padB)/2/sc;mv={s:sc,r:a,cx:c*qcx+s_*qcy,cy:s_*qcx-c*qcy}}
+// force: 'btn' = user asked for a refit (button/dblclick, overrides Frys); true = refit even if the target is unchanged
+function pipFocus(force){if(!MAP||!MW)return;if(pipFreeze&&mv&&force!=='btn'){pipFocused=true;return}pipFocused=true;
+  // selected tasks on the main line keep the main-line view; tasks elsewhere (side roads) get their own view
+  const main=new Set(MAP.main?.ids||[]);
+  const ids=new Set((selSet.size?[...selSet.keys()]:sel&&!sel._loc?[sel.id]:[]).filter(id=>{const m=MAP.acts.find(x=>x.id===id);return m&&!main.has(m.loc)}));
+  const tgt=ids.size?[...ids].sort().join('|'):'main:'+[...main].join('|')+':'+[...flipSet()].join('|');
+  if(force!==true&&force!=='btn'&&tgt===pipTarget&&mv)return;pipTarget=tgt;
+  const pts=[];let dir=[0,0];
+  if(ids.size){MAP.acts.forEach(m=>{if(!ids.has(m.id))return;const l=MAP.locById.get(m.loc);if(!l||l.cl.length<2)return;const i=m.info,a=Math.min(i.s0,i.s1),b=Math.max(i.s0,i.s1);
+      clSub(l.cl,a,b).forEach(p=>pts.push(p));const A_=clAt(l.cl,Math.max(l.s0,a-1)),B_=clAt(l.cl,Math.min(l.s1,b+1));const rv=P?.sections?.find(s=>s.id===l.id)?.rev?-1:1;dir[0]+=rv*(B_[0]-A_[0]);dir[1]+=rv*(B_[1]-A_[1])})}
+  if(!pts.length){const M_=MAP.main;(M_?.ids||[]).forEach(id=>{const l=MAP.locById.get(id);l.cl.forEach(p=>pts.push([p[1],p[2]]));const scs=(P?.sections||[]).filter(s=>s.id===id&&!s.stacked);
+    if(scs.length)scs.forEach(sc=>{const A_=clAt(l.cl,sc.s0),B_=clAt(l.cl,sc.s1);dir[0]+=B_[0]-A_[0];dir[1]+=B_[1]-A_[1]});
+    else{const rv=M_.rev?.get(id)?-1:1;dir[0]+=rv*(l.cl.at(-1)[1]-l.cl[0][1]);dir[1]+=rv*(l.cl.at(-1)[2]-l.cl[0][2])}})}
+  if(!pts.length){mfit();return}
+  fitWorld(pts,Math.hypot(dir[0],dir[1])>0?dir:null,ids.size?2.2:1)}
+let pipRaf=0;const pipDraw=()=>{if(!pipRaf)pipRaf=requestAnimationFrame(()=>{pipRaf=0;mdraw()})};
+// Følg tid: tasks that cross the cursor's date line within ±R px of the cursor (= in progress right there, right then)
+let pipHits=[];
+function nearTasks(px,py,R){const r=[];for(const a of P.activities){if(!match(a)||!a.info)continue;let d=1e9,hx=null;
+    if(a.kind==='block'){const x=Math.min(X(a.ch[0]),X(a.ch[1])),x2=Math.max(X(a.ch[0]),X(a.ch[1])),y=Math.min(Y(a.t[0]),Y(a.t[1])),y2=Math.max(Y(a.t[0]),Y(a.t[1]));if(py>=y&&py<=y2){d=Math.max(x-px,0,px-x2);hx=Math.min(x2,Math.max(x,px))}}
+    else for(let i=1;i<a.pts.length;i++){const x0=X(a.pts[i-1][0]),y0=Y(a.pts[i-1][1]),x1=X(a.pts[i][0]),y1=Y(a.pts[i][1]);if(py<Math.min(y0,y1)||py>Math.max(y0,y1))continue;
+      const xx=y1===y0?Math.min(x1,Math.max(x0,px)):x0+(py-y0)/(y1-y0)*(x1-x0);const dd=Math.abs(xx-px);if(dd<d){d=dd;hx=xx}}
+    if(d<=R)r.push([d,a.id,hx,a])}
+  r.sort((a,b)=>a[0]-b[0]);const k=r.slice(0,12);pipHits=k.map(x=>({x:x[2],a:x[3]}));return new Set(k.map(x=>x[1]))}
+function pipHover(px,py,a){if(!MAP)return;let ch=false;if(!pipLive)a=null;
+  if(pipLive){const inside=px>M.l&&py>M.t;const n=inside?nearTasks(px,py,pipRad):null;const k=n?[...n].join():'',k0=pipNear?[...pipNear].join():'';if(k!==k0||!!n!==!!pipNear){pipNear=n;ch=true}
+    const tm=inside?{x:px,y:py}:null;if(tm||tlMouse){tlMouse=tm;draw()}}
+  if(pipLive&&py>M.t){const t=Math.min(MAP.t[1],Math.max(MAP.t[0],iY(py)));if(Math.abs(t-mDate)>DAY/2){mDate=t;ch=true}}
+  let h=null;if(a){h=MAP.acts.find(x=>x.id===a.id)||null}
+  else if(px>M.l&&py>M.t){const c=iX(px),sc=P.sections.find(s=>!s.stacked&&c>=Math.min(s.from,s.to)&&c<=Math.max(s.from,s.to));const l=sc&&MAP.locById.get(sc.id);
+    if(l&&l.cl.length>1){const st=sc.s0+(c-sc.from)/((sc.to-sc.from)||1)*(sc.s1-sc.s0);h={_loc:true,id:l.id,name:l.name,st,pt:clAt(l.cl,st)}}}
+  if((h&&(h.id+(h.st||'')))!==(mHover&&(mHover.id+(mHover.st||''))))ch=true;mHover=h;if(ch)pipDraw()}
+cv.addEventListener('pointerleave',()=>{if(tlMouse){tlMouse=null;pipHits=[];draw()}if(pipNear){pipNear=null;pipDraw()}if(pipActive()&&mHover){mHover=null;pipDraw()}});
+{const b=$('#tpip');const sync=()=>{b.setAttribute('aria-pressed',pipOn);b.classList.toggle('on',pipOn)};sync();
+ b.onclick=()=>{pipOn=!pipOn;store.set('dv-pip',pipOn?'1':'0');sync();setMode(mode)}}
+$('#pipfit').onclick=()=>{pipFocus('btn');mdraw()};
+$('#pipflip').onclick=()=>{if(!TP)return;pset('mapflip',mapFlip()?'0':'1');syncMapFlip();pipFocus('btn');mdraw()};
+{const tg=(id,key,get,set)=>{const b=$(id);const sync=()=>{b.setAttribute('aria-pressed',get());b.classList.toggle('on',get())};sync();b.onclick=()=>{set(!get());store.set(key,get()?'1':'0');sync();if(!get()&&id==='#piplive'){mHover=null;pipNear=null;tlMouse=null;draw()}$('#piprad').hidden=!pipLive;mdraw()}};
+ tg('#piplive','dv-piplive',()=>pipLive,v=>pipLive=v);tg('#pipfrz','dv-pipfrz',()=>pipFreeze,v=>pipFreeze=v)}
+{const s=$('#piprad');if(![...s.options].some(o=>+o.value===pipRad))pipRad=70;s.value=String(pipRad);s.hidden=!pipLive;s.onchange=()=>{pipRad=+s.value;store.set('dv-piprad',s.value);draw()}}
+const onNorth=(px,py)=>Math.hypot(px-(MW-30),py-32)<=17;
+function drawNorth(c,r){const x=MW-30,y=32;c.save();c.translate(x,y);c.beginPath();c.arc(0,0,15,0,7);c.fillStyle='#ffffffe8';c.fill();c.strokeStyle='#0003';c.lineWidth=1;c.stroke();
+  c.rotate(r);c.beginPath();c.moveTo(0,-11);c.lineTo(4,1);c.lineTo(-4,1);c.closePath();c.fillStyle='#c62828';c.fill();c.beginPath();c.moveTo(0,11);c.lineTo(4,1);c.lineTo(-4,1);c.closePath();c.fillStyle='#9aa0a6';c.fill();
+  c.rotate(-r);c.font='600 9px Inter,sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillStyle='#c62828';c.fillText('N',19.5*Math.sin(r),-19.5*Math.cos(r));c.restore()}
+{const g=$('#pipgrip');let d=null;
+ g.addEventListener('pointerdown',e=>{d={y:e.clientY,h:MH};g.setPointerCapture(e.pointerId);g.classList.add('drag')});
+ g.addEventListener('pointermove',e=>{if(!d)return;pipH=d.h+e.clientY-d.y;resize()});
+ const end=()=>{if(!d)return;d=null;g.classList.remove('drag');pipH=MH;store.set('dv-piph',String(Math.round(pipH)));pipFocus(true);mdraw()};
+ g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
+ g.addEventListener('dblclick',()=>{pipH=260;resize();end()})}
+function mlRender(){const box=$('#mllist');if(!MAP){box.innerHTML='';return}const on=new Set(MAP.main?.ids||[]);
+  const L_=MAP.locs.filter(l=>l.cl.length>1);const a=(MAP.main?.ids||[]).map(id=>MAP.locById.get(id)),b=L_.filter(l=>!on.has(l.id)).sort((p,q)=>q.ntask-p.ntask||String(p.name).localeCompare(String(q.name),'nb',{numeric:true}));
+  const row=l=>`<label><input type="checkbox" data-id="${esc(l.id)}"${on.has(l.id)?' checked':''}><span>${esc(l.name||'(uten navn)')}</span><small>${l.ntask} oppg.</small></label>`;
+  box.innerHTML=a.map(row).join('')+(a.length&&b.length?'<div class="mlsep"></div>':'')+b.map(row).join('');
+  $('#mlauto').disabled=!MAP.main?.manual}
+$('#mllist').addEventListener('change',()=>{const ids=[...$('#mllist').querySelectorAll('input:checked')].map(i=>i.dataset.id);
+  // keep the chain order for locations already in it, add new ones at the end
+  const old=MAP.main?.ids||[];const ord=[...old.filter(id=>ids.includes(id)),...ids.filter(id=>!old.includes(id))];
+  pset('main',JSON.stringify(ord));MAP.main={ids:ord,manual:true,rev:MAP.main?.rev};pipFocus(false);mdraw();$('#mlauto').disabled=false});
+$('#mlauto').onclick=()=>{pset('main','');MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw()};
+{const m=$('#mlmenu'),b=$('#pipmain');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;mlRender();const r=b.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6)+'px'})}
+window.__flip={toggleFlip,flipSet,get P(){return P},select:a=>select(a,false)};window.__pip={pipFocus,get MAP(){return MAP},get mv(){return mv},mainLine};window.__gantt={get G(){return G},get gv(){return gv},set gv(v){gv=v;gdraw()},gdraw,gShut};
+window.__map={setMode,get MAP(){return MAP},setDate:d=>{mDate=d;mdraw()},get mv(){return mv},set mv(v){mv=v;mdraw()}};
+
+{const lk=linkFromQuery();if(lk)openLink(lk)}
+try{openArchive(sampleArchive(),'Eksempel: Fv. 998 Nordvik–Sørvik')}catch(err){console.error(err);$('#msg').textContent='Eksempelplanen kunne ikke vises: '+err.message}
+}

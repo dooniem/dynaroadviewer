@@ -1,0 +1,31 @@
+#ufdlg{max-width:980px;width:calc(100% - 32px);height:min(640px,calc(100vh - 32px));padding:0;display:none;flex-direction:column}#ufdlg[open]{display:flex}
+#ufdlg .ufsub{font-size:12.5px;color:var(--mute);margin-top:2px}
+.ufbody{flex:1;min-height:0;display:grid;grid-template-columns:220px 1fr;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.ufnav{display:flex;flex-direction:column;gap:8px;padding:10px;background:var(--panel);border-right:1px solid var(--line);min-height:0}
+#uflist{list-style:none;margin:0;padding:0;display:grid;gap:2px;overflow:auto;align-content:start}
+#uflist button{width:100%;text-align:left;border:0;background:none;color:var(--ink);font:inherit;font-size:13px;padding:7px 9px;border-radius:6px;display:grid;gap:1px;cursor:pointer}
+#uflist button:hover{background:color-mix(in srgb,var(--ink) 6%,transparent)}
+#uflist button[aria-current=true]{background:var(--bg);box-shadow:0 0 0 1px var(--line),0 1px 2px #0001;font-weight:600}
+#uflist small{font-weight:400;color:var(--mute);font-size:11.5px}
+#uflist .act small::after{content:' · i bruk';color:var(--acc)}
+.ufnav>.btn{justify-content:center}
+.ufed{padding:14px 18px;display:flex;flex-direction:column;gap:12px;overflow:auto;min-height:0}
+.ufname{display:grid;gap:4px;font-size:12.5px;color:var(--mute);max-width:420px}
+#ufdlg input,#ufdlg select{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;min-width:0;box-sizing:border-box;max-width:none}
+#ufname{font-size:14px;font-weight:600}
+.ufmatch{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}
+#ufrules{display:grid;gap:8px}
+.ufr{display:grid;grid-template-columns:minmax(130px,170px) minmax(110px,140px) 1fr 28px;gap:6px;align-items:start;padding:8px;border:1px solid var(--line);border-radius:8px;background:color-mix(in srgb,var(--panel) 50%,var(--bg))}
+.ufr .btn.ib{width:28px;height:30px;background:none;border-color:transparent;box-shadow:none;color:var(--mute)}.ufr .btn.ib:hover{color:var(--ink);border-color:var(--line)}
+.ufv{display:flex;flex-wrap:wrap;gap:6px;align-items:center;min-width:0}.ufv>input{flex:1 1 120px}.ufv .to{color:var(--mute);font-size:12.5px}
+.chip{display:inline-flex;align-items:center;gap:4px;height:24px;padding:0 4px 0 9px;border-radius:12px;background:color-mix(in srgb,var(--acc) 10%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 30%,var(--line));font-size:12.5px;max-width:100%}
+.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.chip.miss{background:light-dark(#fff3d1,#3a2c0c);border-color:light-dark(#efc66a,#6b5216)}
+.chip button{border:0;background:none;color:var(--mute);width:18px;height:18px;border-radius:9px;display:grid;place-items:center;cursor:pointer;padding:0}.chip button:hover{background:color-mix(in srgb,var(--ink) 10%,transparent);color:var(--ink)}
+.chip button .ic{width:12px;height:12px}
+.ufck{display:inline-flex;align-items:center;gap:5px;font-size:13px;margin-right:8px}.ufck input{height:auto}
+.ufres{margin-top:auto;padding:10px 12px;border-radius:8px;background:var(--panel);font-size:13px;display:grid;gap:4px}
+.ufres b{font-variant-numeric:tabular-nums}.ufres .ex{color:var(--mute);font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ufed[hidden],.ufempty[hidden]{display:none}.ufempty p{margin:0;max-width:44ch}.ufempty{padding:40px 24px;text-align:center;color:var(--mute);display:grid;gap:12px;justify-items:center;align-content:center}
+.uffoot{display:flex;gap:8px;align-items:center;padding:10px 14px;flex-wrap:wrap}.uffoot .sep{width:1px;height:20px;background:var(--line)}#ufnote{font-size:12.5px;color:var(--mute)}
+#ufdel.armed{background:light-dark(#fde8e8,#3a1515);border-color:light-dark(#e5a3a3,#7a3030);color:light-dark(#a11d1d,#ffb4b4)}
+@media(max-width:720px){.ufbody{grid-template-columns:1fr;grid-template-rows:auto 1fr}.ufnav{border-right:0;border-bottom:1px solid var(--line)}#uflist{grid-auto-flow:column;grid-auto-columns:max-content;overflow-x:auto}.ufr{grid-template-columns:1fr 1fr 28px}.ufr .ufv{grid-column:1/3;grid-row:2}}

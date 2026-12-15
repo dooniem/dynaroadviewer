@@ -1,0 +1,125 @@
+/* ---------- open a plan from a link: viewer.html?https://firma.sharepoint.com/.../plan.drproj ---------- */
+// To open SharePoint/OneDrive files directly, register a single-page app in Microsoft Entra ID
+// (redirect URI = the address of this page, delegated permission Files.Read.All) and fill in the id below.
+/* SharePoint-lenker: registrer en Single-page application i Microsoft Entra ID med adressen til
+   vieweren som redirect-URI og delegert Microsoft Graph-tillatelse Files.Read.All. Lim inn
+   Application (client) ID under. msTenant kan byttes til organisasjonens tenant-id. */
+const DV_CONFIG={msClientId:'',msTenant:'organizations'};
+// the «Åpne fra lenke» button only makes sense once the app is registered in Entra ID (SharePoint/OneDrive); ?<url> links still work
+$('#openlink').hidden=!DV_CONFIG.msClientId;
+const isMs=u=>/(^|\.)sharepoint\.com$|(^|\.)onedrive\.live\.com$|^1drv\.ms$|(^|\.)sharepoint\.us$/i.test(u.hostname);
+function linkFromQuery(){
+  const q=location.search.slice(1);if(!q)return null;
+  if(/^(file|url)=/i.test(q)){const v=new URLSearchParams(location.search).get('file')||new URLSearchParams(location.search).get('url');return v||null}
+  if(/^https?(:|%3A)/i.test(q))return /^https?%3A/i.test(q)?decodeURIComponent(q):q;
+  return null}
+const b64url=s=>btoa(unescape(encodeURIComponent(s))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+const nameFromUrl=u=>{try{const p=new URL(u).pathname.split('/').filter(Boolean).pop()||'';return decodeURIComponent(p)}catch{return ''}};
+function showLinkNote(html,btn){const n=$('#lnote');n.querySelector('.lt').innerHTML=html;const b=n.querySelector('button.act');b.hidden=!btn;if(btn){b.textContent=btn.label;b.onclick=btn.run}n.hidden=false}
+$('#lnote .x').onclick=()=>$('#lnote').hidden=true;
+// Browser zoom: the app has its own zoom, so Ctrl/Cmd+wheel, pinch and Ctrl/Cmd +/- never zoom the page. If the page is zoomed anyway
+// (browser menu, or zoom remembered by the browser), a chip shows the level and how to reset it (pages cannot reset browser zoom themselves).
+addEventListener('wheel',e=>{if(e.ctrlKey||e.metaKey)e.preventDefault()},{passive:false,capture:true});
+addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&['+','=','-','_','Add','Subtract'].includes(e.key))e.preventDefault()},true);
+{const mac=/Mac|iPhone|iPad/.test(navigator.platform||navigator.userAgent),key=mac?'<kbd>⌘</kbd> <kbd>0</kbd>':'<kbd>Ctrl</kbd> <kbd>0</kbd>';
+ const top_=(()=>{try{return window.top===window}catch{return false}})();
+ const est=()=>{if(top_&&outerWidth>200&&innerWidth>0){const r=outerWidth/innerWidth;if(r>1.08&&r<5)return r}const b=+sessionStorage.getItem('dv-dpr0')||0;return b?devicePixelRatio/b:1};
+ try{if(!sessionStorage.getItem('dv-dpr0')){const r=top_&&outerWidth>200?outerWidth/innerWidth:1;sessionStorage.setItem('dv-dpr0',String(devicePixelRatio/(r>1.08&&r<5?r:1)))}}catch{}
+ const chk=()=>{const z=est(),on=Math.abs(z-1)>.06,c=$('#zoomchip');c.hidden=!on;if(on)$('#zoomtxt').textContent='Zoom '+Math.round(z*100)+' %'};
+ $('#zoomchip').onclick=()=>showLinkNote(`Siden er zoomet til <b>${Math.round(est()*100)} %</b> i nettleseren, og alt blir større. Trykk ${key} for å tilbakestille til 100 %. Appen stopper Ctrl+hjul og knipe-zoom, så det skjer ikke ved et uhell.`);
+ addEventListener('resize',chk);chk()}
+// Microsoft sign-in: authorization code with PKCE in a popup, no external library
+async function msToken(){
+  const c=sessionStorage.getItem('dv-ms');if(c){const t=JSON.parse(c);if(t.exp>Date.now()+60e3)return t.at}
+  const redirect=location.origin+location.pathname;
+  const ver=b64url(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(32)))).slice(0,64);
+  const chal=btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(ver))))).replace(/=+$/,'').replace(/\//g,'_').replace(/\+/g,'-');
+  const state=Math.random().toString(36).slice(2);const base=`https://login.microsoftonline.com/${DV_CONFIG.msTenant}/oauth2/v2.0/`;
+  const scope='https://graph.microsoft.com/Files.Read.All openid offline_access';
+  const w=open(base+'authorize?'+new URLSearchParams({client_id:DV_CONFIG.msClientId,response_type:'code',redirect_uri:redirect,scope,code_challenge:chal,code_challenge_method:'S256',state,prompt:'select_account'}),'dvlogin','width=480,height=640');
+  if(!w)throw new Error('Nettleseren blokkerte innloggingsvinduet. Tillat popup-vinduer for denne siden.');
+  const code=await new Promise((res,rej)=>{const on=e=>{if(e.origin!==location.origin||e.data?.dvAuth!==true)return;removeEventListener('message',on);clearInterval(iv);
+      if(e.data.state!==state)rej(new Error('Innloggingen kunne ikke bekreftes.'));else if(e.data.error)rej(new Error(e.data.error));else res(e.data.code)};
+    addEventListener('message',on);const iv=setInterval(()=>{if(w.closed){clearInterval(iv);removeEventListener('message',on);rej(new Error('Innloggingen ble avbrutt.'))}},500)});
+  const r=await fetch(base+'token',{method:'POST',body:new URLSearchParams({client_id:DV_CONFIG.msClientId,grant_type:'authorization_code',code,redirect_uri:redirect,code_verifier:ver,scope})});
+  const j=await r.json();if(!r.ok)throw new Error(j.error_description||'Innloggingen feilet.');
+  sessionStorage.setItem('dv-ms',JSON.stringify({at:j.access_token,exp:Date.now()+j.expires_in*1000}));return j.access_token}
+// in the login popup: hand the code back to the viewer and close
+if(window.opener&&/[?&](code|error)=/.test(location.search)&&window.name==='dvlogin'){const p=new URLSearchParams(location.search);
+  try{window.opener.postMessage({dvAuth:true,code:p.get('code'),state:p.get('state'),error:p.get('error_description')||p.get('error')},location.origin)}finally{window.close()}}
+async function openFromMs(url){
+  const tok=await msToken();const id='u!'+b64url(url);const h={Authorization:'Bearer '+tok};
+  const meta=await fetch(`https://graph.microsoft.com/v1.0/shares/${id}/driveItem?$select=name`,{headers:h});
+  if(meta.status===401||meta.status===403)throw new Error('Du har ikke tilgang til denne fila med kontoen du logget inn med.');
+  if(meta.status===404)throw new Error('Fant ikke fila. Sjekk at lenken er riktig og at fila ikke er flyttet.');
+  if(!meta.ok)throw new Error('SharePoint svarte med feil '+meta.status+'.');
+  const name=(await meta.json()).name||nameFromUrl(url)||'plan';
+  const r=await fetch(`https://graph.microsoft.com/v1.0/shares/${id}/driveItem/content`,{headers:h});if(!r.ok)throw new Error('Kunne ikke laste ned fila ('+r.status+').');
+  return new File([await r.blob()],name)}
+async function openLink(url){
+  let u;try{u=new URL(url)}catch{showLinkNote('Lenken ser ikke ut som en gyldig adresse.');return}
+  const name=nameFromUrl(url)||'plan';$('#msg').textContent='Henter '+name+' …';
+  if(isMs(u)){
+    if(!DV_CONFIG.msClientId){showLinkNote(`Fila ligger på SharePoint/OneDrive. For å åpne den direkte må vieweren registreres som app i Microsoft Entra ID (se README). Inntil da: last ned fila og dra den inn her.`,{label:'Åpne lenken',run:()=>open(url,'_blank','noopener')});$('#msg').textContent='';return}
+    const go=async()=>{$('#lnote').hidden=true;try{await openFile(await openFromMs(url));history.replaceState(null,'',location.pathname+'?'+url)}catch(e){showLinkNote(esc(e.message),{label:'Prøv igjen',run:go})}};
+    showLinkNote(`Logg inn med Microsoft-kontoen din for å åpne <b>${esc(name)}</b>.`,{label:'Logg inn og åpne',run:go});return}
+  try{const r=await fetch(url,{credentials:'omit'});if(!r.ok)throw new Error(r.status===404?'Fant ikke fila (404).':'Serveren svarte med feil '+r.status+'.');
+    await openFile(new File([await r.blob()],name));history.replaceState(null,'',location.pathname+'?'+url)}
+  catch(e){showLinkNote(`Kunne ikke hente fila: ${esc(e.message==='Failed to fetch'?'nettleseren fikk ikke lov til å hente den (serveren tillater ikke deling til andre nettsider, eller siden kjører i en lukket visning).':e.message)}`,{label:'Åpne lenken',run:()=>open(url,'_blank','noopener')});$('#msg').textContent=''}}
+// "Åpne fra lenke": paste a link, open it, and get a shareable address back
+const ldlg=$('#ldlg');
+$('#openlink').onclick=()=>{$('#lurl').value='';$('#lshare').hidden=true;ldlg.showModal()};
+$('#lcancel').onclick=()=>ldlg.close();
+$('#lform').addEventListener('submit',e=>{e.preventDefault();const v=$('#lurl').value.trim();if(!v)return;
+  const share=location.origin+location.pathname+'?'+v;$('#lshare').hidden=false;$('#lsharev').value=share;openLink(v)});
+$('#lcopy').onclick=async e=>{try{await navigator.clipboard.writeText($('#lsharev').value);e.target.textContent='Kopiert'}catch{$('#lsharev').select();e.target.textContent='Marker og kopier'}};
+
+/* ---------- plan folder: pick a (OneDrive/SharePoint-synced) folder once, then open any plan in it ---------- */
+const FS_OK='showDirectoryPicker' in window;
+const idb=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('dynaroadviewer',1);r.onupgradeneeded=()=>r.result.createObjectStore('kv');
+  r.onerror=()=>rej(r.error);r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),st=tx.objectStore('kv');const q=fn(st);tx.oncomplete=()=>res(q?.result);tx.onerror=()=>rej(tx.error)}});
+const dirGet=()=>idb('readonly',st=>st.get('dir')).catch(()=>null);
+const dirSet=h=>idb('readwrite',st=>st.put(h,'dir')).catch(()=>{});
+const fdlg=$('#fdlg');let dirFiles=[],dirSetups=[];
+async function scanDir(h,path='',depth=0,out=[]){
+  for await(const e of h.values()){
+    if(e.kind==='directory'){if(depth<4&&!e.name.startsWith('.'))await scanDir(e,path+e.name+'/',depth+1,out)}
+    else if(/\.planoppsett\.json$/i.test(e.name)){try{const f=await e.getFile();(out.setups||(out.setups=[])).push({h:e,name:e.name,path,mod:f.lastModified})}catch{}}
+    else if(/\.(drproj|tpp|xml)$/i.test(e.name)){try{const f=await e.getFile();out.push({h:e,name:e.name,path,mod:f.lastModified,size:f.size})}catch{}}}
+  return out}
+function renderDir(){const q=$('#fq').value.trim().toLowerCase();const list=$('#flist');
+  const rows=dirFiles.filter(f=>!q||(f.path+f.name).toLowerCase().includes(q));
+  list.innerHTML=rows.length?rows.map((f,i)=>`<li><button type="button" data-i="${dirFiles.indexOf(f)}"><span class="fn">${esc(f.name)}</span><span class="fp">${esc(f.path||'')}</span><span class="fd">${fmtD(f.mod)} ${new Date(f.mod).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</span></button></li>`).join('')
+    :`<li class="pe">${dirFiles.length?'Ingen planer passer søket.':'Fant ingen .drproj-, .tpp- eller .xml-filer i mappen.'}</li>`}
+async function showDir(h){
+  $('#fname').textContent=h.name;$('#flist').innerHTML='<li class="pe">Leser mappen …</li>';$('#fq').value='';if(!fdlg.open)fdlg.showModal();
+  try{const r=await scanDir(h);dirSetups=r.setups||[];dirFiles=r.sort((a,b)=>b.mod-a.mod);renderDir()}catch(e){$('#flist').innerHTML=`<li class="pe">Kunne ikke lese mappen: ${esc(e.message)}</li>`}}
+async function pickDir(){try{const h=await showDirectoryPicker({id:'dv-plans',mode:'read'});await dirSet(h);await showDir(h)}catch(e){if(e.name!=='AbortError')$('#msg').textContent='Kunne ikke åpne mappen: '+e.message}}
+$('#opendir').hidden=!FS_OK;
+$('#opendir').onclick=async()=>{const h=await dirGet();
+  if(h){try{if((await h.queryPermission({mode:'read'}))==='granted'||(await h.requestPermission({mode:'read'}))==='granted'){await showDir(h);return}}catch{}}
+  pickDir()};
+$('#fother').onclick=()=>{fdlg.close();pickDir()};
+$('#fclose').onclick=()=>fdlg.close();
+$('#fq').addEventListener('input',renderDir);
+$('#flist').addEventListener('click',async e=>{const b=e.target.closest('button[data-i]');if(!b)return;const f=dirFiles[+b.dataset.i];fdlg.close();
+  try{await openFile(await f.h.getFile());await autoSetup(f.path)}catch(err){$('#msg').textContent='Kunne ikke åpne '+f.name+': '+err.message}});
+// apply the newest matching .planoppsett.json from the plan folder, unless the setup was changed here after it was saved
+async function autoSetup(path){if(!TP||!dirSetups.length)return;const pn=projName();let best=null;
+  for(const s_ of dirSetups.slice().sort((a,b)=>(b.path===path)-(a.path===path)||b.mod-a.mod)){try{const o=JSON.parse(await (await s_.h.getFile()).text());if(!isSetup(o))continue;
+    if(pn?o.project===pn:o.file===TP.file){best={o,s_};break}}catch{}}
+  if(!best)return;const local=+(store.get(pkey('otime'))||0),saved=Date.parse(best.o.saved)||best.s_.mod;if(local>saved)return;setupApply(best.o,best.s_.name)}
+
+window.__open=openFile;
+window.__dv={get P(){return P},select};
+async function openMany(fs){fs=[...fs].sort((a,b)=>/\.json$/i.test(a.name)-/\.json$/i.test(b.name));for(const f of fs)await openFile(f)}
+$('#f').addEventListener('change',e=>{openMany(e.target.files);e.target.value=''});
+let dc=0;const drop=$('#drop');
+const isFileDrag=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+addEventListener('dragenter',e=>{if(!isFileDrag(e))return;e.preventDefault();dc++;drop.style.display='flex'});
+addEventListener('dragleave',()=>{if(--dc<=0){dc=0;drop.style.display='none'}});
+addEventListener('dragover',e=>{if(isFileDrag(e))e.preventDefault()});
+addEventListener('drop',e=>{if(!isFileDrag(e))return;e.preventDefault();dc=0;drop.style.display='none';openMany(e.dataTransfer.files)});
+const dlg=$('#dlg');$('#close').onclick=()=>dlg.close();
+$('#copyCsv').onclick=async e=>{try{await navigator.clipboard.writeText(CSV_T);e.target.textContent='Kopiert'}catch{e.target.textContent='Kopiering ble blokkert'}};
+

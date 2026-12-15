@@ -1,0 +1,254 @@
+<!DOCTYPE html>
+<html lang="no">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231d2bd8'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M7 7v18h18'/%3E%3Cpath d='M11.5 9.5l6 12M16.5 8l7 12.5'/%3E%3C/g%3E%3C/svg%3E">
+<title>Skråstreksplan viewer</title>
+<meta name="claude:search" content="A viewer for time-location plans (skråstreksplan, line-of-balance) like those made in DynaRoad or Topcon Project. Chainage runs left to right under coloured section bands, time runs downward, and activities show as sloped lines and blocks with dependency links. You can open a DynaRoad .drproj file, a Topcon Project .tpp file or an .xml export, pick a location layout, zoom, pan and search activities, or load a plan from JSON or CSV.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@300;500&display=swap" rel="stylesheet">
+<style>
+<!-- include: src/css/base.css -->
+</style>
+</head>
+<body>
+<header id="appbar">
+  <div class="brand"><svg class="logo" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 3v14h14"/><path d="M6 6l4.5 8M9 5l5 9"/></svg><span class="bname">Skråstreksplan</span></div>
+  <span id="demotag" hidden title="Den fiktive eksempelplanen vises">DEMO</span>
+  <span id="sub" title="">Eksempeldata. Åpne en .drproj-, .tpp- eller .xml-fil for å se en ekte plan.</span>
+  <div class="acts">
+    <button id="zoomchip" class="btn" type="button" hidden title="Nettleseren er zoomet. Klikk for å se hvordan du tilbakestiller."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.5" cy="8.5" r="5"/><path d="m12.5 12.5 4 4M6.5 8.5h4M8.5 6.5v4"/></svg><span id="zoomtxt">Zoom</span></button>
+    <label class="btn primary file"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/></svg><span>Åpne fil</span><input id="f" type="file" accept=".drproj,.tpp,.xml,.json,.csv,.txt" multiple></label>
+    <button id="opendir" class="btn" title="Velg en mappe med planer (f.eks. en synkronisert SharePoint-mappe) og åpne fra lista" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M2.5 6.5v8.75c0 .69.56 1.25 1.25 1.25h12.5c.69 0 1.25-.56 1.25-1.25V8.25c0-.69-.56-1.25-1.25-1.25H10L8.25 4.5h-4.5c-.69 0-1.25.56-1.25 1.25z"/><path d="M6 11h8M6 13.5h5"/></svg><span>Planmappe</span></button>
+    <button id="openlink" class="btn ib" aria-label="Åpne fra lenke" title="Åpne fra lenke (f.eks. SharePoint) og lag en delbar adresse"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M8.5 11.5a3.5 3.5 0 0 0 5 0l2.5-2.5a3.5 3.5 0 0 0-5-5l-1 1"/><path d="M11.5 8.5a3.5 3.5 0 0 0-5 0L4 11a3.5 3.5 0 0 0 5 5l1-1"/></svg></button>
+    <button id="pdf" class="btn" title="Lag PDF av det du ser"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 7.5V3h9v4.5M5.5 14H4a1.5 1.5 0 0 1-1.5-1.5V9A1.5 1.5 0 0 1 4 7.5h12A1.5 1.5 0 0 1 17.5 9v3.5A1.5 1.5 0 0 1 16 14h-1.5"/><path d="M5.5 11.5h9V17h-9z"/></svg><span>PDF</span></button>
+    <button id="help" class="btn ib" popovertarget="helpmenu" aria-haspopup="dialog" aria-expanded="false" aria-label="Hjelp: mus og tastatur" title="Hjelp: mus og tastatur (?)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M7.9 7.6a2.2 2.2 0 1 1 3 2.1c-.6.3-.9.7-.9 1.3v.4M10 14v.01"/></svg></button>
+    <button id="tprop" class="btn" aria-pressed="false" title="Vis/skjul egenskapspanelet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg><span>Egenskaper</span></button>
+  </div>
+</header>
+<div id="toolbar">
+  <nav id="tabs" role="tablist" aria-label="Visning"><button role="tab" class="tab" id="tabTL" aria-selected="true">Time-location</button><button role="tab" class="tab" id="tabGantt" aria-selected="false">Gantt</button><button role="tab" class="tab" id="tabRep" aria-selected="false">Rapport</button><button role="tab" class="tab" id="tabMap" aria-selected="false">Kart</button></nav>
+  <button id="tpip" class="btn" aria-pressed="false" aria-label="Kartpanel" title="Vis kartet over Time-location" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 9.5h15"/><path d="m5.5 7 2-1.5 2 1 3-1.5 2 1"/></svg><span>Kartpanel</span></button>
+  <span class="sep"></span>
+  <div class="tgrp" role="group" aria-label="Utsnitt"><select id="layout" aria-label="Layout" title="Location layout" hidden></select>
+  <select id="filter" aria-label="Filter" title="Filter" hidden></select>
+  <button id="fedit" class="btn" type="button" hidden aria-label="Egne filtre" title="Lag og rediger egne filtre (planfila endres ikke)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4.5h14l-5.5 6.5v4.5l-3 1.5v-6z"/></svg><span>Egne filtre</span></button>
+  </div>
+  <div class="tend">
+  <div class="search"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="m12.75 12.75 4 4"/></svg><input id="q" type="search" placeholder="Søk aktivitet" aria-label="Søk aktivitet"></div>
+  <div class="grp" role="group" aria-label="Zoom">
+    <button id="fit" class="btn ib" aria-label="Vis alt" title="Vis alt (dobbeltklikk i diagrammet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button>
+    <button id="zbox" class="btn ib" aria-pressed="false" aria-label="Zoom til rute" title="Zoom til rute: dra et rektangel som skal fylle skjermen (eller Shift + dra)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 6V3h3M9 3h2M14 3h3v3M17 9v2M3 9v2M3 14v3h3M9 17h1"/><circle cx="14" cy="14" r="2.75"/><path d="m16 16 2 2"/></svg></button>
+  </div>
+  <button id="vbtn" class="btn" popovertarget="vmenu" aria-haspopup="menu" aria-expanded="false" title="Hva som vises i diagrammet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 5.5h8M14.5 5.5H17M3 10h3M9.5 10H17M3 14.5h7M13.5 14.5H17"/><circle cx="12.75" cy="5.5" r="1.75"/><circle cx="7.75" cy="10" r="1.75"/><circle cx="11.75" cy="14.5" r="1.75"/></svg><span>Vis</span><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="width:14px;height:14px"><path d="m6 8 4 4 4-4"/></svg></button>
+  <button id="gcols" class="btn" popovertarget="gcmenu" aria-haspopup="true" title="Velg kolonner i Gantt-tabellen" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M7.5 3.5v13M12.5 3.5v13"/></svg><span>Kolonner</span><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="width:14px;height:14px"><path d="m6 8 4 4 4-4"/></svg></button>
+  </div>
+  <div id="gcmenu" popover></div>
+  <div id="gopop" popover role="dialog" aria-label="Gå til location i kartpanelet"><div class="gt">Vis i kartpanelet</div><div class="gq"></div><div class="gb"><button type="button" class="btn primary go"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17s5.5-5.1 5.5-9A5.5 5.5 0 0 0 4.5 8c0 3.9 5.5 9 5.5 9z"/><circle cx="10" cy="8" r="2"/></svg><span>Gå dit</span></button><button type="button" class="btn" popovertarget="gopop" popovertargetaction="hide">Avbryt</button></div></div>
+  <div id="flmenu" popover><div class="mlh"><b>Speilvending</b><span title="«Hele layouten» snur rekkefølgen og profilretningen for alle. En location du krysser av, snus i tillegg for seg selv. Huskes for prosjektet i denne nettleseren, også i nye versjoner av planfila.">Snur profilretningen i Time-location. ⇆ i navnet = høy til lav. Huskes for prosjektet.</span></div><div id="fllist"></div><div class="mlf"><button id="flreset" class="btn" type="button">Nullstill</button><span class="grow"></span><button id="oload" class="btn" type="button" title="Last inn en lagret oppsettfil (.planoppsett.json)">Last inn oppsett…</button><button id="osave" class="btn" type="button" title="Lagre speilvendinger og hovedlinje som en fil du kan legge ved siden av planen">Lagre oppsett</button><input id="ofile" type="file" accept=".json" hidden></div><div id="onote" class="onote"></div></div>
+  <div id="mlmenu" popover><div class="mlh"><b>Hovedlinje</b><span>Når ingen aktivitet er valgt, roteres og zoomes kartet etter disse locationene.</span></div><div id="mllist"></div><div class="mlf"><button id="mlauto" class="btn" type="button">Finn automatisk</button></div></div>
+  <div id="vmenu" popover role="menu" aria-label="Vis">
+    <div class="mh">I diagrammet</div>
+    <button id="tdep" class="mi on" aria-pressed="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Avhengigheter</button>
+    <button id="tnames" class="mi on" aria-pressed="true"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Locationnavn under linjalen</button>
+    <button id="ttoday" class="mi" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>«I dag»-strek</button>
+    <div class="mh">Navn og etiketter</div>
+    <label class="mi sel">Etiketter på strekene<select id="tlab"><option value="file">Som i filen</option><option value="all">Vis alle</option><option value="none">Skjul alle</option></select></label>
+    <button id="tdummy" class="mi on" aria-pressed="true" title="Skjuler navnet (etiketten) på aktiviteter som har «dummy» i navnet, i Time-location og kart. Strekene vises fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span class="ml">Skjul navn på «dummy»-aktiviteter<small>Strekene vises fortsatt</small></span></button>
+    <button id="tvert" class="mi on" aria-pressed="true" title="Skjuler navnet på aktiviteter med profilintervall på 2 m eller kortere (loddrette streker). Strekene vises fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span class="ml">Skjul navn på korte loddrette streker<small>2 m eller kortere</small></span></button>
+    <div class="mh">Retning</div>
+    <button id="tflip" class="mi" popovertarget="flmenu" title="Velg hvilke locations som skal speilvendes, eller speilvend hele layouten"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="visibility:visible"><path d="M10 3v14M7.5 6 3 10l4.5 4M12.5 6 17 10l-4.5 4"/></svg><span>Speilvending…</span><small id="tflipn"></small><svg class="ic chev" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
+  </div>
+</div>
+<div id="helpmenu" popover role="dialog" aria-label="Hjelp: mus og tastatur"></div>
+<div id="cmenu" role="menu" hidden><div class="ch"></div><button class="mi" role="menuitem" data-a="map"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 3 5.5v10.5l4.5-1.5 5 1.5 4.5-1.5V4L12.5 5.5z"/><path d="M7.5 4v10.5M12.5 5.5V16"/></svg>Vis i kart</button><button class="mi" role="menuitem" data-a="props"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg>Egenskaper</button><button class="mi" role="menuitem" data-a="det"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 7.5h15M7.5 7.5v9"/></svg>Detaljer …</button><button class="mi" role="menuitemcheckbox" data-a="flip" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend profilretning</span></button><button class="mi" role="menuitemcheckbox" data-a="flipall" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend hele layouten</span></button><div class="cn"></div></div>
+<div id="ohint" hidden role="note"><i class="arr" aria-hidden="true"></i><span>Åpne prosjektfila di her</span><small>.drproj, .tpp eller .xml – eller dra den inn i vinduet</small><button type="button" class="x" aria-label="Skjul hintet" title="Skjul">×</button></div>
+<div id="demo" hidden role="note"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M10 9v4.5M10 6.5v.01"/></svg><span><b>Demoprosjekt.</b> Planen du ser er et fiktivt eksempel (Fv. 998 Nordvik–Sørvik) som viser hva vieweren kan. Den er ikke et ekte prosjekt.</span><button class="btn" type="button" id="demoopen">Åpne din egen plan</button><button class="btn ib" type="button" id="demox" aria-label="Skjul demo-meldingen" title="Skjul meldingen"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg></button></div>
+<main id="main">
+<div id="wrap">
+  <canvas id="c" aria-label="Tid-sted-diagram"></canvas>
+  <canvas id="gc" aria-label="Gantt" hidden></canvas>
+  <section id="rep" hidden aria-label="Rapport">
+    <nav class="rpnav" aria-label="Rapporter">
+      <div class="rph">Massebalanse</div>
+      <ul id="rplist"></ul>
+      <button id="rpnew" class="btn" type="button"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg><span>Ny massebalanse</span></button>
+      <div class="rph">Fra fila</div>
+      <ul id="rpflist"></ul>
+    </nav>
+    <div class="rpmain">
+      <header class="rphead">
+        <div class="rpht"><h2 id="rptitle">Rapport</h2><div id="rpsub"></div></div>
+        <span class="grow"></span>
+        <div class="grp" id="rpunit" role="group" aria-label="Enhet for balansen" hidden><button type="button" class="btn" data-u="pfm3" title="Vis balansen i pfm³ (fast masse). Fylling regnes om med hver fyllings faktor.">pfm³</button><button type="button" class="btn" data-u="pam3" title="Vis balansen i pam³. Skjæring ganges med gruppens visningsfaktor.">pam³</button></div><div class="rpvw" id="rpviews" role="group" aria-label="Vis over tabellen" hidden><span class="rplab">Vis</span><button type="button" class="btn" data-v="map" title="Vis eller skjul kartet over områdene">Kart</button><button type="button" class="btn" data-v="chart" title="Vis eller skjul massekurven langs hovedlinja">Massekurve</button></div><button id="rpedit" class="btn" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5l3 3L7 16H4v-3z"/><path d="m11 6 3 3"/></svg><span>Rediger</span></button>
+        <button id="rpcols" class="btn" type="button" popovertarget="rpcmenu"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h13v11h-13zM8 4.5v11M12 4.5v11"/></svg><span>Kolonner</span></button>
+        <span class="sepv" aria-hidden="true"></span><button id="rpcsv" class="btn" type="button" title="Last ned massebalansen som en ferdig formatert Excel-fil (.xlsx): oversikt, materialer og oppsett på hvert sitt ark"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5V13M6 9.5l4 4 4-4M3.5 13v3h13v-3"/></svg><span>Excel</span></button><button id="rpshare" class="btn" type="button" popovertarget="rpshmenu" title="Eksporter eller importer oppsettet for massebalansen, så andre kan bruke det samme"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 12.5V3.5M6.5 7 10 3.5 13.5 7M4.5 11v4.5h11V11"/></svg><span>Del oppsett</span></button><button id="rpcopy" class="btn" type="button" title="Kopier tabellen slik den vises, klar til å lime inn i Excel"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="9" rx="1.5"/><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7"/></svg><span>Kopier tabell</span></button>
+      </header>
+      <div class="rpbody">
+        <aside id="rped" hidden aria-label="Rediger massebalanse"></aside>
+        <div class="rpright"><div id="rpmapw" hidden><div id="rpmbar"></div><div class="rmwrap"><canvas id="rpmap" aria-label="Kart over områdene"></canvas><div id="rmleg" class="rmleg"></div><button type="button" class="btn ib" id="rmfit" aria-label="Vis hele hovedlinja" title="Vis hele hovedlinja (også dobbeltklikk)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button></div><div class="rpgrip" data-k="map" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Høyde på kartet" title="Dra for å endre høyden (dobbeltklikk = standard)"></div></div><div id="rpchw" hidden><canvas id="rpch" aria-label="Massekurve langs hovedlinja"></canvas><p class="rpcap">Massekurve: akkumulert skjæring − fyllbehov i pfm³ langs hovedlinja. Stigende kurve = overskudd, synkende = underskudd. Høydeforskjellen mellom to splitter er balansen i området. Sideveger telles der de kobler seg på. Locations uten kobling til hovedlinja, og de du har lagt i et område selv, telles ved slutten av området.</p><div class="rpgrip" data-k="chart" role="separator" aria-orientation="horizontal" tabindex="0" aria-label="Høyde på massekurven" title="Dra for å endre høyden (dobbeltklikk = standard)"></div></div><div id="rpout" tabindex="-1"></div></div>
+      </div>
+    </div>
+  </section>
+  <div id="pipgrip" hidden title="Dra for å endre høyden på kartet. Dobbeltklikk gir standardhøyden tilbake." role="separator" aria-orientation="horizontal"><i></i></div>
+  <div id="pipbar" hidden><button id="pipmain" class="btn" popovertarget="mlmenu" title="Velg hvilke locations som er hovedlinjen kartet retter seg etter"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 13.5c3-1 4.5-6 7.5-6s3.5 3 6.5 2"/><circle cx="3" cy="13.5" r="1.25"/><circle cx="17" cy="9.5" r="1.25"/></svg><span>Hovedlinje</span></button><button id="pipfit" class="btn" title="Zoom kartpanelet tilbake til valgt aktivitet, eller til hovedlinjen hvis ingenting er valgt (også dobbeltklikk i kartet)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg><span>Tilbakestill</span></button><button id="pipflip" class="btn" aria-pressed="false" title="Snu kartet 180°, slik at nord og stedsnavn står riktig vei selv om Time-location går motsatt vei. Huskes per prosjekt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 8.5A6 6 0 0 1 15 6.2M15.5 11.5A6 6 0 0 1 5 13.8"/><path d="M15.5 2.8v3.7h-3.7M4.5 17.2v-3.7h3.7"/></svg><span>Snu 180°</span></button><span class="pipsep"></span><button id="piplive" class="btn" aria-pressed="false" title="Vis aktivitetene som pågår på datoen under musepekeren, nær pekeren i profilretningen"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="6.5"/><path d="M10 6.5V10l2.5 1.5"/></svg><span>Følg tid</span></button><button id="pipfrz" class="btn" aria-pressed="false" title="Lås zoom og rotasjon. Valgte aktiviteter markeres fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="4.5" y="9" width="11" height="8" rx="1.5"/><path d="M7 9V6.5a3 3 0 0 1 6 0V9"/></svg><span>Frys</span></button><select id="piprad" title="Hvor langt til hver side av musepekeren i Time-location aktiviteter tas med i kartet" aria-label="Bredde rundt musepekeren"><option value="40">Bredde: smal</option><option value="70">Bredde: middels</option><option value="120">Bredde: bred</option><option value="9999">Bredde: hele profilen</option></select><span id="pipdate"></span></div>
+  <canvas id="mc" aria-label="Kart" hidden></canvas>
+  <div id="mbar" hidden>
+    <div class="mg mtime">
+    <button id="mplay" class="btn ib" title="Spill av framdriften" aria-label="Spill av"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg></button>
+    <input type="range" id="mdate" aria-label="Dato" min="0" max="1" value="0">
+    <span id="mdl"></span>
+    <button id="mtoday" class="btn" title="Gå til dagens dato">I dag</button>
+    <select id="mspan" aria-label="Periode" title="Vis alle aktiviteter i en periode fra valgt dato"><option value="0">Periode: én dag</option><option value="7">Periode: 1 uke</option><option value="14">Periode: 2 uker</option><option value="30">Periode: 1 måned</option><option value="91">Periode: 3 måneder</option><option value="182">Periode: 6 måneder</option><option value="365">Periode: 1 år</option><option value="all">Hele planen (alt i filteret)</option></select>
+    <span id="mact" aria-live="polite"></span>
+    </div>
+    <div class="mg mshow">
+    <div class="grp" role="group" aria-label="Hva kartet viser">
+      <button id="mvact" class="btn" type="button" aria-pressed="true" title="Vis bare aktiviteter som pågår på valgt dato eller i perioden">Pågående</button>
+      <button id="mdone" class="btn" type="button" aria-pressed="false" title="Vis også aktiviteter som er ferdige før valgt dato, merket med hake">Med ferdige</button>
+      <button id="mstat" class="btn" type="button" aria-pressed="false" title="Status som i DynaRoad: alle aktiviteter vises – ferdige i full farge, pågående stripet med navn, ikke startet som omriss">Status</button>
+    </div>
+    <button id="mnames" class="btn" type="button" aria-pressed="true" title="Vis eller skjul navn på aktivitetene i kartet"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 5.5h13M3.5 10h9M3.5 14.5h11"/></svg><span>Navn</span></button>
+    <button id="mimgb" class="btn" type="button" aria-pressed="true" title="Vis eller skjul bildene som ligger i planfila"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="3" y="4" width="14" height="12" rx="1.5"/><path d="m3.5 14 4-4 3 3 2-2 4 3.5"/><circle cx="13" cy="7.5" r="1.2"/></svg><span>Bilder</span></button><input type="checkbox" id="mimg" checked hidden>
+    <select id="mbg" aria-label="Bakgrunnskart"><option value="none">Bakgrunn: ingen</option><option value="topo" selected>Bakgrunn: Kartverket topo</option><option value="topograatone">Bakgrunn: Kartverket gråtone</option></select><span id="mlayers" hidden></span>
+    </div>
+    <span id="mnote" role="status"></span>
+  </div>
+  <div id="tip"></div>
+  <div id="lnote" hidden role="status"><span class="lt"></span><button class="btn act" type="button"></button><button class="btn ib x" type="button" aria-label="Lukk" title="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+  <div id="drop">Slipp filen for å åpne den</div>
+</div>
+<aside id="props" hidden aria-label="Egenskaper">
+  <div id="grip" title="Dra for å endre bredde"></div>
+  <div class="ph"><b>Egenskaper</b><span class="grow"></span><button id="pfold" class="btn ib" aria-label="Lukk alle grupper" title="Lukk alle grupper" hidden><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 4 4 4 4-4M6 16l4-4 4 4"/></svg></button><button id="pclose" class="btn ib" aria-label="Lukk egenskaper" title="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+  <div id="pbody"><p class="pe">Klikk på en oppgave i diagrammet for å se egenskapene.</p></div>
+</aside>
+</main>
+<footer>
+  <span class="lg"><i style="border-color:#b3122e"></i>Hard avhengighet</span>
+  <span class="lg"><i style="border-color:#d61f9a;border-top-style:dashed"></i>Materialavhengighet</span>
+  <span class="lg"><i style="border-color:#f08aa8;border-top-style:dotted"></i>Myk avhengighet</span>
+  <span id="selsum" hidden></span>
+  <span id="msg">Hjul: zoom · Shift+hjul: zoom tid · Alt+hjul: zoom profil · Dra: panorer</span>
+</footer>
+
+<dialog id="fdlg" class="fdlg">
+  <h2>Planer i <span id="fname"></span></h2>
+  <div class="search" style="margin:4px 0 10px"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.75" cy="8.75" r="5.25"/><path d="m12.75 12.75 4 4"/></svg><input id="fq" type="search" placeholder="Søk i filnavn og mapper" aria-label="Søk i planmappen" style="width:100%"></div>
+  <ul id="flist"></ul>
+  <div style="display:flex;gap:8px;justify-content:space-between;margin-top:12px"><button type="button" id="fother" class="btn">Velg en annen mappe</button><button type="button" id="fclose" class="btn">Lukk</button></div>
+</dialog>
+<dialog id="ldlg">
+  <h2>Åpne fra lenke</h2>
+  <form id="lform" style="display:grid;gap:12px">
+    <p class="pe" style="padding:0">Lim inn adressen til en .drproj-, .tpp- eller .xml-fil. Du får en adresse til vieweren som åpner fila direkte, og som du kan dele.</p>
+    <input id="lurl" type="url" required placeholder="https://firma.sharepoint.com/sites/…/plan.drproj" aria-label="Adresse til fila" style="font:14px Inter,sans-serif;height:36px;padding:0 10px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)">
+    <div id="lshare" hidden style="display:grid;gap:6px"><label style="color:var(--mute);font-size:13px" for="lsharev">Delbar adresse</label><div style="display:flex;gap:6px"><input id="lsharev" readonly style="flex:1;font:13px Inter,sans-serif;height:32px;padding:0 8px;border:1px solid var(--line);border-radius:6px;background:var(--panel);color:var(--ink)"><button type="button" id="lcopy" class="btn">Kopier</button></div></div>
+    <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="lcancel" class="btn">Lukk</button><button type="submit" class="btn primary">Åpne</button></div>
+  </form>
+</dialog>
+<style>#pdlg{max-width:1180px;width:calc(100% - 32px);max-height:calc(100vh - 32px)}#pform{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:20px;min-height:0}#pform .pset{display:grid;gap:10px;align-content:start;overflow:auto;max-height:calc(100vh - 80px);padding:4px 6px 4px 4px;margin:-4px -2px -4px -4px}#pform h2{margin:0 0 4px;outline:none}#pform .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pform .pgrid label,#pform .pm label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:12.5px;color:var(--mute)}#pform .pgrid .wide{grid-column:1/-1}#pform select,#pform input:not([type=checkbox]){width:100%;max-width:none;box-sizing:border-box;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;min-width:0}#pform fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;margin:0;display:grid;gap:8px}#pform legend{padding:0 4px;font-size:13px;font-weight:600}#pform .hf{display:grid;grid-template-columns:auto 1fr 2fr 1fr;gap:6px;align-items:center}#pform .hf .hl{font-size:12px;color:var(--mute)}#pform .hf[aria-disabled=true]{opacity:.45;pointer-events:none}#pform .pm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pform .pmb,#pform .pbtn{display:flex;gap:6px;flex-wrap:wrap}#pform .pbtn{justify-content:flex-end;align-items:center;padding-top:4px}#pform .pbtn #preset{margin-right:auto}#pform .phint{margin:0;font-size:12px;color:var(--mute)}#pform .pprev{display:grid;align-content:start;justify-items:center;gap:6px;background:var(--panel);border-radius:8px;padding:14px;min-height:0}#pcv{position:static;inset:auto;cursor:default;touch-action:auto;max-width:100%;box-shadow:0 2px 10px #0002;background:#fff}@media (max-width:820px){#pform{grid-template-columns:1fr}}#pform label.chk{display:flex;justify-content:flex-start;align-items:center;gap:8px}#pform label.chk[hidden]{display:none}#pform label.chk input{margin:0;accent-color:var(--acc)}</style>
+<dialog id="ddlg" aria-labelledby="dtitle"><div class="dhead"><div><h2 id="dtitle"></h2><div id="dsub"></div></div><button class="btn ib" id="dclose" aria-label="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div><div class="dtbar"><div id="dtabs" role="tablist"></div><select id="dhdir" hidden aria-label="Rekkefølge i Hauls" title="Vis hauls gruppert etter kilde eller mottaker"><option value="auto">Auto (som Topcon)</option><option value="sd">Source → Destination</option><option value="ds">Destination → Source</option></select><button class="btn" id="dexp" hidden title="Åpne alle grupper">Åpne alle</button><button class="btn" id="dcol" hidden title="Lukk alle grupper">Lukk alle</button><button class="btn" id="dcopy" title="Kopier tabellen med overskrifter, klar til å limes inn i Excel"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9.5" height="10" rx="1.5"/><path d="M4.5 13V4.5A1.5 1.5 0 0 1 6 3h7"/></svg><span>Kopier tabell</span></button></div><div id="dbody" role="tabpanel"></div></dialog>
+<style>#ddlg{max-width:1100px;width:calc(100% - 32px);height:min(780px,calc(100vh - 32px));padding:0;display:none;flex-direction:column}#ddlg[open]{display:flex}
+.dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px 8px}.dhead h2{margin:0}#dsub{color:var(--mute);margin-top:4px}
+.dtbar{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:0 14px 0 0;border-bottom:1px solid var(--line);flex:none}.dtbar>.btn{margin:4px 0}#dcopy,#dexp,#dcol,#dhdir{height:28px;flex:none}#dhdir{margin:4px 0}#dbody .tg{border:0;background:none;color:var(--mute);width:18px;padding:0;margin-right:4px;cursor:pointer;font-size:12px}#dbody .tgs{display:inline-block;width:22px}#dbody tr.lv0 td{font-weight:600}#dbody tr.lv1 td:first-child{font-weight:500}#dtabs{display:flex;gap:2px;padding:0 14px;overflow-x:auto;flex:1 1 320px;min-width:0;scrollbar-width:thin}#dtabs button{flex:none}#dtabs button{border:0;background:none;color:var(--mute);font:500 13.5px Inter,sans-serif;padding:9px 10px 8px;border-bottom:2px solid transparent;cursor:pointer;white-space:nowrap}
+#dtabs button[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}#dtabs button small{color:var(--mute);font-weight:400;margin-left:4px}
+#dbody{flex:1;overflow:auto;padding:0 18px 18px;min-height:0}@media (max-width:760px){#dbody{padding:0 10px 12px}.dhead{padding:12px 12px 6px}#ddlg{width:calc(100% - 12px);height:calc(100vh - 12px)}}#dbody h4{font:600 12px Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:18px 0 6px}
+#dbody table{border-collapse:collapse;width:100%;font-size:13.5px;font-variant-numeric:tabular-nums}#dbody th{position:sticky;top:0;background:var(--panel);font-weight:600;text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+#dbody td{padding:5px 10px;border-bottom:1px solid var(--line);white-space:nowrap}#dbody .r{text-align:right}#dbody tfoot td{font-weight:600;border-top:2px solid var(--line);border-bottom:0}#dbody th .u{color:var(--mute);font-weight:500}
+#dbody dl{display:grid;grid-template-columns:max-content 1fr;gap:6px 18px;margin:16px 0}#dbody dt{color:var(--mute)}#dbody dd{margin:0}#dbody .de{color:var(--mute);padding:16px 0}#dbody .dt{white-space:pre-wrap;padding:16px 0;margin:0}#dbody>table{margin-top:0}#dbody>dl+table,#dbody>.dpart:first-child h4{margin-top:4px}</style>
+<style>
+<!-- include: src/css/app.css -->
+</style>
+<div id="rpshmenu" popover aria-label="Del oppsett"><div class="mlh"><b>Del oppsett for massebalanse</b><span>Fila tar med grupper, materialer, faktorer, områder, splitter og utelatte locations. Navn brukes, så den virker også på nye versjoner av planen.</span></div><div class="shl"><button type="button" class="mi" id="rpx1"><span class="ml"><span>Eksporter denne</span><small id="rpx1n"></small></span></button><button type="button" class="mi" id="rpxa"><span class="ml"><span>Eksporter alle</span><small id="rpxan"></small></span></button><button type="button" class="mi" id="rpxi"><span class="ml"><span>Importer fra fil …</span><small>En massebalanse med samme id blir erstattet. Du kan også dra fila inn i vinduet.</small></span></button></div></div><div id="rpcmenu" popover aria-label="Kolonner"><div class="mlh"><b>Kolonner</b><span>Velg og sorter kolonnene. Huskes for denne rapporten.</span></div><div id="rpclist"></div><div class="mlf"><button id="rpcreset" class="btn" type="button">Som i fila</button><button class="btn" type="button" popovertarget="rpcmenu" popovertargetaction="hide">Ferdig</button></div></div>
+<dialog id="ufdlg" aria-labelledby="uftitle">
+  <div class="dhead"><div><h2 id="uftitle">Egne filtre</h2><div class="ufsub">Lagres i denne nettleseren og i «Lagre oppsett». Planfila endres ikke.</div></div><button class="btn ib" id="ufclose" type="button" aria-label="Lukk" title="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div>
+  <div class="ufbody">
+    <nav class="ufnav" aria-label="Mine filtre"><ul id="uflist"></ul><button id="ufnew" class="btn" type="button"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg><span>Nytt filter</span></button></nav>
+    <section class="ufed" id="ufed">
+      <label class="ufname"><span>Navn</span><input id="ufname" autocomplete="off" spellcheck="false"></label>
+      <div class="ufmatch"><span>Vis aktiviteter som oppfyller</span><div class="grp" role="group" aria-label="Hvor mange regler"><button type="button" class="btn" data-m="all">alle reglene</button><button type="button" class="btn" data-m="any">minst én regel</button></div></div>
+      <div id="ufrules"></div>
+      <div><button id="ufadd" class="btn" type="button"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg><span>Legg til regel</span></button></div>
+      <div class="ufres" id="ufres" aria-live="polite"></div>
+    </section>
+    <div class="ufempty" id="ufempty" hidden><p>Du har ingen egne filtre ennå.</p><p>Et filter er en eller flere regler, for eksempel «Materiale er en av 25 Jord, 22 Fjell».</p></div>
+  </div>
+  <div class="uffoot"><button id="ufdel" class="btn" type="button">Slett filter</button><button id="ufdup" class="btn" type="button">Dupliser</button><span id="ufnote" role="status"></span><span class="grow"></span><button id="ufexp" class="btn" type="button" title="Lagre alle egne filtre som en .json-fil som kan deles"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5V13M6 9.5l4 4 4-4M3.5 13v3h13v-3"/></svg><span>Eksporter</span></button><button id="ufimp" class="btn" type="button" title="Hent filtre fra en .json-fil (eller et planoppsett)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 13V3.5M6 7l4-4 4 4M3.5 13v3h13v-3"/></svg><span>Importer</span></button><input type="file" id="uffile" accept=".json,application/json" hidden><span class="sep"></span><button id="ufoff" class="btn" type="button">Lukk</button><button id="ufuse" class="btn primary" type="button">Bruk filteret</button></div>
+  <div id="ufdls"></div>
+</dialog>
+<style>
+<!-- include: src/css/filters.css -->
+</style>
+<dialog id="pdlg">
+  <form id="pform" method="dialog">
+    <div class="pset">
+      <h2 tabindex="-1" autofocus>Lag PDF</h2>
+      <div class="pgrid">
+        <label>Papir <select id="ppaper"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>
+        <label>Retning <select id="porient"><option value="l" selected>Liggende</option><option value="p">Stående</option></select></label>
+        <label class="wide">Utsnitt <select id="parea"><option value="view" selected>Det du ser nå</option><option value="all">Hele planen</option></select></label>
+      </div>
+      <label class="chk" id="pmaprow" hidden><input type="checkbox" id="pmap" checked> Ta med kartpanelet over diagrammet</label>
+      <fieldset><legend><label class="chk"><input type="checkbox" id="ptitle" checked> Topptekst og bunntekst</label></legend>
+        <div class="hf" id="phf">
+          <span class="hl">Topp</span><input id="phl" placeholder="Venstre" aria-label="Topptekst venstre"><input id="phc" placeholder="Midten" aria-label="Topptekst midten"><input id="phr" placeholder="Høyre" aria-label="Topptekst høyre">
+          <span class="hl">Bunn</span><input id="pfl" placeholder="Venstre" aria-label="Bunntekst venstre"><input id="pfc" placeholder="Midten" aria-label="Bunntekst midten"><input id="pfr" placeholder="Høyre" aria-label="Bunntekst høyre">
+        </div>
+        <label class="chk" id="plogorow" hidden><input type="checkbox" id="plogo" checked> Logo fra fila (topp venstre)</label>
+        <label class="chk"><input type="checkbox" id="pinfo" checked> Layout og filter i bunnteksten (midten)</label>
+        <p class="phint">[date], [time], [page] og [pages] fylles inn.</p>
+      </fieldset>
+      <fieldset><legend>Marger (mm)</legend>
+        <div class="pm"><label>Topp <input id="pmt" type="number" min="0" max="60" step="1"></label><label>Bunn <input id="pmb" type="number" min="0" max="60" step="1"></label><label>Venstre <input id="pml" type="number" min="0" max="60" step="1"></label><label>Høyre <input id="pmr" type="number" min="0" max="60" step="1"></label></div>
+        <div class="pmb"><button type="button" id="pmdef" class="btn">Standard (8 mm)</button><button type="button" id="pmfile" class="btn" hidden>Fra fila</button></div>
+      </fieldset>
+      <p id="pmsg" class="pe" role="status"></p>
+      <div class="pbtn"><button type="button" id="preset" class="btn" title="Hent tekster, marger og papir fra fila igjen">Tilbakestill alt</button><button type="button" id="pcancel" class="btn">Avbryt</button><button type="submit" id="pgo" class="btn primary">Lagre PDF</button></div>
+    </div>
+    <div class="pprev"><canvas id="pcv" aria-label="Forhåndsvisning av arket"></canvas><p class="phint" id="pcap"></p></div>
+  </form>
+</dialog>
+<dialog id="dlg">
+  <h2>Filformat</h2>
+  <p>Åpne en <b>.drproj</b>-fil fra DynaRoad, en <b>.tpp</b>-fil fra Topcon Project eller en <b>.xml</b>-eksport direkte. Vieweren leser locations, location-layouts (velg visning i nedtrekksmenyen), oppgaver, avhengigheter og tekstbokser. Ingenting sendes noe sted: filen leses bare i nettleseren din.</p><p>I tillegg kan du lage egne data i CSV eller JSON:</p>
+  <h3>CSV (semikolon eller komma)</h3>
+  <pre id="csvT"></pre>
+  <ul>
+    <li><b>type</b>: <code>linje</code> (skråstrek fra start til slutt) eller <code>blokk</code> (rektangel).</li>
+    <li><b>avhengig_av</b>: id-er til forgjengere, med valgfri type: <code>A12:hard|A13:material|A14:myk</code>.</li>
+    <li>Seksjoner: rader med type <code>seksjon</code> (bruker start_pel, slutt_pel, navn, farge).</li>
+  </ul>
+  <h3>JSON</h3>
+  <pre id="jsonT"></pre>
+  <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px">
+    <button id="copyCsv" class="btn">Kopier CSV-mal</button>
+    <button id="close" class="btn">Lukk</button>
+  </div>
+</dialog>
+
+<script>
+<!-- include: src/topcon.js -->
+<!-- include: src/sample.js -->
+</script>
+<script>
+<!-- include: src/app/core.js -->
+<!-- include: src/app/timeloc.js -->
+<!-- include: src/app/panel.js -->
+<!-- include: src/app/pdf.js -->
+<!-- include: src/app/import.js -->
+<!-- include: src/app/filters.js -->
+<!-- include: src/app/open-file.js -->
+<!-- include: src/app/open.js -->
+<!-- include: src/app/map.js -->
+<!-- include: src/app/gantt.js -->
+<!-- include: src/app/pip.js -->
+<!-- include: src/app/report.js -->
+<!-- include: src/app/report-export.js -->
+<!-- include: src/app/report-views.js -->
+<!-- include: src/app/pip-setup.js -->
+</script>
+</body>
+</html>

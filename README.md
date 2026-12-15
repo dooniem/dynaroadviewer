@@ -10,8 +10,15 @@ Enkel nettleserbasert visning av tid–sted-planer. Alt ligger i én fil, `index
 
 ## Utvikling
 
-- `src/topcon.js`: leser filformatet.
-- `src/sample.js`: eksempelplanen.
-- `tools/build.py`: kopierer `src/` inn i `index.html` (`python3 tools/build.py`).
+`index.html` er bygget og skal ikke redigeres direkte. Kilden ligger i `src/`:
 
-Oppsett for innlogging mot SharePoint står som kommentar ved `DV_CONFIG` i `index.html`.
+- `src/index.html`: sideskjelettet (HTML og dialoger).
+- `src/css/`: stiler.
+- `src/topcon.js`: leser filformatet og regner massebalanse og rapporter.
+- `src/sample.js`: eksempelplanen.
+- `src/app/`: appen, én fil per del (tidslinje, kart, Gantt, rapport, PDF …).
+- `src/FILES.md`: oversikt over hva som ligger hvor (lages av byggeskriptet).
+
+Bygg med `python3 tools/build.py`. Det limer alt sammen til én `index.html`.
+
+Oppsett for innlogging mot SharePoint står som kommentar ved `DV_CONFIG` i `src/app/open.js`.
