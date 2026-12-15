@@ -285,10 +285,11 @@ function rmApply(locs){const r=rpGet();if(!r?.parts||!locs.length)return;const P
   else{const add=names.filter(n=>!chain.has(n));P.extra=P.extra.filter(e=>!add.includes(e.loc)).concat(add.map(n=>({loc:n,area:X.areas[rmArea]?.aid??1})));P.exclude=P.exclude.filter(n=>!add.includes(n));
     repNote(add.length?`${add.length} location${add.length===1?'':'s'} lagt i ${X.areas[rmArea]?.name||'området'}`:'Hovedlinja deles med splitter, ikke ved å velge den')}
   repChanged(true)}
-function rmBar(){const L=repLast,P=L?.r?.parts;const bar=$('#rpmbar');if(!P){bar.innerHTML='';return}const n=L.X.areas.length;if(rmArea>=n)rmArea=n-1;
+let rmAreaAid=null;
+function rmBar(){const L=repLast,P=L?.r?.parts;const bar=$('#rpmbar');if(!P){bar.innerHTML='';return}const n=L.X.areas.length;if(rmAreaAid!=null){const k=L.X.areas.findIndex(a=>a.aid===rmAreaAid);if(k>=0)rmArea=k;rmAreaAid=null}if(rmArea>=n)rmArea=n-1;
   bar.innerHTML=`<div class="grp" role="group" aria-label="Verktøy i kartet"><button type="button" class="btn${rmTool==='split'?' on':''}" data-t="split" aria-pressed="${rmTool==='split'}" title="Pek langs hovedlinja og klikk for å dele. Klikk på en splitt for å fjerne den.">Splitt</button><button type="button" class="btn${rmTool==='add'?' on':''}" data-t="add" aria-pressed="${rmTool==='add'}" title="Klikk eller dra en boks rundt locations som skal høre til området du velger. Det holder at boksen berører dem.">Legg i område</button><button type="button" class="btn${rmTool==='ex'?' on':''}" data-t="ex" aria-pressed="${rmTool==='ex'}" title="Klikk eller dra en boks rundt locations som ikke skal være med. Gjør det samme igjen for å ta dem med.">Utelat</button></div>
     <select id="rmarea" aria-label="Område" ${rmTool==='add'?'':'hidden'}>${L.X.areas.map((a,i)=>`<option value="${i}" ${i===rmArea?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
-    <span class="rmhint">${rmTool==='split'?'Pek på den tykke linja og klikk for å dele. Klikk på en splitt for å fjerne den.':'Klikk eller dra en boks. Shift+dra flytter kartet.'}</span>
+    <span class="rmhint">${rmTool==='split'?'Pek på den tykke linja og klikk for å dele. Høyreklikk en location for å velge område.':(rmTool==='add'?'Klikk eller dra en boks for å legge i området. Høyreklikk en location for å velge område.':'Klikk eller dra en boks. Høyreklikk en location for å velge område.')+' Shift+dra flytter kartet.'}</span>
     <select id="rmcol" aria-label="Farge i kartet"><option value="area">Farge: område</option>${(L.B.groups||[]).map((g,i)=>`<option value="g${i}" ${rmCol==='g'+i?'selected':''}>Farge: balanse ${esc(g.name)}</option>`).join('')}</select>`;
   $('#rmleg').innerHTML=`${rmCol==='area'?L.X.areas.map((a,i)=>`<span><i style="background:${rpCol(i)}"></i>${esc(a.name)}</span>`).join(''):'<span><i style="background:#2f5bdf"></i>Overskudd</span><span><i style="background:#d9781e"></i>Underskudd</span>'}<span><i style="background:#b9bec8"></i>Utenfor</span>${(L.r.parts?.exclude||[]).length?'<span><i style="background:none;border:1.5px dashed #9aa0ab"></i>Utelatt</span>':''}`;
   bar.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{rmTool=b.dataset.t;rmBar();rmHov=null;rmDraw()});const s=$('#rmarea');if(s)s.onchange=()=>{rmArea=+s.value};const cs=$('#rmcol');if(!L.B.groups[+String(rmCol).slice(1)]&&rmCol!=='area')rmCol='area';cs.value=rmCol;cs.onchange=()=>{rmCol=cs.value;store.set('dv-rmcol',rmCol);rmBar();rmDraw()};}
@@ -296,7 +297,7 @@ $('#rmfit').onclick=()=>{rmFit();rmDraw()};
 {const c=$('#rpmap');
   const pt=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   c.addEventListener('wheel',e=>{if(!rmv)return;e.preventDefault();const [sx,sy]=pt(e),[wx,wy]=rmWld(sx,sy),k=Math.exp(-e.deltaY*.0015);rmv.s*=k;const [nx,ny]=rmWld(sx,sy);rmv.cx+=wx-nx;rmv.cy+=wy-ny;rmDraw()},{passive:false});
-  c.addEventListener('pointerdown',e=>{if(!rmv)return;const [x,y]=pt(e);c.setPointerCapture(e.pointerId);rmDrag={x0:x,y0:y,x1:x,y1:y,box:false,pan:rmTool==='split'||e.shiftKey,moved:false,v:{...rmv}}});
+  c.addEventListener('pointerdown',e=>{if(!rmv||e.button)return;const [x,y]=pt(e);c.setPointerCapture(e.pointerId);rmDrag={x0:x,y0:y,x1:x,y1:y,box:false,pan:rmTool==='split'||e.shiftKey,moved:false,v:{...rmv}}});
   c.addEventListener('pointermove',e=>{const [x,y]=pt(e);if(rmDrag){rmDrag.x1=x;rmDrag.y1=y;if(Math.hypot(x-rmDrag.x0,y-rmDrag.y0)>4)rmDrag.moved=true;
       if(rmDrag.moved&&rmDrag.pan){rmv.cx=rmDrag.v.cx-(x-rmDrag.x0)/rmv.s;rmv.cy=rmDrag.v.cy+(y-rmDrag.y0)/rmv.s}else if(rmDrag.moved)rmDrag.box=true;rmDraw();return}
     rmHov=null;if(!repLast?.X?.chain)return;
@@ -313,7 +314,21 @@ $('#rmfit').onclick=()=>{rmFit();rmDraw()};
     if(rmTool!=='split'){const l=rmNearLoc(...pt(e));if(l)rmApply([l])}});
   c.addEventListener('pointerleave',()=>{if(!rmDrag){rmHov=null;rmDraw()}});
   c.addEventListener('dblclick',()=>{rmFit();rmDraw()});
+  c.addEventListener('contextmenu',e=>{e.preventDefault();if(!rmv||!repLast?.X?.split)return;const l=rmNearLoc(...pt(e));if(l)rmCtx(l,e.clientX,e.clientY)});
   new ResizeObserver(()=>rmDraw()).observe(c)}
+/* right-click a location in the report map: pick its area (then left clicks keep adding to that area, like a format painter) */
+function rmCtx(l,cx,cy){const r=rpGet(),P=r?.parts,X=repLast?.X;if(!P||!X)return;let m=$('#rmctx');if(!m){m=document.createElement('div');m.id='rmctx';m.setAttribute('popover','');m.setAttribute('role','menu');document.body.append(m)}
+  const ex=(P.exclude||[]).includes(l.name),onMain=X.chain.some(c=>c.id===l.id),cur=onMain||ex?-1:(rmAreaOf().get(l.id)??-1);
+  m.innerHTML=`<div class="rch"><b>${esc(l.name)}</b><span>${ex?'Utelatt':onMain?'Hovedlinje: deles med splitter':cur>=0?'Ligger i '+esc(X.areas[cur]?.name||''):'Ikke i noe område'}</span></div>
+    ${onMain?'':X.areas.map((a,i)=>`<button type="button" role="menuitemradio" aria-checked="${i===cur}" data-i="${i}"><i style="background:${rpCol(i)}"></i><span>${esc(a.name)}</span>${i===cur?'<b aria-hidden="true">✓</b>':''}</button>`).join('')+`<button type="button" role="menuitem" data-new="1"><i class="nw">+</i><span>Nytt område</span></button>`}
+    <hr><button type="button" role="menuitem" data-ex="1"><i class="xo"></i><span>${ex?'Ta med igjen':'Utelat'}</span></button>
+    ${onMain?'':'<p>Etter valget legger venstreklikk i kartet i samme område, til du bytter verktøy.</p>'}`;
+  m.onclick=e=>{const b=e.target.closest('button');if(!b)return;m.hidePopover();
+    if(b.dataset.ex){P.exclude=ex?P.exclude.filter(n=>n!==l.name):[...new Set([...(P.exclude||[]),l.name])];if(!ex)P.extra=(P.extra||[]).filter(x=>x.loc!==l.name);rmTool='ex';repNote(ex?l.name+' er tatt med igjen':l.name+' er utelatt. Klikk flere locations for å utelate dem også.');repChanged(true);return}
+    let aid;if(b.dataset.new){aid=P.nid++;(P.free=P.free||[]).push(aid)}else aid=X.areas[+b.dataset.i].aid;
+    P.exclude=(P.exclude||[]).filter(x=>x!==l.name);P.extra=(P.extra||[]).filter(x=>x.loc!==l.name).concat([{loc:l.name,area:aid}]);
+    rmTool='add';rmAreaAid=aid;repNote(`${l.name} lagt i ${b.dataset.new?'Område '+aid:X.areas[+b.dataset.i].name}. Klikk flere locations for å legge dem i samme område.`);repChanged(true)};
+  m.showPopover();const w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(innerWidth-w-8,cx+2))+'px';m.style.top=Math.max(8,Math.min(innerHeight-h-8,cy+2))+'px';m.querySelector('button')?.focus()}
 let rpLooseAll=false;
 function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(TP.A),chainN=X.chain.map(c=>c.name);P.splits=P.splits||[];P.extra=P.extra||[];P.exclude=P.exclude||[];P.nm=P.nm||{};P.free=P.free||[];
   const nParts=X.bounds.length-1,seq=X.areas.every((a,i)=>a.aid===i+1);
