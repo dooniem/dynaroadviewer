@@ -196,13 +196,13 @@ footer{font-size:12.5px}
       <header class="rphead">
         <div class="rpht"><h2 id="rptitle">Rapport</h2><div id="rpsub"></div></div>
         <span class="grow"></span>
-        <button id="rpedit" class="btn" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5l3 3L7 16H4v-3z"/><path d="m11 6 3 3"/></svg><span>Rediger</span></button>
+        <div class="rpvw" id="rpviews" role="group" aria-label="Vis over tabellen" hidden><span class="rplab">Vis</span><button type="button" class="btn" data-v="map" title="Vis eller skjul kartet over områdene">Kart</button><button type="button" class="btn" data-v="chart" title="Vis eller skjul massekurven langs hovedlinja">Massekurve</button></div><button id="rpedit" class="btn" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5l3 3L7 16H4v-3z"/><path d="m11 6 3 3"/></svg><span>Rediger</span></button>
         <button id="rpcols" class="btn" type="button" popovertarget="rpcmenu"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h13v11h-13zM8 4.5v11M12 4.5v11"/></svg><span>Kolonner</span></button>
-        <button id="rpcopy" class="btn" type="button" title="Kopier tabellen slik den vises, klar til å lime inn i Excel"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="9" rx="1.5"/><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7"/></svg><span>Kopier tabell</span></button>
+        <span class="sepv" aria-hidden="true"></span><button id="rpcsv" class="btn" type="button" title="Last ned massebalansen som en .csv-fil som åpnes i Excel: én rad per område og materiale, tall uten formatering"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5V13M6 9.5l4 4 4-4M3.5 13v3h13v-3"/></svg><span>Excel</span></button><button id="rpcopy" class="btn" type="button" title="Kopier tabellen slik den vises, klar til å lime inn i Excel"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9" height="9" rx="1.5"/><path d="M13 7V5.5A1.5 1.5 0 0 0 11.5 4h-6A1.5 1.5 0 0 0 4 5.5v6A1.5 1.5 0 0 0 5.5 13H7"/></svg><span>Kopier tabell</span></button>
       </header>
       <div class="rpbody">
         <aside id="rped" hidden aria-label="Rediger massebalanse"></aside>
-        <div id="rpout" tabindex="-1"></div>
+        <div class="rpright"><div id="rpmapw" hidden><div id="rpmbar"></div><div class="rmwrap"><canvas id="rpmap" aria-label="Kart over områdene"></canvas><div id="rmleg" class="rmleg"></div><button type="button" class="btn ib" id="rmfit" aria-label="Vis hele hovedlinja" title="Vis hele hovedlinja (også dobbeltklikk)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3 7.5V3h4.5M12.5 3H17v4.5M17 12.5V17h-4.5M7.5 17H3v-4.5"/></svg></button></div></div><div id="rpchw" hidden><canvas id="rpch" aria-label="Massekurve langs hovedlinja"></canvas><p class="rpcap">Massekurve: akkumulert skjæring − fyllbehov i pfm³ langs hovedlinja. Stigende kurve = overskudd, synkende = underskudd. Høydeforskjellen mellom to splitter er balansen i området. Sideveger telles der de kobler seg på. Locations uten kobling til hovedlinja, og de du har lagt i et område selv, telles ved slutten av området.</p></div><div id="rpout" tabindex="-1"></div></div>
       </div>
     </div>
   </section>
@@ -290,9 +290,23 @@ footer{font-size:12.5px}
 .rphead .btn[hidden]{display:none}#rpedit[aria-pressed=true]{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--bg))}
 .rpbody{flex:1;min-height:0;display:flex}
 #rped{width:410px;flex:none;border-right:1px solid var(--line);overflow:auto;padding:14px 16px 24px;display:flex;flex-direction:column;gap:18px;background:color-mix(in srgb,var(--panel) 45%,var(--bg))}#rped[hidden]{display:none}
-#rpout{flex:1;min-width:0;overflow:auto;padding:16px 20px 48px;outline:0}
+.rpright{flex:1;min-width:0;display:flex;flex-direction:column;min-height:0}
+#rpout{flex:1;min-width:0;min-height:0;overflow:auto;padding:16px 20px 48px;outline:0}
+#rpchw{flex:none;height:clamp(200px,30%,300px);display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding:6px 12px 4px}#rpchw[hidden]{display:none}#rpch{position:static;flex:1;min-height:0;width:100%;height:auto;cursor:crosshair}.rpcap{margin:2px 0 0;font-size:11.5px;color:var(--mute)}
+#rpviews .btn.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--bg));position:relative;z-index:1}#rpviews[hidden]{display:none}.rpvw{display:flex;align-items:center;gap:4px;margin-right:6px}.rplab{font-size:12.5px;color:var(--mute);margin-right:2px}.rphead .sepv{width:1px;height:22px;background:var(--line);margin:0 2px}
+#rpmapw{flex:none;height:clamp(220px,38%,380px);display:flex;flex-direction:column;border-bottom:1px solid var(--line)}#rpmapw[hidden]{display:none}
+#rpmbar{display:flex;align-items:center;gap:8px;padding:6px 12px;flex-wrap:wrap;border-bottom:1px solid var(--line);font-size:12.5px}#rpmbar .btn{height:28px;font-size:12.5px}#rpmbar .btn.on{color:var(--acc);border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc) 10%,var(--bg));position:relative;z-index:1}
+#rpmbar select{height:28px;font-size:12.5px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);padding:0 6px}#rpmbar select[hidden]{display:none}
+.rmhint{color:var(--mute);flex:1 1 120px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rmwrap{position:relative;flex:1;min-height:0;display:flex}.rmleg{position:absolute;left:10px;bottom:8px;display:flex;gap:10px;flex-wrap:wrap;color:var(--ink);font-size:12px;padding:4px 8px;border-radius:6px;background:color-mix(in srgb,var(--bg) 88%,transparent);border:1px solid var(--line);max-width:calc(100% - 70px)}#rmfit{position:absolute;right:10px;top:8px;width:28px;height:28px;background:color-mix(in srgb,var(--bg) 94%,transparent)}.rmleg span{display:inline-flex;align-items:center;gap:4px}.rmleg i,.rppart .dot{width:10px;height:10px;border-radius:3px;display:inline-block;flex:none}
+#rpmap{position:static;flex:1;min-height:0;width:100%;height:auto;cursor:grab;touch-action:none}
+.rpml{font-size:12.5px;color:var(--mute);line-height:1.45}
+.rpsplits{display:grid;gap:4px}.rpsplit{display:grid;grid-template-columns:22px minmax(0,1fr) 90px 28px;gap:4px;align-items:center}.rpsplit .no{width:20px;height:20px;border-radius:10px;border:1.5px solid var(--ink);display:grid;place-items:center;font-size:11px;font-weight:600}
+.rpsplit .btn.ib{width:28px;height:30px;background:none;border-color:transparent;box-shadow:none;color:var(--mute)}
+.rppart .rpch b{flex:1;font-size:13px}.rpsub2{font-size:12px;color:var(--mute);line-height:1.4}.rpchips{display:flex;flex-wrap:wrap;gap:4px}.rpchips:empty{display:none}.rpchips .chip{cursor:grab}.rpchips .rpmore{height:24px;font-size:12px;padding:0 8px}
+.rppart.drop{outline:2px dashed var(--acc);outline-offset:-2px;background:color-mix(in srgb,var(--acc) 6%,var(--bg))}.rppart.off{background:color-mix(in srgb,var(--panel) 60%,var(--bg))}
+.rpmode{display:flex}
 #rped input,#rped select{height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;min-width:0;box-sizing:border-box;max-width:none}
-#rped h4{margin:0;font-size:13.5px}.rpsec{display:grid;gap:8px}.rpsec>p{margin:0;font-size:12.5px;color:var(--mute);line-height:1.45}
+#rped h4{margin:0;font-size:13.5px}.rpsec{display:grid;gap:8px}.rpsec [hidden]{display:none!important}.rpsec>p{margin:0;font-size:12.5px;color:var(--mute);line-height:1.45}
 #rpname{font-size:14px;font-weight:600;width:100%}
 .rpcard{border:1px solid var(--line);border-radius:8px;background:var(--bg);padding:8px;display:grid;gap:6px}
 .rpch{display:flex;gap:6px;align-items:center}.rpch input{flex:1;font-weight:600}
@@ -301,7 +315,7 @@ footer{font-size:12.5px}
 .rpseg input.num,.rpm input.num{text-align:right;font-variant-numeric:tabular-nums}
 .rpacts{display:flex;gap:6px;flex-wrap:wrap}.rpacts .btn{height:28px;font-size:12.5px}
 .rpck{display:flex;align-items:center;gap:6px;font-size:12.5px}.rpck input{height:auto!important;margin:0;accent-color:var(--acc)}
-.rpside{display:flex;flex-wrap:wrap;gap:4px}.rpside:empty{display:none}.rpside .chip.off{background:none;border-style:dashed;color:var(--mute)}.rpside .chip.off span{text-decoration:line-through}
+.rpside{display:flex;flex-wrap:wrap;gap:4px}.rpside:empty{display:none}.rpside .chip.geo{border-style:dashed}.rpside .chip.geo span::after{content:' · etter avstand';color:var(--mute)}.rpside .chip.off{background:none;border-style:dashed;color:var(--mute)}.rpside .chip.off span{text-decoration:line-through}
 .rpm{display:grid;grid-template-columns:minmax(0,1fr) 96px 58px 28px;gap:4px;align-items:center;font-size:12.5px}
 .rpm .mn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rpm .mn small{display:block;color:var(--mute);font-size:11.5px;font-variant-numeric:tabular-nums}.rpm .mn.miss{color:light-dark(#8a5a00,#f0c060)}
 .rpm select{height:28px!important;font-size:12.5px!important;padding:0 4px!important}.rpm input.num{height:28px!important;padding:0 6px!important}
@@ -322,7 +336,7 @@ table.rpt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;fo
 .rpt tbody tr.ar{cursor:pointer}.rpt tbody tr.ar:hover td{background:color-mix(in srgb,var(--ink) 3%,transparent)}
 .rpt td.nm{min-width:200px}.rpt .nmi{display:inline-flex;align-items:center;gap:6px;vertical-align:middle}.rpt td.nm small{color:var(--mute);font-size:11.5px}
 .rpt .tw{width:16px;height:16px;flex:none;display:grid;place-items:center;border:0;background:none;color:var(--mute);padding:0;cursor:pointer}.rpt .tw svg{width:12px;height:12px;transition:transform .15s}.rpt [aria-expanded=true] .tw svg{transform:rotate(90deg)}
-.rpt tr.out td{color:var(--mute)}.rpt tr.out td.bal{color:inherit}
+.rpt tr.out td{color:var(--mute)}.rpt tr.ex td{border-top:1px dashed var(--line)}.rpt tr.ex td.nm span>span{font-style:italic}.rpt tr.out td.bal{color:inherit}
 .rpt tr.md td{font-size:12.5px;background:color-mix(in srgb,var(--panel) 70%,transparent);border-bottom-color:transparent}.rpt tr.md td:first-child{padding-left:34px}.rpt tr.md .role{color:var(--mute);font-size:11.5px;margin-left:6px}
 .rpt tr.md.side td{color:var(--mute);white-space:normal}
 .rpt tfoot td{font-weight:600;border-top:1px solid color-mix(in srgb,var(--ink) 60%,transparent);border-bottom:0}
@@ -930,10 +944,20 @@ function tpBalSuggest(A){const M=tpMatInfo(A),V=[...M.values()].filter(r=>TP_VOL
   const stoneCoef=(()=>{const c={};fills.filter(f=>kind(f)==='stone').forEach(f=>c[f.coef]=(c[f.coef]||0)+1);const b=Object.entries(c).filter(e=>+e[0]!==1).sort((a,b)=>b[1]-a[1])[0];return b?+b[0]:1.4})();
   const mk=k=>[...cuts.filter(r=>kind(r)===k).map(r=>({name:r.name,role:'cut',f:1})),...fills.filter(r=>kind(r)===k).map(r=>({name:r.name,role:'fill',f:k==='stone'&&r.coef===1&&/forsterk|knust|pukk/i.test(r.name)?stoneCoef:r.coef}))];
   return [{id:'g1',name:'Stein',mats:mk('stone')},{id:'g2',name:'Jord',mats:mk('soil')}].filter(g=>g.mats.length)}
+// side roads guessed from geometry, for locations that take part in no Intersection at all: a centerline END within max(15 m, half the road width) of another
+// location's centerline joins it there. Hits near the other road's own ends are taken as a continuation of the line, not a branch.
+function tpGeoLinks(A,ints){const L=[...A.by.values()].filter(o=>o._cls==='domain__Location'&&(o.centerline||[]).length>1).map(l=>({id:l._id,w:+l.width||0,cl:l.centerline.map(p=>[+p[0],+p[1][0],+p[1][1]])})),has=new Set(ints.flatMap(i=>[i.s,i.l])),out=[];
+  for(const a of L){if(has.has(a.id))continue;let best=null;
+    for(const end of [a.cl[0],a.cl.at(-1)])for(const b of L){if(b===a)continue;const tol=Math.max(15,b.w/2);
+      for(let i=1;i<b.cl.length;i++){const p=b.cl[i-1],q=b.cl[i],dx=q[1]-p[1],dy=q[2]-p[2],L2=dx*dx+dy*dy;let t=L2?((end[1]-p[1])*dx+(end[2]-p[2])*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+        const d=Math.hypot(end[1]-p[1]-t*dx,end[2]-p[2]-t*dy);if(d>tol||(best&&d>=best.d))continue;const st=p[0]+t*(q[0]-p[0]),s0=b.cl[0][0],s1=b.cl.at(-1)[0];
+        if(Math.abs(st-s0)<tol||Math.abs(st-s1)<tol)continue;best={s:a.id,l:b.id,st,d,geo:true}}}
+    if(best)out.push(best)}
+  return out}
 // which locations (and station ranges) belong to each area. Side roads (domain__Intersection: parent joins locationTo at stationTo) are added whole, recursively.
 function tpBalAreas(A,areas){const all=[...A.by.values()],get=k=>k&&A.by.get(k),byName=new Map();
   all.filter(o=>o._cls==='domain__Location'&&o.name).forEach(l=>{if(!byName.has(l.name))byName.set(l.name,[]);byName.get(l.name).push(l._id)});
-  const ints=all.filter(o=>o._cls==='domain__Intersection'&&o.parent&&o.locationTo).map(i=>({s:i.parent,l:i.locationTo,st:+i.stationTo}));
+  const ints=all.filter(o=>o._cls==='domain__Intersection'&&o.parent&&o.locationTo).map(i=>({s:i.parent,l:i.locationTo,st:+i.stationTo}));ints.push(...tpGeoLinks(A,ints));
   const segs=new Map(),explicit=new Set(),whole=new Map(),side=areas.map(()=>[]),miss=new Set();
   areas.forEach((ar,ai)=>(ar.segs||[]).forEach(sg=>{const ids=byName.get(sg.loc);if(!ids){if(sg.loc)miss.add(sg.loc);return}
     const a=sg.from===''||sg.from==null||!isFinite(+sg.from)?null:+sg.from,b=sg.to===''||sg.to==null||!isFinite(+sg.to)?null:+sg.to;
@@ -941,7 +965,7 @@ function tpBalAreas(A,areas){const all=[...A.by.values()],get=k=>k&&A.by.get(k),
   const inArea=(id,st,ai)=>whole.get(id)===ai||(segs.get(id)||[]).some(s=>s.ai===ai&&(s.a==null||st>=s.a-1e-6)&&(s.b==null||st<=s.b+1e-6));
   areas.forEach((ar,ai)=>{if(ar.side===false)return;const ex=new Set(ar.exclude||[]);let grew=true;
     while(grew){grew=false;for(const x of ints){if(explicit.has(x.s)||whole.has(x.s))continue;const nm=get(x.s)?.name;if(ex.has(nm))continue;
-      if(inArea(x.l,x.st,ai)){whole.set(x.s,ai);side[ai].push({id:x.s,name:nm||'',via:get(x.l)?.name||''});grew=true}}}});
+      if(inArea(x.l,x.st,ai)){whole.set(x.s,ai);side[ai].push({id:x.s,name:nm||'',via:get(x.l)?.name||'',geo:!!x.geo});grew=true}}}});
   return {segs,whole,side,miss:[...miss]}}
 // share of a task per area: [{ai,qty}], rest = outside
 function tpBalSplit(t,G){const q=tpQtyIn(t),out=[];if(!q)return {out,rest:0,q};const w=G.whole.get(t.location);if(w!=null)return {out:[{ai:w,qty:q}],rest:0,q};
@@ -952,19 +976,19 @@ function tpBalSplit(t,G){const q=tpQtyIn(t),out=[];if(!q)return {out,rest:0,q};c
     const v=m.reduce((s,r)=>s+tpQtyIn(t,isFinite(r[0])?r[0]:null,isFinite(r[1])?r[1]:null),0);if(v){out.push({ai,qty:v});used+=v}});
   return {out,rest:Math.max(0,q-used),q}}
 // R = {areas:[{name,segs:[{loc,from,to}],side,exclude}], groups:[{name,mats:[{name,role:'cut'|'fill',f}]}]}; quantities converted to pfm3: cut × f, fill ÷ f
-function tpBalance(A,R,keep){const get=k=>k&&A.by.get(k),areas=R.areas||[],G=tpBalAreas(A,areas),M=tpMatInfo(A),leaves=tpLeaves(A).filter(t=>!keep||keep(t));
-  const blank=name=>({name,cut:0,fill:0,need:0,mats:new Map(),tasks:new Set()});
+function tpBalance(A,R,keep){const get=k=>k&&A.by.get(k),areas=R.areas||[],G=tpBalAreas(A,areas),M=tpMatInfo(A),skip=new Set(R.skip||[]),leaves=tpLeaves(A).filter(t=>(!keep||keep(t))&&!skip.has(get(t.location)?.name));
+  const blank=name=>({name,cut:0,fill:0,need:0,mats:new Map(),tasks:new Set(),locs:new Set()});
   const groups=(R.groups||[]).map(g=>{const role=new Map((g.mats||[]).map(m=>[m.name,m]));
     const rows=areas.map(a=>blank(a.name||'Uten navn')),other=blank('Utenfor områdene'),tot=blank('Totalt');
     for(const t of leaves){const m=get(t.material),def=m&&role.get(m.name);if(!def)continue;const f=+def.f>0?+def.f:1,sp=tpBalSplit(t,G);
       const add=(row,q)=>{if(!q)return;const ref=def.role==='fill'?q/f:q*f;if(def.role==='fill'){row.fill+=q;row.need+=ref}else row.cut+=ref;
-        let r=row.mats.get(m.name);if(!r)row.mats.set(m.name,r={name:m.name,role:def.role,unit:m.unit||'',f,qty:0,ref:0,n:0});r.qty+=q;r.ref+=ref;r.n++;row.tasks.add(t._id)};
+        let r=row.mats.get(m.name);if(!r)row.mats.set(m.name,r={name:m.name,role:def.role,unit:m.unit||'',f,qty:0,ref:0,n:0});r.qty+=q;r.ref+=ref;r.n++;row.tasks.add(t._id);row.locs.add(get(t.location)?.name||'(uten location)')};
       sp.out.forEach(o=>{add(rows[o.ai],o.qty);add(tot,o.qty)});if(sp.rest){add(other,sp.rest);add(tot,sp.rest)}}
-    const fin=r=>({name:r.name,cut:r.cut,fill:r.fill,need:r.need,bal:r.cut-r.need,n:r.tasks.size,mats:[...r.mats.values()].sort((a,b)=>(a.role===b.role?0:a.role==='cut'?-1:1)||b.ref-a.ref)});
+    const fin=r=>({name:r.name,cut:r.cut,fill:r.fill,need:r.need,bal:r.cut-r.need,n:r.tasks.size,locs:[...r.locs].sort((a,b)=>a.localeCompare(b,'nb',{numeric:true})),mats:[...r.mats.values()].sort((a,b)=>(a.role===b.role?0:a.role==='cut'?-1:1)||b.ref-a.ref)});
     return {id:g.id,name:g.name||'Gruppe',rows:rows.map(fin),other:fin(other),total:fin(tot),missing:(g.mats||[]).filter(x=>!M.has(x.name)).map(x=>x.name)}});
   const used=new Set((R.groups||[]).flatMap(g=>(g.mats||[]).map(m=>m.name)));
   const unused=[...M.values()].filter(r=>TP_VOL(r.unit)&&r.qty>0&&!used.has(r.name)).sort((a,b)=>b.qty-a.qty).map(r=>({name:r.name,unit:r.unit,usage:r.usage,qty:r.qty,coef:r.coef}));
-  return {groups,side:G.side.map(s=>s.map(x=>x.name)),miss:G.miss,unused}}
+  return {groups,side:G.side.map(s=>s.map(x=>x.name)),geo:new Set(G.side.flat().filter(x=>x.geo).map(x=>x.name)),miss:G.miss,unused,G}}
 
 /* ---------- the file's own reports (presentation__Report). Generic: rows of tasks or hauls, group by, sums, cross table. hauled/unhauled are computed from the hauls ---------- */
 const TP_RCLS={'5b3a000f-0674-57e0-8456-d15af1877117':'task','85742dd7-a1b3-5d1a-a8de-4c085441b10c':'haul','48a21772-9932-46d1-9051-59e07dc3910d':'actual'};
@@ -1659,7 +1683,7 @@ function pageLayout(pw,ph,pc,i,n,info){const m=pc.m,PT=.3528;
 async function ensureLogo(){if(!PC?.logoSrc){logoImg=logoInfo=null;return}if(logoImg&&logoImg.src===PC.logoSrc)return;
   logoImg=new Image();logoImg.src=PC.logoSrc;try{await logoImg.decode();const bin=atob(PC.logoSrc.split(',')[1]);const u=new Uint8Array(bin.length);for(let i=0;i<bin.length;i++)u[i]=bin.charCodeAt(i);logoInfo={w:logoImg.naturalWidth,h:logoImg.naturalHeight,jpeg:u}}catch{logoImg=logoInfo=null}}
 function paperMm(){let [pw,ph]=PAPER[$('#ppaper').value];if($('#porient').value==='p')[pw,ph]=[ph,pw];return [pw,ph]}
-function pdfInfo(){const lay=$('#layout');return mode==='gantt'?['Gantt',fsel.value&&!fsel.hidden?'Filter: '+fsel.selectedOptions[0].textContent:'',q?'Søk: '+q:'','Skrevet ut '+fmtD(Date.now())].filter(Boolean).join(' - ')
+function pdfInfo(){const lay=$('#layout');return mode==='rep'?['Massebalanse: '+(repLast?.r?.name||''),TP?.fl?.rep?'Filter: '+fsel.selectedOptions[0]?.textContent:'','Skrevet ut '+fmtD(Date.now())].filter(Boolean).join(' - '):mode==='gantt'?['Gantt',fsel.value&&!fsel.hidden?'Filter: '+fsel.selectedOptions[0].textContent:'',q?'Søk: '+q:'','Skrevet ut '+fmtD(Date.now())].filter(Boolean).join(' - ')
   :[!lay.hidden&&lay.selectedOptions[0]?lay.selectedOptions[0].textContent:'',!fsel.hidden&&fsel.value?'Filter: '+fsel.selectedOptions[0].textContent:'','Skrevet ut '+fmtD(Date.now())].filter(Boolean).join(' - ')}
 // the drawing for a content box (TL with optional map panel); Gantt pages come from ganttPages
 function tlCanvas(wCss,hCss,scale){const v0=$('#parea').value==='all'?{...ext}:{...view};
@@ -1678,7 +1702,7 @@ function preview(){if(!pdlg.open||!PC)return;pcFromForm();const [pw,ph]=paperMm(
   const L=pageLayout(pw,ph,PC,0,1,pdfInfo()),b=L.box;
   // content thumbnail (re-rendered only when its size or source changes)
   const key=[b.w.toFixed(1),b.h.toFixed(1),$('#parea').value,$('#pmap').checked,mode].join('|');
-  if(key!==prevKey){prevKey=key;try{const wC=pxmm(b.w),hC=pxmm(b.h),sc=Math.min(1,900/wC);prevImg=mode==='gantt'?(ganttPages(wC,hC,sc,$('#parea').value==='all')[0]||null):tlCanvas(wC,hC,sc)}catch(e){prevImg=null;console.warn(e)}}
+  if(key!==prevKey){prevKey=key;try{const wC=pxmm(b.w),hC=pxmm(b.h),sc=Math.min(1,900/wC);prevImg=mode==='rep'?(repPages(wC,hC,Math.max(sc,1))[0]||null):mode==='gantt'?(ganttPages(wC,hC,sc,$('#parea').value==='all')[0]||null):tlCanvas(wC,hC,sc)}catch(e){prevImg=null;console.warn(e)}}
   if(prevImg)x.drawImage(prevImg,b.x,b.y,b.w,b.h);x.strokeStyle='#0002';x.lineWidth=.3;x.strokeRect(b.x,b.y,b.w,b.h);
   x.setLineDash([1.5,1.5]);x.strokeStyle='#2b6cff66';x.strokeRect(PC.m.l,PC.m.t,pw-PC.m.l-PC.m.r,ph-PC.m.t-PC.m.b);x.setLineDash([]);
   if(L.logo&&logoImg)x.drawImage(logoImg,L.logo.x,L.logo.y,L.logo.w,L.logo.h);
@@ -1701,7 +1725,8 @@ $('#pform').addEventListener('submit',async e=>{e.preventDefault();
           logo:L.logo&&logoInfo?{jpeg:logoInfo.jpeg,imgW:logoInfo.w,imgH:logoInfo.h,box:{x:pt(L.logo.x),y:pt(ph-L.logo.y-L.logo.h),w:pt(L.logo.w),h:pt(L.logo.h)}}:null}}}};
     const p0=page(null,0,1);const scale=Math.min(200/96,Math.sqrt(36e6/(p0.wCss*p0.hCss)));
     const base=($('#sub').textContent.split(' · ')[0]||'plan').replace(/\.[^.]+$/,'').replace(/[^\wæøåÆØÅ\- ]+/g,'_');let pages=[],name;
-    if(mode==='gantt'){if(!G)gBuild();if(!G)throw new Error('ingen plan');
+    if(mode==='rep'){const cs=repPages(p0.wCss,p0.hCss,scale);for(let i=0;i<cs.length;i++)pages.push(await page(null,i,cs.length).mk(cs[i]));name=`${base}_${(repLast?.r?.name||'Massebalanse').replace(/[^\wæøåÆØÅ\- ]+/g,'_')}.pdf`}
+    else if(mode==='gantt'){if(!G)gBuild();if(!G)throw new Error('ingen plan');
       const cs=ganttPages(p0.wCss,p0.hCss,scale,$('#parea').value==='all');for(let i=0;i<cs.length;i++)pages.push(await page(null,i,cs.length).mk(cs[i]));name=`${base}_Gantt_${$('#ppaper').value}.pdf`}
     else{pages.push(await p0.mk(tlCanvas(p0.wCss,p0.hCss,scale)));name=`${base}_${$('#ppaper').value}.pdf`}
     const blob=makePdfPages(pages);const dl=await getDownloads();
@@ -1968,10 +1993,11 @@ window.__dv={get P(){return P},select};
 async function openMany(fs){fs=[...fs].sort((a,b)=>/\.json$/i.test(a.name)-/\.json$/i.test(b.name));for(const f of fs)await openFile(f)}
 $('#f').addEventListener('change',e=>{openMany(e.target.files);e.target.value=''});
 let dc=0;const drop=$('#drop');
-addEventListener('dragenter',e=>{e.preventDefault();dc++;drop.style.display='flex'});
+const isFileDrag=e=>[...(e.dataTransfer?.types||[])].includes('Files');
+addEventListener('dragenter',e=>{if(!isFileDrag(e))return;e.preventDefault();dc++;drop.style.display='flex'});
 addEventListener('dragleave',()=>{if(--dc<=0){dc=0;drop.style.display='none'}});
-addEventListener('dragover',e=>e.preventDefault());
-addEventListener('drop',e=>{e.preventDefault();dc=0;drop.style.display='none';openMany(e.dataTransfer.files)});
+addEventListener('dragover',e=>{if(isFileDrag(e))e.preventDefault()});
+addEventListener('drop',e=>{if(!isFileDrag(e))return;e.preventDefault();dc=0;drop.style.display='none';openMany(e.dataTransfer.files)});
 const dlg=$('#dlg');$('#close').onclick=()=>dlg.close();
 $('#copyCsv').onclick=async e=>{try{await navigator.clipboard.writeText(CSV_T);e.target.textContent='Kopiert'}catch{e.target.textContent='Kopiering ble blokkert'}};
 
@@ -2460,27 +2486,27 @@ const rpNum=v=>{const x=String(v??'').replace(/\s/g,'').replace(',','.');return 
 const rpN0=v=>Math.round(v).toLocaleString('nb-NO');
 const rpF2=v=>(+v).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:3});
 const IC_X='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>',IC_P='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg>',IC_T='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6"/></svg>',IC_TW='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-function rpNew(base){const r=base?{...JSON.parse(JSON.stringify(base)),id:rpId('r:')}:{id:rpId('r:'),name:'Massebalanse',areas:[],groups:TP?tpBalSuggest(TP.A):[]};
+function rpNew(base){const r=base?{...JSON.parse(JSON.stringify(base)),id:rpId('r:')}:{id:rpId('r:'),name:'Massebalanse',areas:[],parts:{splits:[],names:[],exclude:[],extra:[]},groups:TP?tpBalSuggest(TP.A):[]};
   const names=new Set(RP.map(x=>x.name));let nm=base?(base.name||'Massebalanse')+' (kopi)':r.name,i=2;const stem=nm;while(names.has(nm))nm=stem+' '+i++;r.name=nm;RP.push(r);saveRP();return r}
 function repKeep(){const f=TP?.fl?.rep;if(!f)return null;try{return tpFilterFn(TP.A,f).fn}catch{return null}}
-function repList(){const L=$('#rplist');L.innerHTML=RP.map(r=>`<li><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===repCur}"><span>${esc(r.name||'Uten navn')}</span><small>${(r.areas||[]).length?(r.areas.length+' område'+(r.areas.length===1?'':'r')):'Hele planen'} · ${(r.groups||[]).map(g=>g.name).join(', ')||'ingen grupper'}</small></button></li>`).join('')||'';
+function repList(){const L=$('#rplist');L.innerHTML=RP.map(r=>`<li><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===repCur}"><span>${esc(r.name||'Uten navn')}</span><small>${r.parts?((r.parts.splits||[]).length+' splitt'+((r.parts.splits||[]).length===1?'':'er')):(r.areas||[]).length?(r.areas.length+' område'+(r.areas.length===1?'':'r')):'Hele planen'} · ${(r.groups||[]).map(g=>g.name).join(', ')||'ingen grupper'}</small></button></li>`).join('')||'';
   const F=TP?(TP.RF||(TP.RF=tpFileReports(TP.A))):[];const K={task:'aktiviteter',haul:'hauls',actual:'faktiske data'};
   $('#rpflist').innerHTML=F.map(f=>`<li><button type="button" data-id="f:${esc(f.name)}" aria-current="${'f:'+f.name===repCur}"><span>${esc(f.name)}</span><small>${K[f.kind]||''}${f.filterName?' · filter: '+esc(f.filterName):''}</small></button></li>`).join('')||'<li><small style="padding:0 9px;color:var(--mute)">Ingen rapporter i fila</small></li>'}
 function repSelect(id){repCur=id;store.set('dv-rcur',id);const fr=rpFile();
   // each report keeps its own filter for the session: file reports start with the filter saved in the file, mass balances with none
   if(TP){TP.repF=TP.repF||new Map();let f=TP.repF.has(id)?TP.repF.get(id):fr?.filter||'';if(f&&![...fsel.options].some(o=>o.value===f))f='';TP.fl.rep=f;fsel.value=f}
-  if(!rpGet())repEditOn=false;repOpen.clear();repShut.clear();repDraw(true)}
+  if(!rpGet())repEditOn=false;rmv=null;repOpen.clear();repShut.clear();repDraw(true)}
 function repDraw(ed){if(!TP){$('#rptitle').textContent='Rapport';$('#rpsub').textContent='';$('#rpout').innerHTML='<div class="rpempty"><p>Åpne en .drproj-, .tpp- eller .xml-fil for å se rapporter.</p></div>';return}
   if(!rpGet()&&!rpFile())repCur=RP[0]?.id||'';repList();const r=rpGet(),fr=rpFile();
-  $('#rpedit').hidden=!r;$('#rpcols').hidden=!fr;$('#rpcopy').hidden=!r&&!fr;$('#rpedit').setAttribute('aria-pressed',!!(r&&repEditOn));$('#rped').hidden=!(r&&repEditOn);
+  $('#rpedit').hidden=!r;$('#rpcsv').hidden=!r;if(!r){$('#rpviews').hidden=true;$('#rpmapw').hidden=true;$('#rpchw').hidden=true}$('#pdf').hidden=!r;$('#rpcols').hidden=!fr;$('#rpcopy').hidden=!r&&!fr;$('#rpedit').setAttribute('aria-pressed',!!(r&&repEditOn));$('#rped').hidden=!(r&&repEditOn);
   if(r){$('#rptitle').textContent=r.name||'Uten navn';if(ed||!$('#rped').children.length)repEditor();repBalance(r)}
   else if(fr){$('#rptitle').textContent=fr.name;repFileOut(fr)}
   else{$('#rptitle').textContent='Rapport';$('#rpsub').textContent='';
     $('#rpout').innerHTML='<div class="rpempty"><h3>Massebalanse per område</h3><p>Se overskudd og underskudd av stein og jord innenfor områder du avgrenser selv, med utvidelsesfaktorene (Coefficient) fra fila. Sideveger som er koblet til et område, regnes med.</p><button class="btn primary" type="button" id="rpstart">'+IC_P+'<span>Lag massebalanse</span></button><p>Rapportene som ligger i fila, finner du til venstre under «Fra fila».</p></div>';
     $('#rpstart').onclick=()=>{const n=rpNew();repEditOn=true;repSelect(n.id);$('#rpname')?.focus();$('#rpname')?.select()}}}
 /* --- balance result --- */
-function repBalance(r){const keep=repKeep(),B=tpBalance(TP.A,r,keep);repLast={kind:'bal',B,r};const fn=fsel.selectedOptions[0];
-  $('#rpsub').textContent=((r.areas||[]).length?(r.areas.length+' område'+(r.areas.length===1?'':'r')):'Hele planen, ingen områder ennå')+(TP.fl.rep?' · filter: '+(fn?.textContent||''):'')+' · Volumer regnet om til pfm3';
+function repBalance(r){const keep=repKeep(),X=repResolve(r),ra=X.areas,B=tpBalance(TP.A,{...r,areas:ra,skip:X.skip},keep);const exS=new Set(X.skip),EB=exS.size?tpBalance(TP.A,{...r,areas:[]},t=>(!keep||keep(t))&&exS.has(TP.A.by.get(t.location)?.name)):null;repLast={kind:'bal',B,r,X};const fn=fsel.selectedOptions[0];
+  $('#rpsub').textContent=(ra.length?(ra.length+' område'+(ra.length===1?'':'r')):'Hele planen, ingen områder ennå')+(TP.fl.rep?' · filter: '+(fn?.textContent||''):'')+' · Volumer regnet om til pfm3';
   const out=$('#rpout');const sc=out.scrollTop;let h='';
   if(keep){const names=new Set((r.groups||[]).flatMap(g=>(g.mats||[]).map(m=>m.name))),get=k=>TP.A.by.get(k),hid=tpLeaves(TP.A).filter(t=>names.has(get(t.material)?.name)&&tpQtyIn(t)&&!keep(t)).length;
     if(hid)h+=`<div class="rpwarn" role="status"><span>Filteret «${esc(fn?.textContent||'')}» er på og holder ${hid} aktivitet${hid===1?'':'er'} med materialer fra gruppene utenfor beregningen.</span><button class="btn" type="button" id="rpnof">Fjern filteret</button></div>`}
@@ -2488,21 +2514,21 @@ function repBalance(r){const keep=repKeep(),B=tpBalance(TP.A,r,keep);repLast={ki
   B.groups.forEach((g,gi)=>{const fu=[...new Set(g.total.mats.filter(m=>m.role==='fill').map(m=>m.unit))],cu=[...new Set(g.total.mats.filter(m=>m.role==='cut').map(m=>m.unit))];
     const fU=fu.length===1?fu[0]:fu.length?'blandet':'pam3';
     const verdict=b=>Math.abs(b)<.5?'<span class="rpverdict">I balanse</span>':`<span class="rpverdict ${b>0?'pos':'neg'}">${b>0?'Overskudd':'Underskudd'} ${rpN0(Math.abs(b))} pfm3</span>`;
-    const rows=[...g.rows,...((r.areas||[]).length?[g.other]:[])],mx=Math.max(1,...rows.map(x=>Math.abs(x.bal)));
+    const rows=[...g.rows,...(ra.length?[g.other]:[])],mx=Math.max(1,...rows.map(x=>Math.abs(x.bal)));
     const bar=b=>{const w=Math.min(50,Math.abs(b)/mx*50);return `<div class="dbar" aria-hidden="true">${w>.2?`<i class="${b>0?'pos':'neg'}" style="${b>0?'left:50%':'right:50%'};width:${w}%"></i>`:''}</div>`};
     const bal=b=>Math.abs(b)<.5?'<td class="n bal">0</td>':`<td class="n bal ${b>0?'pos':'neg'}">${b>0?'+':'−'}${rpN0(Math.abs(b))}<small>${b>0?'overskudd':'underskudd'}</small></td>`;
     const line=(x,i,cls)=>{const k=gi+':'+i,open=repOpen.has(k),side=i>=0&&i<B.side.length?B.side[i]:[];const ex=x.mats.length>0;
       let s=`<tr class="ar ${cls||''}" data-k="${k}" aria-expanded="${open}" ${ex?'tabindex="0"':''}><td class="nm"><span class="nmi">${ex?`<button class="tw" type="button" tabindex="-1" aria-hidden="true">${IC_TW}</button>`:'<span class="tw"></span>'}<span>${esc(x.name)}</span><small>${x.n} akt.${side.length?' · '+side.length+' sideveg'+(side.length===1?'':'er'):''}</small></span></td><td class="n">${rpN0(x.cut)}</td><td class="n">${rpN0(x.fill)}</td><td class="n">${rpN0(x.need)}</td>${bal(x.bal)}<td>${bar(x.bal)}</td></tr>`;
       if(open){x.mats.forEach(m=>{s+=`<tr class="md"><td>${esc(m.name)}<span class="role">${m.role==='cut'?'skjæring':'fylling'} · faktor ${rpF2(m.f)}${m.unit&&m.unit!==(m.role==='cut'?'pfm3':fU)?' · '+esc(m.unit):''}</span></td><td class="n">${m.role==='cut'?rpN0(m.ref):''}</td><td class="n">${m.role==='fill'?rpN0(m.qty):''}</td><td class="n">${m.role==='fill'?rpN0(m.ref):''}</td><td class="n"></td><td></td></tr>`});
-        if(side.length)s+=`<tr class="md side"><td colspan="6">Med sideveger: ${side.map(esc).join(', ')}</td></tr>`}
+        if(side.length)s+=`<tr class="md side"><td colspan="6">Med sideveger: ${side.map(esc).join(', ')}</td></tr>`;if((i===-1||i===-3)&&x.locs?.length)s+=`<tr class="md side"><td colspan="6">Locations: ${x.locs.map(esc).join(', ')}</td></tr>`}
       return s};
     h+=`<section class="rpg"><div class="rpgh"><h3>${esc(g.name)}</h3><span class="rpk">Skjæring <b>${rpN0(g.total.cut)}</b> pfm3 · Fylling <b>${rpN0(g.total.fill)}</b> ${esc(fU)} = <b>${rpN0(g.total.need)}</b> pfm3</span>${verdict(g.total.bal)}</div>
       <table class="rpt"><thead><tr><th>Område</th><th class="n">Skjæring<br><small>pfm3</small></th><th class="n">Fylling<br><small>${esc(fU)}</small></th><th class="n">Fyllbehov<br><small>pfm3</small></th><th class="n">Balanse<br><small>pfm3</small></th><th><small>underskudd · overskudd</small></th></tr></thead><tbody>
-      ${(r.areas||[]).length?g.rows.map((x,i)=>line(x,i)).join('')+(g.other.n||g.other.cut||g.other.fill?line(g.other,-1,'out'):''):''}</tbody>
-      <tfoot>${line({...g.total,name:(r.areas||[]).length?'Totalt':'Hele planen'},-2,'tot')}</tfoot></table>
+      ${ra.length?g.rows.map((x,i)=>line(x,i)).join('')+(g.other.n||g.other.cut||g.other.fill?line(g.other,-1,'out'):'')+(EB&&EB.groups[gi]?.total.n?line({...EB.groups[gi].total,name:'Utelatt (ikke med i totalt)'},-3,'out ex'):''):''}</tbody>
+      <tfoot>${line({...g.total,name:ra.length?'Totalt':'Hele planen'},-2,'tot')}</tfoot></table>
       ${g.missing.length?`<div class="rpnotes"><p>Finnes ikke i denne planen: ${g.missing.map(esc).join(', ')}.</p></div>`:''}</section>`});
   if((r.groups||[]).length)h+=`<div class="rpnotes"><p><b>Slik regnes det:</b> Alt regnes i pfm³ (fast masse). Skjæring er allerede i pfm³. Fylling er i pam³ og regnes om til fyllbehov i pfm³ ved å dele på faktoren fra Coefficient i fila: 1 pfm³ fjell gir 1,40 pam³ fylling på land og 1,65 pam³ i sjø. Balanse = skjæring − fyllbehov. Positiv balanse er overskudd. En aktivitet som ligger delvis i et område, telles med den delen av profilen som ligger innenfor. Sideveger koblet til et område (Intersection i fila) telles i sin helhet.</p>${B.unused.length?`<p>Volummaterialer som ikke er med i noen gruppe: ${B.unused.slice(0,12).map(u=>esc(u.name)+' ('+rpN0(u.qty)+' '+esc(u.unit)+')').join(', ')}${B.unused.length>12?' …':''}.</p>`:''}${B.miss.length?`<p>Locations som ikke finnes i denne planen: ${B.miss.map(esc).join(', ')}.</p>`:''}</div>`;
-  out.innerHTML=h;out.scrollTop=sc;repSideChips(B);const nf=$('#rpnof');if(nf)nf.onclick=()=>{fsel.value='';fsel.dispatchEvent(new Event('change'))}}
+  out.innerHTML=h;out.scrollTop=sc;repSideChips(B);RC=null;rpViews();if(X.split){rmBar();requestAnimationFrame(()=>{rmDraw();rcDraw()})}if(X.split&&repEditOn){const pb=$('#rpparts');if(pb&&!pb.contains(document.activeElement)&&!$('#rpsplits')?.contains(document.activeElement))repSplitEditor(r,$('#rpsplitbox'))}const nf=$('#rpnof');if(nf)nf.onclick=()=>{fsel.value='';fsel.dispatchEvent(new Event('change'))}}
 $('#rpout').addEventListener('click',e=>{const tr=e.target.closest('tr.ar[data-k]');if(tr&&repLast?.kind==='bal'){const k=tr.dataset.k;repOpen.has(k)?repOpen.delete(k):repOpen.add(k);repBalance(repLast.r);$(`#rpout tr[data-k="${k}"]`)?.focus();return}
   const g=e.target.closest('tr.k-grp[data-k]');if(g&&repLast?.kind==='file'){const k=g.dataset.k;repShut.has(k)?repShut.delete(k):repShut.add(k);repFileOut(repLast.fr)}});
 $('#rpout').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-k]')){e.preventDefault();e.target.click()}});
@@ -2511,13 +2537,17 @@ function repChanged(struct){saveRP();clearTimeout(repT);if(struct)repEditor();re
 function repEditor(){const r=rpGet(),E=$('#rped');if(!r){E.innerHTML='';return}const cat=tpUFCatalog(TP.A),M=tpMatInfo(TP.A);
   const vol=[...M.values()].filter(m=>TP_VOL(m.unit)&&m.qty>0).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));
   E.innerHTML=`<div class="rpsec"><label class="ufname"><span>Navn</span><input id="rpname" autocomplete="off" spellcheck="false"></label></div>
-  <div class="rpsec"><h4>Områder</h4><p>Et område er én eller flere strekninger: location og profil fra–til. Tom profil betyr hele locationen. Uten områder vises hele planen.</p><div id="rpareas" class="rpsec"></div><div class="rpacts"><button class="btn" type="button" id="rpaddA">${IC_P}<span>Nytt område</span></button></div></div>
+  <div class="rpsec" id="rpasec"><h4>Områder</h4><div class="grp rpmode" role="group" aria-label="Hvordan områdene lages"><button type="button" class="btn" data-pm="split">Del hovedlinja</button><button type="button" class="btn" data-pm="manual">Egne strekninger</button></div><div id="rpsplitbox" class="rpsec"></div><p class="rpman">Et område er én eller flere strekninger: location og profil fra–til. Tom profil betyr hele locationen. Uten områder vises hele planen.</p><div id="rpareas" class="rpsec rpman"></div><div class="rpacts rpman"><button class="btn" type="button" id="rpaddA">${IC_P}<span>Nytt område</span></button></div></div>
   <div class="rpsec"><h4>Massegrupper</h4><p>Rapporten regner i pfm³ (fast masse). Faktoren er utvidelsen fra pfm³ til pam³ (Coefficient i fila): 1 pfm³ fjell blir 1,40 pam³ fylling. Fylling i pam³ deles derfor på faktoren. Skjæring er alt i pfm³ og har faktor 1, med mindre den er målt i en annen enhet.</p><div id="rpgroups" class="rpsec"></div><div class="rpacts"><button class="btn" type="button" id="rpaddG">${IC_P}<span>Ny gruppe</span></button><button class="btn" type="button" id="rpsugg" title="Bytt ut gruppene med et nytt forslag laget fra materialnavn og Coefficient i fila">Foreslå grupper på nytt</button></div></div>
   <div class="rpfoot"><button class="btn" type="button" id="rpdup">Dupliser</button><button class="btn" type="button" id="rpdel">Slett</button><span class="grow"></span><button class="btn" type="button" id="rpexp" title="Lagre alle massebalanser som en .json-fil som kan deles">Eksporter</button><button class="btn" type="button" id="rpimp" title="Hent massebalanser fra en .json-fil">Importer</button><input type="file" id="rpfile" accept=".json,application/json" hidden><span id="rpnote" role="status"></span></div>
   <datalist id="rpdl-loc">${cat.location.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
   const nm=$('#rpname');nm.value=r.name||'';nm.oninput=()=>{r.name=nm.value;repChanged()};
   // areas
-  const AB=$('#rpareas');(r.areas||[]).forEach((a,ai)=>{const c=document.createElement('div');c.className='rpcard';
+  document.querySelectorAll('#rped [data-pm]').forEach(b=>{const on=(b.dataset.pm==='split')===!!r.parts;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
+    b.onclick=()=>{if(on)return;if(b.dataset.pm==='manual'){const X=repResolve(r);r._parts=r.parts;r.areas=X.areas.map(a=>({id:rpId('a'),name:a.name,segs:a.segs.map(x=>({...x,from:x.from===''?'':Math.round(x.from*10)/10,to:x.to===''?'':Math.round(x.to*10)/10})),side:true,exclude:a.exclude}));delete r.parts}
+      else{r._areas=r.areas;r.parts=r._parts||{splits:[],names:[],exclude:[],extra:[]};delete r._parts}repChanged(true)}});
+  document.querySelectorAll('#rped .rpman').forEach(e=>e.hidden=!!r.parts);if(r.parts)repSplitEditor(r,$('#rpsplitbox'));
+  const AB=$('#rpareas');(r.parts?[]:r.areas||[]).forEach((a,ai)=>{const c=document.createElement('div');c.className='rpcard';
     c.innerHTML=`<div class="rpch"><input aria-label="Områdenavn" value="${esc(a.name||'')}" placeholder="Områdenavn"><button class="btn ib" type="button" aria-label="Slett området" title="Slett området">${IC_T}</button></div>`;
     const [ni,del]=c.querySelectorAll('.rpch>*');ni.oninput=()=>{a.name=ni.value;repChanged()};del.onclick=()=>{r.areas.splice(ai,1);repChanged(true)};
     (a.segs||[]).forEach((s,si)=>{const row=document.createElement('div');row.className='rpseg';
@@ -2558,7 +2588,7 @@ function repEditor(){const r=rpGet(),E=$('#rped');if(!r){E.innerHTML='';return}c
   $('#rpfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{repImport(JSON.parse(await f.text()),f.name)}catch(err){repNote('Kunne ikke lese fila: '+err.message)}}}
 function repSideChips(B){const r=rpGet();if(!r||!repEditOn)return;document.querySelectorAll('#rped .rpside').forEach(box=>{const ai=+box.dataset.ai,a=r.areas[ai];if(!a)return;const ex=a.exclude||[];
   if(a.side===false){box.innerHTML='';return}
-  box.innerHTML=[...B.side[ai].map(n=>`<span class="chip" title="Sideveg som telles med i dette området"><span>${esc(n)}</span><button type="button" data-x="${esc(n)}" aria-label="Ikke ta med ${esc(n)}">${IC_X}</button></span>`),...ex.map(n=>`<span class="chip off" title="Tatt ut av området"><span>${esc(n)}</span><button type="button" data-in="${esc(n)}" aria-label="Ta med ${esc(n)} igjen">${IC_P}</button></span>`)].join('');
+  box.innerHTML=[...B.side[ai].map(n=>`<span class="chip${B.geo.has(n)?' geo':''}" title="${B.geo.has(n)?'Koblet etter avstand: fila har ingen Intersection for denne, så den er gjettet fra senterlinjene':'Sideveg som telles med i dette området'}"><span>${esc(n)}</span><button type="button" data-x="${esc(n)}" aria-label="Ikke ta med ${esc(n)}">${IC_X}</button></span>`),...ex.map(n=>`<span class="chip off" title="Tatt ut av området"><span>${esc(n)}</span><button type="button" data-in="${esc(n)}" aria-label="Ta med ${esc(n)} igjen">${IC_P}</button></span>`)].join('');
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x)a.exclude=[...ex,b.dataset.x];else a.exclude=ex.filter(x=>x!==b.dataset.in);repChanged()}})}
 const repNote=t=>{const n=$('#rpnote');if(n){n.textContent=t;clearTimeout(n._t);n._t=setTimeout(()=>n.textContent='',6000)}$('#msg').textContent=t};
 function repImport(o,src){const arr=Array.isArray(o?.reports)?o.reports:null;if(!arr)throw new Error('Fila inneholder ingen massebalanser');let n=0;
@@ -2597,20 +2627,244 @@ $('#rpcmenu').addEventListener('toggle',e=>{if(e.newState==='open'){repColsMenu(
 $('#rpcreset').onclick=()=>{const fr=rpFile();if(!fr)return;try{localStorage.removeItem(repCfgKey(fr))}catch{}repFileOut(fr);repColsMenu()};
 /* --- copy as TSV for Excel --- */
 function repTSV(){const n=v=>(Math.round(v)).toLocaleString('nb-NO',{useGrouping:false}).replace(/\u2212/g,'-'),L=[];
-  if(repLast?.kind==='bal'){const {B,r}=repLast;B.groups.forEach((g,gi)=>{L.push(g.name);L.push(['Område','Skjæring [pfm3]','Fylling [pam3]','Fyllbehov [pfm3]','Balanse [pfm3]'].join('\t'));
+  if(repLast?.kind==='bal'){const {B,X}=repLast,ra=X.areas;B.groups.forEach((g,gi)=>{L.push(g.name);L.push(['Område','Skjæring [pfm3]','Fylling [pam3]','Fyllbehov [pfm3]','Balanse [pfm3]'].join('\t'));
       const row=(x,i)=>{L.push([x.name,n(x.cut),n(x.fill),n(x.need),n(x.bal)].join('\t'));if(repOpen.has(gi+':'+i))x.mats.forEach(m=>L.push(['    '+m.name+' ('+(m.role==='cut'?'skjæring':'fylling')+', faktor '+String(m.f).replace('.',',')+')',m.role==='cut'?n(m.ref):'',m.role==='fill'?n(m.qty):'',m.role==='fill'?n(m.ref):'',''].join('\t')))};
-      if((r.areas||[]).length){g.rows.forEach(row);if(g.other.n)row(g.other,-1)}row({...g.total,name:(r.areas||[]).length?'Totalt':'Hele planen'},-2);L.push('')});return L.join('\r\n')}
+      if(ra.length){g.rows.forEach(row);if(g.other.n)row(g.other,-1)}row({...g.total,name:ra.length?'Totalt':'Hele planen'},-2);L.push('')});return L.join('\r\n')}
   if(repLast?.kind==='file'){const R=repLast.R;if(!R.cols)return '';const t=c=>c&&typeof c==='object'&&'n' in c?(isFinite(c.n)?(Math.round(c.n*1e3)/1e3).toLocaleString('nb-NO',{useGrouping:false,maximumFractionDigits:3}).replace(/\u2212/g,'-'):''):cellTxt(c).replace(/[\t\n]+/g,' ');
     const uc=c=>c.num&&R.unit&&!R.cross&&/Quantity|Hauled|Unhauled|Amount/.test(String(c.label))?' ['+R.unit+']':c.num&&/Distance|station|start$|end$/i.test(String(c.label))?' [m]':'';
     L.push(R.cols.map(c=>(typeof c.label==='object'?cellTxt(c.label):c.label)+uc(c)).join('\t')+(R.unit?'':'\tEnhet'));let hide=-1;
     R.rows.forEach((x,i)=>{if(hide>=0&&x.lvl>hide)return;hide=-1;if(x.kind==='grp'&&!x.leaf&&repShut.has(String(i)))hide=x.lvl;L.push(x.cells.map((c,ci)=>(ci===0?'    '.repeat(x.lvl):'')+t(c)).join('\t')+(R.unit?'':'\t'+(x.unit||'')))});
     if(R.foot)L.push(R.foot.cells.map(t).join('\t'));return L.join('\r\n')}return ''}
+$('#rpcsv').onclick=repSaveCSV;
 $('#rpcopy').onclick=async()=>{const s=repTSV();if(!s)return;let ok=false;try{await navigator.clipboard.writeText(s);ok=true}catch{const ta=document.createElement('textarea');ta.value=s;ta.style.cssText='position:fixed;opacity:0';document.body.append(ta);ta.select();try{ok=document.execCommand('copy')}catch{}ta.remove()}
   const sp=$('#rpcopy span');sp.textContent=ok?'Kopiert':'Kunne ikke kopiere';setTimeout(()=>sp.textContent='Kopier tabell',2200)};
 $('#rplist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){repSelect(b.dataset.id);$(`#rplist [data-id="${CSS.escape(b.dataset.id)}"]`)?.focus()}});
 $('#rpflist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){repSelect(b.dataset.id);$(`#rpflist [data-id="${CSS.escape(b.dataset.id)}"]`)?.focus()}});
 $('#rpnew').onclick=()=>{if(!TP)return;const n=rpNew();repEditOn=true;repSelect(n.id);$('#rpname')?.focus();$('#rpname')?.select()};
 $('#rpedit').onclick=()=>{repEditOn=!repEditOn;repDraw(true);if(repEditOn)$('#rpname')?.focus()};
+/* --- «Del hovedlinja»: everything is included; split points on the main line make the areas, side roads follow where they join; map to split/assign/exclude --- */
+const RPC=['#2f6fdf','#e07b24','#2a9d6f','#c2408a','#7a5cd6','#b08a00','#1b9bb0','#d64545'];
+const rpCol=i=>i<0?'#9aa0ab':RPC[i%RPC.length];
+function repChain(){if(!TP)return [];if(!MAP||MAP.src!==TP)mapBuild();const m=MAP;if(!m)return [];const ml=m.main||mainLine(m);
+  return (ml.ids||[]).map(id=>{const l=m.locById.get(id);if(!l||l.cl.length<2)return null;return {id,name:l.name,l,rev:!!ml.rev?.get(id),s0:Math.min(l.s0,l.s1),s1:Math.max(l.s0,l.s1)}}).filter(Boolean)}
+function repResolve(r){if(!r.parts)return {areas:r.areas||[],skip:[]};const P=r.parts,ex=new Set(P.exclude||[]),ch=repChain();
+  let base=0;ch.forEach(c=>{c.base=base;base+=c.s1-c.s0});const tot=base;
+  const pos=(name,st)=>{const c=ch.find(c=>c.name===name);if(!c||!isFinite(+st))return null;const s=Math.max(c.s0,Math.min(c.s1,+st));return c.base+(c.rev?c.s1-s:s-c.s0)};
+  const cuts=[...new Set((P.splits||[]).map(x=>pos(x.loc,x.st)).filter(v=>v!=null&&v>1e-6&&v<tot-1e-6))].sort((a,b)=>a-b),bounds=[0,...cuts,tot],areas=[];
+  const nA=Math.max(bounds.length-1,P.count||1);
+  for(let i=0;i<nA;i++){const a=i<bounds.length-1?bounds[i]:NaN,b=i<bounds.length-1?bounds[i+1]:NaN,segs=[];
+    if(isFinite(a))ch.forEach(c=>{if(ex.has(c.name))return;const lo=Math.max(a,c.base),hi=Math.min(b,c.base+c.s1-c.s0);if(hi-lo<=1e-6)return;
+      const st=p=>c.rev?c.s1-(p-c.base):c.s0+(p-c.base),x=st(lo),y=st(hi),atS=lo<=c.base+1e-6,atE=hi>=c.base+c.s1-c.s0-1e-6,lowO=c.rev?atE:atS,highO=c.rev?atS:atE;
+      segs.push({loc:c.name,from:lowO?'':Math.min(x,y),to:highO?'':Math.max(x,y)})});
+    (P.extra||[]).filter(e=>Math.min(e.area,nA-1)===i&&!ex.has(e.loc)).forEach(e=>segs.push({loc:e.loc,from:'',to:''}));
+    areas.push({name:(P.names||[])[i]||('Område '+(i+1)),segs,side:true,exclude:[...ex]})}
+  // everything else that has tasks (no coordinates, or not connected to the main line) goes to Område 1 until the user moves it
+  const get=k=>TP.A.by.get(k),G=tpBalAreas(TP.A,areas),chainN=new Set(ch.map(c=>c.name)),xN=new Set((P.extra||[]).map(e=>e.loc)),loose=[];
+  const reached=new Set([...G.segs.keys(),...G.whole.keys()].map(id=>get(id)?.name));
+  [...new Set(tpLeaves(TP.A).map(t=>get(t.location)?.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nb',{numeric:true})).forEach(n=>{if(ex.has(n)||chainN.has(n)||xN.has(n)||reached.has(n))return;loose.push(n);areas[0].segs.push({loc:n,from:'',to:''})});
+  return {areas,skip:[...ex],chain:ch,cuts,bounds,tot,pos,split:true,loose}}
+// map in the result pane
+let rmv=null,rmTool='split',rmArea=0,rmHov=null,rmDrag=null,rmW=0,rmH=0;
+const rmc=()=>$('#rpmap');
+function rmFit(){const m=MAP;if(!m||!rmW)return;let [x0,y0,x1,y1]=m.bbox;const ch=repLast?.X?.chain||[];if(ch.length){let a=Infinity,b=Infinity,c=-Infinity,d=-Infinity;ch.forEach(k=>k.l.cl.forEach(p=>{a=Math.min(a,p[1]);b=Math.min(b,p[2]);c=Math.max(c,p[1]);d=Math.max(d,p[2])}));const w=Math.max(c-a,d-b,200)*.35;[x0,y0,x1,y1]=[a-w,b-w,c+w,d+w]}const pad=24;rmv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min((rmW-2*pad)/((x1-x0)||1),(rmH-2*pad)/((y1-y0)||1))}}
+const rmS=(x,y)=>[(x-rmv.cx)*rmv.s+rmW/2,-(y-rmv.cy)*rmv.s+rmH/2],rmWld=(sx,sy)=>[(sx-rmW/2)/rmv.s+rmv.cx,-(sy-rmH/2)/rmv.s+rmv.cy];
+// which area each location (or main-line piece) falls in, for colouring
+function rmAreaOf(){const L=repLast,out=new Map();if(!L||L.kind!=='bal'||!L.B.G)return out;const G=L.B.G;
+  G.whole.forEach((ai,id)=>out.set(id,ai));G.segs.forEach((ss,id)=>{if(!out.has(id))out.set(id,ss[0].ai)});return out}
+function rmDraw(){const c=rmc(),L=repLast;if(!c||c.closest('[hidden]')||!MAP||!L?.X?.split)return;const r=c.getBoundingClientRect();if(r.width<40)return;
+  const d=devicePixelRatio||1;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
+  const fresh=!rmv;rmW=r.width;rmH=r.height;if(fresh)rmFit();const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,rmW,rmH);
+  const X=L.X,P=L.r.parts||{},ex=new Set(P.exclude||[]),A=rmAreaOf(),chainIds=new Set(X.chain.map(c=>c.id)),rpCol=rmColFn();
+  const path=pts=>{g.beginPath();pts.forEach((p,i)=>{const q=rmS(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
+  MAP.locs.forEach(l=>{if(l.poly.length<3)return;const ai=ex.has(l.name)?-1:A.has(l.id)?A.get(l.id):-1;path(l.poly);g.closePath();g.fillStyle=rpCol(ai)+(ai<0?'22':'33');g.fill();g.strokeStyle=rpCol(ai)+'88';g.lineWidth=1;g.stroke()});
+  g.lineCap='round';g.lineJoin='round';
+  MAP.locs.forEach(l=>{if(l.cl.length<2||chainIds.has(l.id))return;const e=ex.has(l.name),ai=e?-1:A.has(l.id)?A.get(l.id):-1;
+    path(l.cl.map(p=>[p[1],p[2]]));g.setLineDash(e?[4,4]:[]);g.strokeStyle=ai<0?(e?'#9aa0ab':'#b9bec8'):rpCol(ai);g.lineWidth=ai<0?2:3;g.stroke();g.setLineDash([])});
+  // main line: piece by piece in its area's colour
+  X.chain.forEach(c=>{const e=ex.has(c.name),cl=c.l.cl;for(let i=1;i<cl.length;i++){const mid=(cl[i-1][0]+cl[i][0])/2,p=X.pos(c.name,mid);let ai=0;while(ai<X.bounds.length-2&&p>X.bounds[ai+1])ai++;
+      const a=rmS(cl[i-1][1],cl[i-1][2]),b=rmS(cl[i][1],cl[i][2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.setLineDash(e?[5,5]:[]);g.strokeStyle=e?'#9aa0ab':rpCol(ai);g.lineWidth=5;g.stroke()}});g.setLineDash([]);
+  // split markers
+  const sp=rmSplits();sp.forEach((s,i)=>{const [x,y]=rmS(s.x,s.y);g.beginPath();g.arc(x,y,8,0,7);g.fillStyle=css('--bg');g.fill();g.strokeStyle=css('--ink');g.lineWidth=2;g.stroke();g.fillStyle=css('--ink');g.font='600 10px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(String(i+1),x,y+.5)});
+  if(rmHov){const h=rmHov;if(h.kind==='split'){const [x,y]=rmS(h.x,h.y);g.beginPath();g.arc(x,y,h.snap?7:5,0,7);g.fillStyle=h.del?'#d64545':'#2f6fdf';g.fill();rmLabel(g,x,y,h.label)}
+    else if(h.kind==='loc'){const l=MAP.locById.get(h.id);if(l){g.strokeStyle=css('--ink');g.lineWidth=1.5;if(l.cl.length>1){path(l.cl.map(p=>[p[1],p[2]]));g.lineWidth=7;g.strokeStyle='#2f6fdf55';g.stroke()}else if(l.poly.length>2){path(l.poly);g.closePath();g.stroke()}
+      const p=l.cl.length?rmS(l.cl[Math.floor(l.cl.length/2)][1],l.cl[Math.floor(l.cl.length/2)][2]):rmS(l.poly[0][0],l.poly[0][1]);rmLabel(g,p[0],p[1],h.label)}}}
+  if(rmDrag?.box){const b=rmDrag;g.fillStyle='#2f6fdf18';g.strokeStyle='#2f6fdf';g.lineWidth=1;g.setLineDash([4,3]);g.fillRect(Math.min(b.x0,b.x1),Math.min(b.y0,b.y1),Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));g.strokeRect(Math.min(b.x0,b.x1)+.5,Math.min(b.y0,b.y1)+.5,Math.abs(b.x1-b.x0),Math.abs(b.y1-b.y0));g.setLineDash([])}
+  if(!X.chain.length){g.fillStyle=css('--mute');g.font='13px Inter,sans-serif';g.textAlign='center';g.fillText('Fant ingen hovedlinje med senterlinje i planen. Bruk «Egne strekninger».',rmW/2,rmH/2)}}
+function rmLabel(g,x,y,t){if(!t)return;g.font='500 12px Inter,sans-serif';const w=g.measureText(t).width+14;let bx=Math.min(rmW-w-6,Math.max(6,x-w/2)),by=y-34;if(by<6)by=y+14;
+  g.fillStyle=css('--bg');g.strokeStyle=css('--line');g.lineWidth=1;g.beginPath();g.roundRect(bx,by,w,22,5);g.fill();g.stroke();g.fillStyle=css('--ink');g.textAlign='left';g.textBaseline='middle';g.fillText(t,bx+7,by+11.5)}
+function rmSplits(){const L=repLast,P=L?.r?.parts;if(!P||!L.X?.chain)return [];return (P.splits||[]).map((s,i)=>{const c=L.X.chain.find(c=>c.name===s.loc);if(!c)return null;const [x,y]=clAt(c.l.cl,+s.st);return {i,x,y,p:L.X.pos(s.loc,s.st)}}).filter(Boolean).sort((a,b)=>a.p-b.p)}
+// suggested split points: where side roads join the main line, and where one main-line location meets the next
+function rmSugg(){const X=repLast?.X;if(!X?.chain)return [];const out=[],by=TP.A.by,ids=new Map(X.chain.map(c=>[c.id,c]));
+  [...by.values()].forEach(o=>{if(o._cls!=='domain__Intersection')return;const c=ids.get(o.locationTo);if(!c)return;const s=+o.stationTo;if(!isFinite(s))return;out.push({loc:c.name,st:s,label:'Knutepunkt: '+(by.get(o.parent)?.name||'sideveg')})});
+  (repLast.B?.G?null:null);X.chain.forEach((c,i)=>{if(i)out.push({loc:c.name,st:c.rev?c.s1:c.s0,label:'Overgang '+X.chain[i-1].name+' / '+c.name})});
+  return out.map(s=>{const c=X.chain.find(c=>c.name===s.loc),[x,y]=clAt(c.l.cl,s.st);return {...s,x,y}})}
+function rmNearChain(sx,sy){const X=repLast?.X;let best=null;for(const c of X.chain){const cl=c.l.cl;for(let i=1;i<cl.length;i++){const a=rmS(cl[i-1][1],cl[i-1][2]),b=rmS(cl[i][1],cl[i][2]),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((sx-a[0])*dx+(sy-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+    const d=Math.hypot(sx-a[0]-t*dx,sy-a[1]-t*dy);if(d<14&&(!best||d<best.d)){const st=cl[i-1][0]+t*(cl[i][0]-cl[i-1][0]);best={d,c,st,x:cl[i-1][1]+t*(cl[i][1]-cl[i-1][1]),y:cl[i-1][2]+t*(cl[i][2]-cl[i-1][2])}}}}return best}
+function rmNearLoc(sx,sy){let best=null;const [wx,wy]=rmWld(sx,sy);for(const l of MAP.locs){let d=Infinity;const cl=l.cl;
+    for(let i=1;i<cl.length;i++){const a=rmS(cl[i-1][1],cl[i-1][2]),b=rmS(cl[i][1],cl[i][2]),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((sx-a[0])*dx+(sy-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));d=Math.min(d,Math.hypot(sx-a[0]-t*dx,sy-a[1]-t*dy))}
+    if(d>9&&l.poly.length>2&&inPoly(wx,wy,l.poly))d=9;if(d<=9&&(!best||d<best.d))best={d,l}}return best?.l||null}
+// locations touched by a screen rectangle (any centerline segment or polygon edge crossing it, or a point inside)
+function rmInBox(x0,y0,x1,y1){const [ax,bx]=[Math.min(x0,x1),Math.max(x0,x1)],[ay,by]=[Math.min(y0,y1),Math.max(y0,y1)];
+  const inR=p=>p[0]>=ax&&p[0]<=bx&&p[1]>=ay&&p[1]<=by;
+  const segHit=(p,q)=>{if(inR(p)||inR(q))return true;let t0=0,t1=1;const dx=q[0]-p[0],dy=q[1]-p[1];for(const [pp,qq] of [[-dx,p[0]-ax],[dx,bx-p[0]],[-dy,p[1]-ay],[dy,by-p[1]]]){if(pp===0){if(qq<0)return false;continue}const t=qq/pp;if(pp<0){if(t>t1)return false;if(t>t0)t0=t}else{if(t<t0)return false;if(t<t1)t1=t}}return true};
+  return MAP.locs.filter(l=>{const pts=l.cl.length>1?l.cl.map(p=>rmS(p[1],p[2])):l.poly.map(p=>rmS(p[0],p[1]));if(l.poly.length>2&&l.cl.length<2)pts.push(pts[0]);for(let i=1;i<pts.length;i++)if(segHit(pts[i-1],pts[i]))return true;return pts.length===1&&inR(pts[0])})}
+function rmApply(locs){const r=rpGet();if(!r?.parts||!locs.length)return;const P=r.parts,X=repLast.X,chain=new Set(X.chain.map(c=>c.name));P.exclude=P.exclude||[];P.extra=P.extra||[];
+  const names=[...new Set(locs.map(l=>l.name).filter(Boolean))];
+  if(rmTool==='ex'){const all=names.every(n=>P.exclude.includes(n));P.exclude=all?P.exclude.filter(n=>!names.includes(n)):[...new Set([...P.exclude,...names])];repNote(all?`${names.length} location${names.length===1?'':'s'} tatt med igjen`:`${names.length} location${names.length===1?'':'s'} utelatt`)}
+  else{const add=names.filter(n=>!chain.has(n));P.extra=P.extra.filter(e=>!add.includes(e.loc)).concat(add.map(n=>({loc:n,area:rmArea})));P.exclude=P.exclude.filter(n=>!add.includes(n));
+    repNote(add.length?`${add.length} location${add.length===1?'':'s'} lagt i ${(P.names||[])[rmArea]||'Område '+(rmArea+1)}`:'Hovedlinja deles med splitter, ikke ved å velge den')}
+  repChanged(true)}
+function rmBar(){const L=repLast,P=L?.r?.parts;const bar=$('#rpmbar');if(!P){bar.innerHTML='';return}const n=L.X.areas.length;if(rmArea>=n)rmArea=n-1;
+  bar.innerHTML=`<div class="grp" role="group" aria-label="Verktøy i kartet"><button type="button" class="btn${rmTool==='split'?' on':''}" data-t="split" aria-pressed="${rmTool==='split'}" title="Pek langs hovedlinja og klikk for å dele. Klikk på en splitt for å fjerne den.">Splitt</button><button type="button" class="btn${rmTool==='add'?' on':''}" data-t="add" aria-pressed="${rmTool==='add'}" title="Klikk eller dra en boks rundt locations som skal høre til området du velger. Det holder at boksen berører dem.">Legg i område</button><button type="button" class="btn${rmTool==='ex'?' on':''}" data-t="ex" aria-pressed="${rmTool==='ex'}" title="Klikk eller dra en boks rundt locations som ikke skal være med. Gjør det samme igjen for å ta dem med.">Utelat</button></div>
+    <select id="rmarea" aria-label="Område" ${rmTool==='add'?'':'hidden'}>${L.X.areas.map((a,i)=>`<option value="${i}" ${i===rmArea?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
+    <span class="rmhint">${rmTool==='split'?'Pek på den tykke linja og klikk for å dele. Klikk på en splitt for å fjerne den.':'Klikk eller dra en boks. Shift+dra flytter kartet.'}</span>
+    <select id="rmcol" aria-label="Farge i kartet"><option value="area">Farge: område</option>${(L.B.groups||[]).map((g,i)=>`<option value="g${i}" ${rmCol==='g'+i?'selected':''}>Farge: balanse ${esc(g.name)}</option>`).join('')}</select>`;
+  $('#rmleg').innerHTML=`${rmCol==='area'?L.X.areas.map((a,i)=>`<span><i style="background:${rpCol(i)}"></i>${esc(a.name)}</span>`).join(''):'<span><i style="background:#2f5bdf"></i>Overskudd</span><span><i style="background:#d9781e"></i>Underskudd</span>'}<span><i style="background:#b9bec8"></i>Utenfor</span>${(L.r.parts?.exclude||[]).length?'<span><i style="background:none;border:1.5px dashed #9aa0ab"></i>Utelatt</span>':''}`;
+  bar.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{rmTool=b.dataset.t;rmBar();rmHov=null;rmDraw()});const s=$('#rmarea');if(s)s.onchange=()=>{rmArea=+s.value};const cs=$('#rmcol');if(!L.B.groups[+String(rmCol).slice(1)]&&rmCol!=='area')rmCol='area';cs.value=rmCol;cs.onchange=()=>{rmCol=cs.value;store.set('dv-rmcol',rmCol);rmBar();rmDraw()};}
+$('#rmfit').onclick=()=>{rmFit();rmDraw()};
+{const c=$('#rpmap');
+  const pt=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
+  c.addEventListener('wheel',e=>{if(!rmv)return;e.preventDefault();const [sx,sy]=pt(e),[wx,wy]=rmWld(sx,sy),k=Math.exp(-e.deltaY*.0015);rmv.s*=k;const [nx,ny]=rmWld(sx,sy);rmv.cx+=wx-nx;rmv.cy+=wy-ny;rmDraw()},{passive:false});
+  c.addEventListener('pointerdown',e=>{if(!rmv)return;const [x,y]=pt(e);c.setPointerCapture(e.pointerId);rmDrag={x0:x,y0:y,x1:x,y1:y,box:false,pan:rmTool==='split'||e.shiftKey,moved:false,v:{...rmv}}});
+  c.addEventListener('pointermove',e=>{const [x,y]=pt(e);if(rmDrag){rmDrag.x1=x;rmDrag.y1=y;if(Math.hypot(x-rmDrag.x0,y-rmDrag.y0)>4)rmDrag.moved=true;
+      if(rmDrag.moved&&rmDrag.pan){rmv.cx=rmDrag.v.cx-(x-rmDrag.x0)/rmv.s;rmv.cy=rmDrag.v.cy+(y-rmDrag.y0)/rmv.s}else if(rmDrag.moved)rmDrag.box=true;rmDraw();return}
+    rmHov=null;if(!repLast?.X?.chain)return;
+    if(rmTool==='split'){const near=rmSplits().find(s=>{const q=rmS(s.x,s.y);return Math.hypot(q[0]-x,q[1]-y)<10});const P=repLast.r.parts;
+      if(near){const s=P.splits[near.i];rmHov={kind:'split',x:near.x,y:near.y,del:true,label:'Klikk for å fjerne splitten ved pel '+nb(+s.st,1)+' · '+s.loc,i:near.i}}
+      else{const h=rmNearChain(x,y);if(h){const sg=rmSugg().map(s=>({...s,d:Math.hypot(...[0,1].map(k=>rmS(s.x,s.y)[k]-[x,y][k]))})).filter(s=>s.d<14).sort((a,b)=>a.d-b.d)[0];
+        rmHov=sg?{kind:'split',x:sg.x,y:sg.y,snap:true,loc:sg.loc,st:sg.st,label:sg.label+' · pel '+nb(sg.st,1)}:{kind:'split',x:h.x,y:h.y,loc:h.c.name,st:Math.round(h.st),label:'Splitt ved pel '+nb(Math.round(h.st),0)+' · '+h.c.name}}}}
+    else{const l=rmNearLoc(x,y);if(l){const P=repLast.r.parts,ex=(P.exclude||[]).includes(l.name),ch=repLast.X.chain.some(c=>c.id===l.id);
+      rmHov={kind:'loc',id:l.id,label:l.name+(ex?' · utelatt':'')+(rmTool==='add'&&ch?' · hovedlinje (deles med splitter)':'')}}}
+    c.style.cursor=rmHov?'pointer':rmTool==='split'?'grab':'crosshair';rmDraw()});
+  c.addEventListener('pointerup',e=>{const d=rmDrag;rmDrag=null;if(!d)return;const r=rpGet();if(!r?.parts){rmDraw();return}
+    if(d.box){rmApply(rmInBox(d.x0,d.y0,d.x1,d.y1));return}if(d.moved){rmDraw();return}
+    if(rmTool==='split'&&rmHov?.kind==='split'){const P=r.parts;P.splits=P.splits||[];if(rmHov.del)P.splits.splice(rmHov.i,1);else P.splits.push({loc:rmHov.loc,st:Math.round(rmHov.st*10)/10});rmHov=null;repChanged(true);return}
+    if(rmTool!=='split'){const l=rmNearLoc(...pt(e));if(l)rmApply([l])}});
+  c.addEventListener('pointerleave',()=>{if(!rmDrag){rmHov=null;rmDraw()}});
+  c.addEventListener('dblclick',()=>{rmFit();rmDraw()});
+  new ResizeObserver(()=>rmDraw()).observe(c)}
+let rpLooseAll=false;
+function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(TP.A),chainN=X.chain.map(c=>c.name);P.splits=P.splits||[];P.extra=P.extra||[];P.exclude=P.exclude||[];P.names=P.names||[];
+  const nParts=X.bounds.length-1;
+  box.innerHTML=`<p>Alt i planen er med. Del hovedlinja med splitter, i kartet eller med pel her. Sideveger følger området der de kobler seg på. Dra en location til et annet område for å flytte den.</p>
+    <div class="rpml">${X.chain.length?'Hovedlinje: '+X.chain.map(c=>esc(c.name)).join(' → '):'Fant ingen hovedlinje med senterlinje. Bruk områdene under.'}</div>
+    <div class="rpsplits" id="rpsplits"></div><div class="rpacts">${X.chain.length?`<button class="btn" type="button" id="rpaddS">${IC_P}<span>Splitt</span></button>`:''}<button class="btn" type="button" id="rpaddP">${IC_P}<span>Nytt område</span></button></div>
+    <div id="rpparts" class="rpsec"></div>`;
+  const SB=$('#rpsplits');[...P.splits].map((s,i)=>({s,i,p:X.pos(s.loc,s.st)??Infinity})).sort((a,b)=>a.p-b.p).forEach(({s,i},k)=>{const row=document.createElement('div');row.className='rpsplit';
+    row.innerHTML=`<span class="no">${k+1}</span><select aria-label="Location">${chainN.map(n=>`<option ${n===s.loc?'selected':''}>${esc(n)}</option>`).join('')}</select><input class="num" inputmode="decimal" aria-label="Pel" value="${s.st??''}"><button class="btn ib" type="button" aria-label="Fjern splitten" title="Fjern splitten">${IC_X}</button>`;
+    const [,ls,si,rm]=row.children;ls.onchange=()=>{s.loc=ls.value;repChanged()};si.oninput=()=>{const v=rpNum(si.value);if(v!==''){s.st=v;repChanged()}};si.onchange=()=>repChanged(true);rm.onclick=()=>{P.splits.splice(i,1);repChanged(true)};SB.append(row)});
+  const aS=$('#rpaddS');if(aS)aS.onclick=()=>{const c=X.chain[0];P.splits.push({loc:c.name,st:Math.round((c.s0+c.s1)/2)});repChanged(true);[...$('#rpsplits').querySelectorAll('input')].at(-1)?.focus()};
+  $('#rpaddP').onclick=()=>{P.count=Math.max(P.count||1,X.areas.length)+1;repChanged(true)};
+  const PB=$('#rpparts'),side=repLast?.B?.side||[];const loose=new Set(X.loose||[]);
+  const chip=(n,ai,kind)=>`<span class="chip${kind==='off'?' off':''}" draggable="true" data-loc="${esc(n)}" title="${kind==='loose'?'Ingen kobling til hovedlinja: lagt her automatisk. Dra for å flytte.':kind==='off'?'Utelatt. Dra til et område eller klikk + for å ta med.':'Lagt her av deg. Dra for å flytte.'}"><span>${esc(n)}</span><button type="button" data-act="${kind==='off'?'in':'ex'}" aria-label="${kind==='off'?'Ta med':'Utelat'} ${esc(n)}">${kind==='off'?IC_P:IC_X}</button></span>`;
+  X.areas.forEach((a,i)=>{const c=document.createElement('div');c.className='rpcard rppart';c.dataset.ai=i;
+    const mainSegs=a.segs.filter(s=>chainN.includes(s.loc)).map(s=>esc(s.loc)+(s.from===''&&s.to===''?'':' '+(s.from===''?'start':nb(+s.from,0))+'–'+(s.to===''?'slutt':nb(+s.to,0)))),mine=P.extra.filter(e=>Math.min(e.area,X.areas.length-1)===i).map(e=>e.loc).filter(n=>!P.exclude.includes(n)),lz=i===0?[...loose]:[];
+    c.innerHTML=`<div class="rpch"><i class="dot" style="background:${rpCol(i)}"></i><input aria-label="Områdenavn" value="${esc(a.name)}">${i>=Math.max(1,nParts)?`<button class="btn ib" type="button" aria-label="Slett området" title="Slett området (locationene går tilbake til Område 1)">${IC_T}</button>`:''}</div>
+      ${mainSegs.length?`<div class="rpsub2">Hovedlinje: ${mainSegs.join(', ')}</div>`:''}${(side[i]||[]).length?`<div class="rpsub2">Sideveger: ${side[i].map(esc).join(', ')}</div>`:''}
+      <div class="rpchips">${mine.map(n=>chip(n,i,'mine')).join('')}${(rpLooseAll?lz:lz.slice(0,6)).map(n=>chip(n,i,'loose')).join('')}${lz.length>6?`<button type="button" class="btn rpmore">${rpLooseAll?'Vis færre':'Vis alle '+lz.length+' uten kobling'}</button>`:''}</div><input list="rpdl-loc" class="rpadd" placeholder="Legg til location …" aria-label="Legg til location i ${esc(a.name)}">`;
+    const ni=c.querySelector('.rpch input');ni.oninput=()=>{P.names[i]=ni.value;repChanged()};
+    const del=c.querySelector('.rpch .btn');if(del)del.onclick=()=>{P.extra=P.extra.filter(e=>e.area!==i).map(e=>e.area>i?{...e,area:e.area-1}:e);P.names.splice(i,1);P.count=Math.max(1,(P.count||X.areas.length)-1);repChanged(true)};
+    const inp=c.querySelector('.rpadd'),add=()=>{const v=cat.location.find(n=>n===inp.value)||cat.location.find(n=>n.toLowerCase()===inp.value.trim().toLowerCase());if(!v){inp.setCustomValidity('Velg en location fra lista');inp.reportValidity();return}
+      if(chainN.includes(v)){inp.setCustomValidity('Hovedlinja deles med splitter');inp.reportValidity();return}rpMove(r,v,i);PB.querySelector(`.rppart[data-ai="${i}"] .rpadd`)?.focus()};
+    inp.addEventListener('input',()=>{inp.setCustomValidity('');if(cat.location.includes(inp.value))add()});inp.addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();add()}});
+    PB.append(c)});
+  const off=document.createElement('div');off.className='rpcard rppart off';off.dataset.ai='ex';off.innerHTML=`<div class="rpch"><i class="dot" style="background:#9aa0ab"></i><b>Utelatt</b></div><div class="rpchips">${P.exclude.map(n=>chip(n,-1,'off')).join('')||'<span class="rpsub2">Dra hit det som ikke skal være med.</span>'}</div>`;PB.append(off);
+  PB.onclick=e=>{if(e.target.closest('.rpmore')){rpLooseAll=!rpLooseAll;repSplitEditor(r,box);return}const b=e.target.closest('.chip button');if(!b)return;const n=b.closest('.chip').dataset.loc;if(b.dataset.act==='in')P.exclude=P.exclude.filter(x=>x!==n);else{P.exclude=[...new Set([...P.exclude,n])];P.extra=P.extra.filter(x=>x.loc!==n)}repChanged(true)};
+  PB.ondragstart=e=>{const ch=e.target.closest('.chip[data-loc]');if(!ch)return;e.dataTransfer.setData('text/plain',ch.dataset.loc);e.dataTransfer.effectAllowed='move'};
+  PB.ondragover=e=>{const t=e.target.closest('.rppart');if(!t)return;e.preventDefault();PB.querySelectorAll('.drop').forEach(x=>x!==t&&x.classList.remove('drop'));t.classList.add('drop')};
+  PB.ondragleave=e=>{const t=e.target.closest('.rppart');if(t&&!t.contains(e.relatedTarget))t.classList.remove('drop')};
+  PB.ondrop=e=>{const t=e.target.closest('.rppart');if(!t)return;e.preventDefault();t.classList.remove('drop');const n=e.dataTransfer.getData('text/plain');if(!n)return;if(t.dataset.ai==='ex'){P.exclude=[...new Set([...P.exclude,n])];P.extra=P.extra.filter(x=>x.loc!==n);repChanged(true)}else rpMove(r,n,+t.dataset.ai)}}
+function rpMove(r,n,i){const P=r.parts;P.exclude=(P.exclude||[]).filter(x=>x!==n);P.extra=(P.extra||[]).filter(x=>x.loc!==n).concat([{loc:n,area:i}]);repChanged(true)}
+/* --- mass balance as PDF pages (uses the PDF dialog: paper, header/footer from the file) and as a CSV file for Excel --- */
+function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {B,r,X}=L,ra=X.areas,pages=[];let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
+  const N0=v=>Math.round(v).toLocaleString('nb-NO'),INK='#111',MUTE='#6b6f7a',LINE='#d5d8df';
+  const page=()=>{c=document.createElement('canvas');c.width=Math.round(W0*sc);c.height=Math.round(H0*sc);g=c.getContext('2d');g.setTransform(sc*K,0,0,sc*K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);pages.push(c);y=0};
+  const txt=(s,x,yy,o={})=>{g.font=`${o.b?'600 ':''}${o.size||11}px Inter, Helvetica, Arial, sans-serif`;g.fillStyle=o.c||INK;g.textAlign=o.a||'left';g.textBaseline='alphabetic';g.fillText(s,x,yy)};
+  const need=h=>{if(y+h>H){page();return true}return false};
+  page();txt(r.name||'Massebalanse',0,18,{b:1,size:17});const fn=TP.fl.rep?fsel.selectedOptions[0]?.textContent:'';
+  txt([ra.length?ra.length+' område'+(ra.length===1?'':'r'):'Hele planen',fn?'Filter: '+fn:'','Volumer i pfm³ (fast masse)','Utskrevet '+fmtD(Date.now())].filter(Boolean).join('  ·  '),0,36,{c:MUTE,size:10.5});y=50;
+  const mc=$('#rpmap');if(X.split&&mc&&mc.width&&!$('#rpmapw').hidden){const ar=mc.height/mc.width,h=Math.min(H*.42,W*ar),w=h/ar;g.drawImage(mc,0,y,w,h);g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(.5,y+.5,w-1,h-1);
+    let lx=w+14,ly=y+12;ra.forEach((a,i)=>{if(lx>W-60)return;g.fillStyle=rpCol(i);g.fillRect(lx,ly-8,9,9);txt(a.name,lx+14,ly,{size:10.5});ly+=16});y+=h+18}
+  const cols=[['Område',0,'left'],['Skjæring pfm³',.50,'right'],['Fylling pam³',.62,'right'],['Fyllbehov pfm³',.74,'right'],['Balanse pfm³',.88,'right']],bx=.90;
+  const head=()=>{cols.forEach(([t,f,a])=>txt(t,a==='right'?W*f:0,y+11,{c:MUTE,size:9.5,b:1,a}));y+=16;g.fillStyle=LINE;g.fillRect(0,y,W,1);y+=2};
+  B.groups.forEach((G,gi)=>{need(90);y+=6;txt(G.name,0,y+14,{b:1,size:13.5});const t=G.total,v=Math.abs(t.bal)<.5?'I balanse':(t.bal>0?'Overskudd ':'Underskudd ')+N0(Math.abs(t.bal))+' pfm³';
+    txt(`Skjæring ${N0(t.cut)} pfm³  ·  Fylling ${N0(t.fill)} pam³ = ${N0(t.need)} pfm³  ·  ${v}`,W,y+14,{a:'right',size:10.5,c:t.bal<0?'#a84b00':t.bal>0?'#1d2bd8':INK,b:1});y+=24;head();
+    const exS=new Set(X.skip),EB=exS.size?tpBalance(TP.A,{...r,areas:[]},t=>{const k=repKeep();return (!k||k(t))&&exS.has(TP.A.by.get(t.location)?.name)}):null;
+    const rows=[...(ra.length?G.rows.map((x,i)=>[x,i,'']):[]),...(ra.length&&(G.other.n||G.other.cut||G.other.fill)?[[G.other,-1,'out']]:[]),...(EB&&EB.groups[gi]?.total.n?[[{...EB.groups[gi].total,name:'Utelatt (ikke med i totalt)'},-3,'out']]:[]),[{...t,name:ra.length?'Totalt':'Hele planen'},-2,'tot']];
+    const mx=Math.max(1,...rows.filter(x=>x[2]!=='tot'||!ra.length).map(x=>Math.abs(x[0].bal)));
+    rows.forEach(([x,i,k])=>{if(need(18)){head()}const bold=k==='tot',col=k==='out'?MUTE:INK;if(bold){g.fillStyle=INK;g.fillRect(0,y,W,.8)}
+      txt(x.name,0,y+12.5,{b:bold,c:col});txt(N0(x.cut),W*cols[1][1],y+12.5,{a:'right',b:bold,c:col});txt(N0(x.fill),W*cols[2][1],y+12.5,{a:'right',b:bold,c:col});txt(N0(x.need),W*cols[3][1],y+12.5,{a:'right',b:bold,c:col});
+      const b=x.bal;txt((b>0?'+':b<0?'−':'')+N0(Math.abs(b)),W*cols[4][1],y+12.5,{a:'right',b:1,c:Math.abs(b)<.5?INK:b>0?'#1d2bd8':'#a84b00'});
+      if(k!=='tot'||!ra.length){const bw=W*(1-bx)-4,mid=W*bx+bw/2+4,w=Math.min(bw/2,Math.abs(b)/mx*bw/2);g.fillStyle=LINE;g.fillRect(mid,y+3,1,12);if(w>.3){g.fillStyle=b>0?'#5a6be0':'#d9822b';g.fillRect(b>0?mid:mid-w,y+5,w,8)}}
+      y+=18;g.fillStyle='#eceef2';g.fillRect(0,y-1,W,.6);
+      if(repOpen.has(gi+':'+i))x.mats.forEach(m=>{if(need(15))head();txt(m.name+'  ('+(m.role==='cut'?'skjæring':'fylling')+', faktor '+String(m.f).replace('.',',')+')',14,y+11,{size:10,c:MUTE});
+        txt(m.role==='cut'?N0(m.ref):'',W*cols[1][1],y+11,{a:'right',size:10,c:MUTE});txt(m.role==='fill'?N0(m.qty):'',W*cols[2][1],y+11,{a:'right',size:10,c:MUTE});txt(m.role==='fill'?N0(m.ref):'',W*cols[3][1],y+11,{a:'right',size:10,c:MUTE});y+=15})});
+    y+=10});
+  // explanation, wrapped
+  const note='Slik regnes det: Alt regnes i pfm³ (fast masse). Skjæring er allerede i pfm³. Fylling er i pam³ og regnes om til fyllbehov i pfm³ ved å dele på faktoren (Coefficient i fila), f.eks. 1,40 på land og 1,65 i sjø. Balanse = skjæring − fyllbehov; positiv balanse er overskudd. Aktiviteter som ligger delvis i et område, telles med delen av profilen som ligger innenfor. Sideveger telles i området der de kobler seg på.';
+  g.font='10px Inter, Helvetica, Arial, sans-serif';const words=note.split(' ');let line='',lines=[];words.forEach(w=>{const t=line?line+' '+w:w;if(g.measureText(t).width>W*.8&&line){lines.push(line);line=w}else line=t});lines.push(line);
+  need(lines.length*14+10);y+=6;lines.forEach(l=>{txt(l,0,y+11,{size:10,c:MUTE});y+=14});
+  return pages}
+function repCSV(){const L=repLast;if(!L||L.kind!=='bal')return '';const {B,r,X}=L,ra=X.areas,n=v=>v===''||v==null?'':(Math.round(v*100)/100).toLocaleString('nb-NO',{useGrouping:false,maximumFractionDigits:2}).replace(/−/g,'-'),q=s=>/[;"\n]/.test(s)?'"'+String(s).replace(/"/g,'""')+'"':s;
+  const out=[['Gruppe','Område','Rad','Materiale','Rolle','Enhet','Mengde','Faktor','Skjæring pfm3','Fylling pam3','Fyllbehov pfm3','Balanse pfm3','Aktiviteter','Sideveger'].join(';')];
+  const exS=new Set(X.skip),keep=repKeep(),EB=exS.size?tpBalance(TP.A,{...r,areas:[]},t=>(!keep||keep(t))&&exS.has(TP.A.by.get(t.location)?.name)):null;
+  B.groups.forEach((G,gi)=>{const rows=[...(ra.length?G.rows.map((x,i)=>[x,B.side[i]||[]]):[]),...(ra.length?[[G.other,[]]]:[]),...(EB?[[{...EB.groups[gi].total,name:'Utelatt (ikke med i totalt)'},[]]]:[]),[{...G.total,name:ra.length?'Totalt':'Hele planen'},[]]];
+    rows.forEach(([x,side])=>{out.push([G.name,x.name,'Område','','','','','',n(x.cut),n(x.fill),n(x.need),n(x.bal),x.n,side.join(', ')].map(q).join(';'));
+      x.mats.forEach(m=>out.push([G.name,x.name,'Materiale',m.name,m.role==='cut'?'Skjæring':'Fylling',m.unit,n(m.qty),n(m.f),m.role==='cut'?n(m.ref):'',m.role==='fill'?n(m.qty):'',m.role==='fill'?n(m.ref):'','',m.n,''].map(q).join(';')))})});
+  return '﻿'+out.join('\r\n')}
+async function repSaveCSV(){const s=repCSV();if(!s)return;const r=repLast.r,pn=projName(),name=((pn&&!/^unnamed project$/i.test(pn)?pn+' - ':'')+(r.name||'massebalanse')).replace(/[\\/:*?"<>|]+/g,'_')+'.csv';
+  try{const dl=await getDownloads();await dl.save({filename:name,data:new Blob([s],{type:'text/csv'})});repNote('Lagret '+name)}catch(e){repNote(e?.code==='declined'?'Lagring avbrutt.':'Kunne ikke lagre: '+(e?.message||e))}}
+/* --- views above the table: map (areas or balance colours) and mass curve along the main line --- */
+let rpShow=(()=>{try{return {map:true,chart:false,...JSON.parse(store.get('dv-rshow')||'{}')}}catch{return {map:true,chart:false}}})(),rmCol=store.get('dv-rmcol')||'area',rcHover=null;
+const GCOL=['#26324a','#a2601f','#3f7d52','#7a4fa0'];
+function rpViews(){const X=repLast?.X,on=!!X?.split;$('#rpviews').hidden=!on||!X.chain?.length&&!on;
+  $('#rpviews').querySelectorAll('[data-v]').forEach(b=>{const v=rpShow[b.dataset.v];b.setAttribute('aria-pressed',v);b.classList.toggle('on',v);b.disabled=b.dataset.v==='chart'&&!X?.chain?.length});
+  $('#rpmapw').hidden=!on||!rpShow.map;$('#rpchw').hidden=!on||!rpShow.chart||!X.chain?.length}
+$('#rpviews').addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(!b)return;rpShow[b.dataset.v]=!rpShow[b.dataset.v];store.set('dv-rshow',JSON.stringify(rpShow));rpViews();requestAnimationFrame(()=>{rmDraw();rcDraw()})});
+// colour of area i on the map: by area, or diverging by that area's balance in a group
+function rmColFn(){const B=repLast?.B;if(rmCol==='area'||!B)return i=>rpCol(i);const G=B.groups[+rmCol.slice(1)];if(!G)return i=>rpCol(i);
+  const mx=Math.max(1,...G.rows.map(r=>Math.abs(r.bal)));return i=>{if(i<0)return '#9aa0ab';const b=G.rows[i]?.bal||0,t=.25+.75*Math.min(1,Math.abs(b)/mx);
+    const [r,g,bb]=b>=0?[47,91,223]:[217,120,30];const m=x=>Math.round(255-(255-x)*t).toString(16).padStart(2,'0');return '#'+m(r)+m(g)+m(bb)}}
+function repCurve(){const L=repLast,X=L?.X;if(!X?.chain?.length||!X.tot)return null;const A=TP.A,get=k=>A.by.get(k),keep=repKeep(),ex=new Set(X.skip),N=400,dx=X.tot/N;
+  const chainBy=new Map(X.chain.map(c=>[c.id,c])),ints=[...A.by.values()].filter(o=>o._cls==='domain__Intersection'&&o.parent&&o.locationTo).map(i=>({s:i.parent,l:i.locationTo,st:+i.stationTo}));ints.push(...tpGeoLinks(A,ints));
+  const jp=new Map();ints.forEach(i=>{const c=chainBy.get(i.l);if(c&&!chainBy.has(i.s)&&!jp.has(i.s))jp.set(i.s,X.pos(c.name,i.st))});
+  for(let grew=true,k=0;grew&&k<20;k++){grew=false;ints.forEach(i=>{if(!jp.has(i.s)&&!chainBy.has(i.s)&&jp.has(i.l)){jp.set(i.s,jp.get(i.l));grew=true}})}
+  const ex2=new Map((L.r.parts?.extra||[]).map(e=>[e.loc,e.area])),loose=new Set(X.loose||[]),nP=X.bounds.length-1,leaves=tpLeaves(A);
+  // locations placed in an area by hand (or with no link to the main line) are put at the END of their area, so the rise/fall between two splits equals the area's balance
+  const lump=ln=>{const i=ex2.has(ln)?ex2.get(ln):loose.has(ln)?0:null;return i==null||i>=nP?null:X.bounds[i+1]-1e-6};
+  return {tot:X.tot,dx,groups:(L.r.groups||[]).map(g=>{const role=new Map((g.mats||[]).map(m=>[m.name,m])),bins=new Float64Array(N+1);
+    leaves.forEach(t=>{if(keep&&!keep(t))return;const m=get(t.material),d=m&&role.get(m.name);if(!d)return;const loc=get(t.location),ln=loc?.name;if(!loc||ex.has(ln))return;const f=+d.f>0?+d.f:1,sg=d.role==='fill'?-1/f:f;
+      if(chainBy.has(loc._id)){(t.intervals||[]).forEach(v=>{const lo=Math.min(v[0],v[1]),hi=Math.max(v[0],v[1]),q=+v[2]||0;if(hi<=lo||!q)return;const n=Math.min(400,Math.max(1,Math.ceil((hi-lo)/Math.max(1,dx/2))));
+        for(let k=0;k<n;k++){const s0=lo+(hi-lo)*k/n,s1=lo+(hi-lo)*(k+1)/n,p=X.pos(ln,(s0+s1)/2);if(p!=null)bins[Math.min(N,Math.max(0,Math.round(p/dx)))]+=(s1-s0)*q*sg}});return}
+      const lp=lump(ln),p=lp!=null?lp:jp.get(loc._id);if(p==null)return;bins[Math.min(N,Math.max(0,Math.floor(p/dx)))]+=tpQtyIn(t)*sg});
+    let cum=0;const pts=[];for(let k=0;k<=N;k++){cum+=bins[k];pts.push([k*dx,cum])}return {name:g.name,pts}})}}
+let RC=null;
+function rcDraw(){const c=$('#rpch');if(!c||$('#rpchw').hidden)return;const r=c.getBoundingClientRect();if(r.width<60)return;const d=devicePixelRatio||1;
+  if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
+  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);const W=r.width,H=r.height;g.fillStyle=css('--bg');g.fillRect(0,0,W,H);
+  if(!RC||RC.src!==repLast)RC={src:repLast,cv:repCurve()};const C=RC.cv,X=repLast.X;if(!C)return;
+  const l=72,rr=14,t=40,b=34,pw=W-l-rr,ph=H-t-b;let y0=0,y1=0;C.groups.forEach(G=>G.pts.forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}));if(y1-y0<1)y1=y0+1;const pad=(y1-y0)*.08;y0-=pad;y1+=pad;
+  const sx=p=>l+p/C.tot*pw,sy=v=>t+(y1-v)/(y1-y0)*ph;const ink=css('--ink'),mute=css('--mute'),line=css('--line');
+  // area bands + names
+  for(let i=0;i<X.bounds.length-1;i++){const a=sx(X.bounds[i]),e=sx(X.bounds[i+1]);g.fillStyle=rpCol(i)+'14';g.fillRect(a,t,e-a,ph);g.fillStyle=rpCol(i);g.font='600 11px Inter,sans-serif';g.textAlign='center';g.textBaseline='alphabetic';
+    const nm=X.areas[i]?.name||'';if(e-a>40)g.fillText(nm.length*6.5>e-a?nm.slice(0,Math.max(3,Math.floor((e-a)/6.5)-1))+'…':nm,(a+e)/2,t-6)}
+  // y grid
+  g.font='11px Inter,sans-serif';g.textAlign='right';g.textBaseline='middle';const step=(()=>{const raw=(y1-y0)/4,p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p})();
+  for(let v=Math.ceil(y0/step)*step;v<=y1;v+=step){const y=sy(v);g.fillStyle=Math.abs(v)<step/2?ink:line;g.fillRect(l,Math.round(y),pw,Math.abs(v)<step/2?1:.6);g.fillStyle=mute;g.fillText((Math.round(v)||0).toLocaleString('nb-NO'),l-6,y)}
+  g.textAlign='right';g.fillStyle=mute;g.fillText('pfm³',l-6,t-8);
+  // main-line locations along the bottom, splits
+  g.textAlign='left';g.textBaseline='top';X.chain.forEach((cc,i)=>{const x=sx(cc.base);if(i){g.fillStyle=line;g.fillRect(Math.round(x),t,1,ph)}g.fillStyle=mute;const w=sx(cc.base+cc.s1-cc.s0)-x;if(w>30){let s=cc.name;while(s.length>3&&g.measureText(s).width>w-6)s=s.slice(0,-2);g.fillText(s===cc.name?s:s+'…',x+3,t+ph+6)}});
+  g.setLineDash([4,3]);g.strokeStyle=ink;g.lineWidth=1;X.cuts.forEach(p=>{g.beginPath();g.moveTo(Math.round(sx(p))+.5,t);g.lineTo(Math.round(sx(p))+.5,t+ph);g.stroke()});g.setLineDash([]);
+  // curves
+  C.groups.forEach((G,gi)=>{g.beginPath();G.pts.forEach((p,i)=>{const x=sx(p[0]),y=sy(p[1]);i?g.lineTo(x,y):g.moveTo(x,y)});g.strokeStyle=GCOL[gi%GCOL.length];g.lineWidth=2;g.lineJoin='round';g.stroke()});
+  // legend
+  let lx=l+pw;g.textAlign='right';g.textBaseline='middle';g.font='600 11px Inter,sans-serif';for(let gi=C.groups.length-1;gi>=0;gi--){const s=C.groups[gi].name;g.fillStyle=GCOL[gi%GCOL.length];g.fillText(s,lx,t-24);lx-=g.measureText(s).width+8;g.fillRect(lx-14,t-25,14,2.5);lx-=24}
+  // hover readout
+  if(rcHover!=null&&rcHover>=l&&rcHover<=l+pw){const p=(rcHover-l)/pw*C.tot,k=Math.round(p/C.dx),cc=X.chain.find(c=>p>=c.base&&p<=c.base+c.s1-c.s0+1e-6)||X.chain.at(-1),st=cc.rev?cc.s1-(p-cc.base):cc.s0+(p-cc.base);
+    g.fillStyle=ink;g.fillRect(Math.round(rcHover),t,1,ph);const lines=[cc.name+' · pel '+Math.round(st).toLocaleString('nb-NO'),...C.groups.map(G=>G.name+': '+Math.round(G.pts[Math.min(k,G.pts.length-1)][1]).toLocaleString('nb-NO')+' pfm³')];
+    g.font='500 11.5px Inter,sans-serif';const w=Math.max(...lines.map(s=>g.measureText(s).width))+16,h=lines.length*16+8;let bx=rcHover+10;if(bx+w>W-4)bx=rcHover-10-w;
+    g.fillStyle=css('--bg');g.strokeStyle=line;g.beginPath();g.roundRect(bx,t+24,w,h,6);g.fill();g.stroke();g.textAlign='left';g.textBaseline='top';lines.forEach((s,i)=>{g.fillStyle=i?GCOL[(i-1)%GCOL.length]:ink;g.fillText(s,bx+8,t+30+i*16)})}}
+{const c=$('#rpch');c.addEventListener('pointermove',e=>{rcHover=e.clientX-c.getBoundingClientRect().left;rcDraw()});c.addEventListener('pointerleave',()=>{rcHover=null;rcDraw()});new ResizeObserver(()=>rcDraw()).observe(c)}
 function setupOut(){const by=TP.A.by,nm=id=>by.get(id)?.name||null;const f=[...flipSet()];
   const main=(()=>{try{return JSON.parse(pget('main')||'null')}catch{return null}})();
   return {type:'planviewer-oppsett',version:1,project:projName()||null,file:TP.file,saved:new Date().toISOString(),

@@ -490,10 +490,20 @@ function tpBalSuggest(A){const M=tpMatInfo(A),V=[...M.values()].filter(r=>TP_VOL
   const stoneCoef=(()=>{const c={};fills.filter(f=>kind(f)==='stone').forEach(f=>c[f.coef]=(c[f.coef]||0)+1);const b=Object.entries(c).filter(e=>+e[0]!==1).sort((a,b)=>b[1]-a[1])[0];return b?+b[0]:1.4})();
   const mk=k=>[...cuts.filter(r=>kind(r)===k).map(r=>({name:r.name,role:'cut',f:1})),...fills.filter(r=>kind(r)===k).map(r=>({name:r.name,role:'fill',f:k==='stone'&&r.coef===1&&/forsterk|knust|pukk/i.test(r.name)?stoneCoef:r.coef}))];
   return [{id:'g1',name:'Stein',mats:mk('stone')},{id:'g2',name:'Jord',mats:mk('soil')}].filter(g=>g.mats.length)}
+// side roads guessed from geometry, for locations that take part in no Intersection at all: a centerline END within max(15 m, half the road width) of another
+// location's centerline joins it there. Hits near the other road's own ends are taken as a continuation of the line, not a branch.
+function tpGeoLinks(A,ints){const L=[...A.by.values()].filter(o=>o._cls==='domain__Location'&&(o.centerline||[]).length>1).map(l=>({id:l._id,w:+l.width||0,cl:l.centerline.map(p=>[+p[0],+p[1][0],+p[1][1]])})),has=new Set(ints.flatMap(i=>[i.s,i.l])),out=[];
+  for(const a of L){if(has.has(a.id))continue;let best=null;
+    for(const end of [a.cl[0],a.cl.at(-1)])for(const b of L){if(b===a)continue;const tol=Math.max(15,b.w/2);
+      for(let i=1;i<b.cl.length;i++){const p=b.cl[i-1],q=b.cl[i],dx=q[1]-p[1],dy=q[2]-p[2],L2=dx*dx+dy*dy;let t=L2?((end[1]-p[1])*dx+(end[2]-p[2])*dy)/L2:0;t=Math.max(0,Math.min(1,t));
+        const d=Math.hypot(end[1]-p[1]-t*dx,end[2]-p[2]-t*dy);if(d>tol||(best&&d>=best.d))continue;const st=p[0]+t*(q[0]-p[0]),s0=b.cl[0][0],s1=b.cl.at(-1)[0];
+        if(Math.abs(st-s0)<tol||Math.abs(st-s1)<tol)continue;best={s:a.id,l:b.id,st,d,geo:true}}}
+    if(best)out.push(best)}
+  return out}
 // which locations (and station ranges) belong to each area. Side roads (domain__Intersection: parent joins locationTo at stationTo) are added whole, recursively.
 function tpBalAreas(A,areas){const all=[...A.by.values()],get=k=>k&&A.by.get(k),byName=new Map();
   all.filter(o=>o._cls==='domain__Location'&&o.name).forEach(l=>{if(!byName.has(l.name))byName.set(l.name,[]);byName.get(l.name).push(l._id)});
-  const ints=all.filter(o=>o._cls==='domain__Intersection'&&o.parent&&o.locationTo).map(i=>({s:i.parent,l:i.locationTo,st:+i.stationTo}));
+  const ints=all.filter(o=>o._cls==='domain__Intersection'&&o.parent&&o.locationTo).map(i=>({s:i.parent,l:i.locationTo,st:+i.stationTo}));ints.push(...tpGeoLinks(A,ints));
   const segs=new Map(),explicit=new Set(),whole=new Map(),side=areas.map(()=>[]),miss=new Set();
   areas.forEach((ar,ai)=>(ar.segs||[]).forEach(sg=>{const ids=byName.get(sg.loc);if(!ids){if(sg.loc)miss.add(sg.loc);return}
     const a=sg.from===''||sg.from==null||!isFinite(+sg.from)?null:+sg.from,b=sg.to===''||sg.to==null||!isFinite(+sg.to)?null:+sg.to;
@@ -501,7 +511,7 @@ function tpBalAreas(A,areas){const all=[...A.by.values()],get=k=>k&&A.by.get(k),
   const inArea=(id,st,ai)=>whole.get(id)===ai||(segs.get(id)||[]).some(s=>s.ai===ai&&(s.a==null||st>=s.a-1e-6)&&(s.b==null||st<=s.b+1e-6));
   areas.forEach((ar,ai)=>{if(ar.side===false)return;const ex=new Set(ar.exclude||[]);let grew=true;
     while(grew){grew=false;for(const x of ints){if(explicit.has(x.s)||whole.has(x.s))continue;const nm=get(x.s)?.name;if(ex.has(nm))continue;
-      if(inArea(x.l,x.st,ai)){whole.set(x.s,ai);side[ai].push({id:x.s,name:nm||'',via:get(x.l)?.name||''});grew=true}}}});
+      if(inArea(x.l,x.st,ai)){whole.set(x.s,ai);side[ai].push({id:x.s,name:nm||'',via:get(x.l)?.name||'',geo:!!x.geo});grew=true}}}});
   return {segs,whole,side,miss:[...miss]}}
 // share of a task per area: [{ai,qty}], rest = outside
 function tpBalSplit(t,G){const q=tpQtyIn(t),out=[];if(!q)return {out,rest:0,q};const w=G.whole.get(t.location);if(w!=null)return {out:[{ai:w,qty:q}],rest:0,q};
@@ -512,19 +522,19 @@ function tpBalSplit(t,G){const q=tpQtyIn(t),out=[];if(!q)return {out,rest:0,q};c
     const v=m.reduce((s,r)=>s+tpQtyIn(t,isFinite(r[0])?r[0]:null,isFinite(r[1])?r[1]:null),0);if(v){out.push({ai,qty:v});used+=v}});
   return {out,rest:Math.max(0,q-used),q}}
 // R = {areas:[{name,segs:[{loc,from,to}],side,exclude}], groups:[{name,mats:[{name,role:'cut'|'fill',f}]}]}; quantities converted to pfm3: cut × f, fill ÷ f
-function tpBalance(A,R,keep){const get=k=>k&&A.by.get(k),areas=R.areas||[],G=tpBalAreas(A,areas),M=tpMatInfo(A),leaves=tpLeaves(A).filter(t=>!keep||keep(t));
-  const blank=name=>({name,cut:0,fill:0,need:0,mats:new Map(),tasks:new Set()});
+function tpBalance(A,R,keep){const get=k=>k&&A.by.get(k),areas=R.areas||[],G=tpBalAreas(A,areas),M=tpMatInfo(A),skip=new Set(R.skip||[]),leaves=tpLeaves(A).filter(t=>(!keep||keep(t))&&!skip.has(get(t.location)?.name));
+  const blank=name=>({name,cut:0,fill:0,need:0,mats:new Map(),tasks:new Set(),locs:new Set()});
   const groups=(R.groups||[]).map(g=>{const role=new Map((g.mats||[]).map(m=>[m.name,m]));
     const rows=areas.map(a=>blank(a.name||'Uten navn')),other=blank('Utenfor områdene'),tot=blank('Totalt');
     for(const t of leaves){const m=get(t.material),def=m&&role.get(m.name);if(!def)continue;const f=+def.f>0?+def.f:1,sp=tpBalSplit(t,G);
       const add=(row,q)=>{if(!q)return;const ref=def.role==='fill'?q/f:q*f;if(def.role==='fill'){row.fill+=q;row.need+=ref}else row.cut+=ref;
-        let r=row.mats.get(m.name);if(!r)row.mats.set(m.name,r={name:m.name,role:def.role,unit:m.unit||'',f,qty:0,ref:0,n:0});r.qty+=q;r.ref+=ref;r.n++;row.tasks.add(t._id)};
+        let r=row.mats.get(m.name);if(!r)row.mats.set(m.name,r={name:m.name,role:def.role,unit:m.unit||'',f,qty:0,ref:0,n:0});r.qty+=q;r.ref+=ref;r.n++;row.tasks.add(t._id);row.locs.add(get(t.location)?.name||'(uten location)')};
       sp.out.forEach(o=>{add(rows[o.ai],o.qty);add(tot,o.qty)});if(sp.rest){add(other,sp.rest);add(tot,sp.rest)}}
-    const fin=r=>({name:r.name,cut:r.cut,fill:r.fill,need:r.need,bal:r.cut-r.need,n:r.tasks.size,mats:[...r.mats.values()].sort((a,b)=>(a.role===b.role?0:a.role==='cut'?-1:1)||b.ref-a.ref)});
+    const fin=r=>({name:r.name,cut:r.cut,fill:r.fill,need:r.need,bal:r.cut-r.need,n:r.tasks.size,locs:[...r.locs].sort((a,b)=>a.localeCompare(b,'nb',{numeric:true})),mats:[...r.mats.values()].sort((a,b)=>(a.role===b.role?0:a.role==='cut'?-1:1)||b.ref-a.ref)});
     return {id:g.id,name:g.name||'Gruppe',rows:rows.map(fin),other:fin(other),total:fin(tot),missing:(g.mats||[]).filter(x=>!M.has(x.name)).map(x=>x.name)}});
   const used=new Set((R.groups||[]).flatMap(g=>(g.mats||[]).map(m=>m.name)));
   const unused=[...M.values()].filter(r=>TP_VOL(r.unit)&&r.qty>0&&!used.has(r.name)).sort((a,b)=>b.qty-a.qty).map(r=>({name:r.name,unit:r.unit,usage:r.usage,qty:r.qty,coef:r.coef}));
-  return {groups,side:G.side.map(s=>s.map(x=>x.name)),miss:G.miss,unused}}
+  return {groups,side:G.side.map(s=>s.map(x=>x.name)),geo:new Set(G.side.flat().filter(x=>x.geo).map(x=>x.name)),miss:G.miss,unused,G}}
 
 /* ---------- the file's own reports (presentation__Report). Generic: rows of tasks or hauls, group by, sums, cross table. hauled/unhauled are computed from the hauls ---------- */
 const TP_RCLS={'5b3a000f-0674-57e0-8456-d15af1877117':'task','85742dd7-a1b3-5d1a-a8de-4c085441b10c':'haul','48a21772-9932-46d1-9051-59e07dc3910d':'actual'};
