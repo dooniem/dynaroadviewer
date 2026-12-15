@@ -27,26 +27,37 @@ async function ppFetch(chain,onProg){const todo=chain.filter(c=>!ppCached(c.name
 function ppX(){const X=repLast?.X;if(!X||!String(ppArea).startsWith('loc:'))return X;const nm=ppArea.slice(4),l=MAP?.locs?.find(l=>l.name===nm&&l.cl.length>1);if(!l)return X;
   const ss=l.cl.map(p=>p[0]),s0=Math.min(...ss),s1=Math.max(...ss),c={id:l.id,name:l.name,l,s0,s1,base:0,rev:false};
   return {chain:[c],pos:(n,st)=>n===l.name&&st!==''&&st!=null&&isFinite(+st)?Math.max(0,Math.min(s1-s0,+st-s0)):null,tot:s1-s0,bounds:[0,s1-s0],cuts:[],areas:[{name:l.name}],skip:X.skip,split:true,single:true}}
+async function ppGetTerrain(again){const X=ppX();if(again)X.chain.forEach(c=>localStorage.removeItem(ppKey(c.name)));ppBusy='Henter terreng …';ppBar();
+  try{const n=await ppFetch(X.chain,(d,t)=>{ppBusy=`Henter terreng … ${Math.round(d/t*100)} %`;const sp=$('#rppbar .ppst');if(sp)sp.textContent=ppBusy});repNote(n?'Terrenghøyder hentet fra Kartverket':'Terrenget var allerede hentet')}
+  catch(e){repNote(e.message)}finally{ppBusy=null;ppBar();ppDraw()}}
 function ppBar(){const X0=repLast?.X,bar=$('#rppbar');if(!X0?.chain?.length){bar.innerHTML='';return}
   const mainN=new Set(X0.chain.map(c=>c.name)),side=[...new Set((repLast?.B?.side||[]).flat())],others=(MAP?.locs||[]).filter(l=>l.cl.length>1&&l.name&&!mainN.has(l.name)&&!X0.skip.includes(l.name)).map(l=>l.name);
   const sideL=side.filter(n=>others.includes(n)).sort((a,b)=>a.localeCompare(b,'nb',{numeric:true})),restL=others.filter(n=>!side.includes(n)).sort((a,b)=>a.localeCompare(b,'nb',{numeric:true}));
   if(String(ppArea).startsWith('loc:')?!others.includes(ppArea.slice(4)):ppArea!=='all'&&!(+ppArea<X0.bounds.length-1))ppArea='all';
   const X=ppX(),have=X.chain.filter(c=>ppCached(c.name)).length,all=X.chain.length;
   bar.innerHTML=`<select id="ppsel" aria-label="Område eller location i masseprofilet"><optgroup label="Hovedlinja"><option value="all">Hele hovedlinja</option>${X0.areas.map((a,i)=>i<X0.bounds.length-1?`<option value="${i}">${esc(a.name)}</option>`:'').join('')}</optgroup>${sideL.length?`<optgroup label="Sideveger">${sideL.map(n=>`<option value="loc:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:''}${restL.length?`<optgroup label="Andre locations">${restL.map(n=>`<option value="loc:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:''}</select>
-    <span>${ppBusy?esc(ppBusy):have===all?'Terreng: Kartverket høydedata':have?`Terreng for ${have} av ${all} locations`:X.single?'Ingen terrengdata for denne locationen ennå':'Ingen terrengdata ennå'}</span><span class="grow"></span>
- ${X.single?'':`<label class="ppchk"><input type="checkbox" id="ppsv" ${ppSv?'checked':''}> Sideveger</label><label class="ppchk" ${ppSv?'':'hidden'}><input type="checkbox" id="ppsvn" ${ppSvN?'checked':''}> Navn</label>`}
-    <label class="ppchk"><input type="checkbox" id="ppk" ${ppKon?'checked':''}> Konstruksjoner</label><select id="ppkv" aria-label="Plassering av kulverter" ${ppKon?'':'hidden'}><option value="bunn">Kulvert i bunn av fyllingen</option><option value="topp">Kulvert i flukt med traubunn</option></select>
-    <label class="ppchk"><input type="checkbox" id="ppov" ${ppOver?'checked':''}> Lag over traubunn</label>
-    ${ppBusy?'':`<button type="button" class="btn" id="ppget">${have===all?'Hent terreng på nytt':'Hent terreng'}</button>`}`;
-  const sv=$('#ppsv');if(sv){sv.onchange=e=>{ppSv=e.target.checked;store.set('dv-ppsv',ppSv?'1':'0');ppBar();ppDraw()};$('#ppsvn').onchange=e=>{ppSvN=e.target.checked;store.set('dv-ppsvn',ppSvN?'1':'0');ppDraw()}}
-  $('#ppk').onchange=e=>{ppKon=e.target.checked;store.set('dv-ppk',ppKon?'1':'0');ppBar();ppDraw()};const kv=$('#ppkv');kv.value=ppKulv;kv.onchange=()=>{ppKulv=kv.value;store.set('dv-ppkv',ppKulv);ppDraw()};
-  $('#ppov').onchange=e=>{ppOver=e.target.checked;store.set('dv-ppov',ppOver?'1':'0');ppDraw()};
+    <div class="grp" role="group" aria-label="Tid i masseprofilet"><button type="button" class="btn${ppTm?'':' on'}" id="ppall" aria-pressed="${!ppTm}" title="Vis alt som er planlagt, som om det er ferdig utført">Komplett</button><button type="button" class="btn${ppTm?' on':''}" id="pptime" aria-pressed="${ppTm}" title="Gå gjennom planen periode for periode: hva er gravd og fylt, og hva skjer i perioden">I tid</button></div>
+    <select id="pphaul" aria-label="Massetransport i profilet" title="Piler for massetransport, samlet per skjæring og fylling"><option value="off">Transport: av</option><option value="top">Transport: største strømmer</option><option value="sel">Transport: bare valgt kropp</option></select>
+    <span class="ppst">${ppBusy?esc(ppBusy):have===all?'Terreng: Kartverket':have?`Terreng for ${have} av ${all}`:'Uten terreng'}</span><span class="grow"></span>
+    <button type="button" class="btn${ppMapOn?' on':''}" id="ppmapb" aria-pressed="${ppMapOn}" title="Vis et lite kart som viser hvor på linja profilet er">Kartblad</button><button type="button" class="btn${ppSide?' on':''}" id="ppsideb" aria-pressed="${ppSide}" title="Vis tabellen med aktiviteter og transport ved siden av profilet">Tabell</button>
+    <button type="button" class="btn" id="ppvis" popovertarget="ppvmenu" title="Sideveger, konstruksjoner og lag over traubunn">Vis ▾</button>
+    ${ppBusy||have===all?'':`<button type="button" class="btn" id="ppget" title="Hent terrenghøyder fra Kartverket for hele linja">Hent terreng</button>`}`;
+  $('#ppall').onclick=()=>{if(!ppTm)return;ppTm=false;store.set('dv-pptm','0');if(ppPlay){clearInterval(ppPlay);ppPlay=null}ppBar();ppDraw()};$('#pptime').onclick=()=>{if(ppTm)return;ppTm=true;store.set('dv-pptm','1');ppBar();ppDraw()};
+  const hs=$('#pphaul');hs.value=ppHaul;hs.onchange=()=>{ppHaul=hs.value;store.set('dv-pphaul',ppHaul);ppDraw()};
+  $('#ppmapb').onclick=()=>{ppMapOn=!ppMapOn;store.set('dv-ppmap',ppMapOn?'1':'0');ppBar();requestAnimationFrame(()=>ppDraw())};$('#ppsideb').onclick=()=>{ppSide=!ppSide;store.set('dv-ppside',ppSide?'1':'0');ppSideSig='';ppBar();requestAnimationFrame(()=>ppDraw())};
+  $('#rppmapw').hidden=!ppMapOn;$('#rppside').hidden=!ppSide;$('#rppcol').hidden=!ppMapOn&&!ppSide;ppTimeBar();
   const s=$('#ppsel');s.value=String(ppArea);s.onchange=()=>{ppArea=s.value;store.set('dv-rparea',ppArea);ppBar();ppDraw()};
-  const g=$('#ppget');if(g)g.onclick=async()=>{if(have===all)X.chain.forEach(c=>localStorage.removeItem(ppKey(c.name)));ppBusy='Henter terreng …';ppBar();
-    try{const n=await ppFetch(X.chain,(d,t)=>{ppBusy=`Henter terreng … ${Math.round(d/t*100)} %`;const sp=$('#rppbar span');if(sp)sp.textContent=ppBusy});repNote(n?'Terrenghøyder hentet fra Kartverket':'Terrenget var allerede hentet')}
-    catch(e){repNote(e.message)}finally{ppBusy=null;ppBar();ppDraw()}};
+  const g=$('#ppget');if(g)g.onclick=()=>ppGetTerrain(false);
   const Mo=ppModel(X),tun=Mo.tun.v>0?' Tunnelen er tegnet som et hull med såle på traubunn og høyde lik tverrsnittet delt på bredden.':'';
-  $('#rppcap').innerHTML=`<span class="pplg">${Object.entries(PPC).filter(([k])=>k!=='ov'||ppOver).map(([k,[n,c]])=>`<span><i style="background:${c}${k==='tun'?';outline:1px solid #888':''}${k==='hs'?';background-image:repeating-linear-gradient(135deg,#fff8 0 1px,transparent 1px 4px)':''}"></i>${n}</span>`).join('')}<span><i class="tb"></i>Traubunn</span><span><i class="tb est"></i>Anslått</span>${ppSv&&!X.single?'<span><i style="width:7px;height:7px;border-radius:50%;background:#2f6fdf"></i>Sideveg som krysser</span><span><i style="height:3px;background:#2f6fdf"></i>Sideveg langs linja</span>':''}</span> Volum per meter delt på bredden til locationen, med skråning 1:1,5 i fylling, 1:2 i jord og 10:1 i fjell. Vegetasjon er et 20 cm topplag. Høyden er overdrevet.${X.chain.some(c=>!ppCached(c.name))?' Uten høydedata ligger traubunn flatt på 0, og terrenget (stiplet) er utledet fra massene: skjæring over linja, fylling under.':''}${tun}`}
+  $('#rppcap').innerHTML=`<span class="pplg">${Object.entries(PPC).filter(([k])=>k!=='ov'||ppOver).map(([k,[n,c]])=>`<span><i style="background:${c}${k==='tun'?';outline:1px solid #888':''}${k==='hs'?';background-image:repeating-linear-gradient(135deg,#fff8 0 1px,transparent 1px 4px)':''}"></i>${n}</span>`).join('')}${ppTm?`<span><i style="background:${PPACC}"></i>Utføres i perioden</span><span><i style="background:#9fb0c92e;outline:1px dashed #9fb0c9"></i>Gravd ut / ikke fylt ennå</span>`:''}${ppHaul!=='off'?'<span><i style="height:3px;background:var(--acc)"></i>Massetransport</span>':''}<span><i class="tb"></i>Traubunn</span><span><i class="tb est"></i>Anslått</span>${ppSv&&!X.single?'<span><i style="width:7px;height:7px;border-radius:50%;background:#2f6fdf"></i>Sideveg som krysser</span><span><i style="height:3px;background:#2f6fdf"></i>Sideveg langs linja</span>':''}</span> Volum per meter delt på bredden til locationen, med skråning 1:1,5 i fylling, 1:2 i jord og 10:1 i fjell. Vegetasjon er et 20 cm topplag. Høyden er overdrevet.${X.chain.some(c=>!ppCached(c.name))?' Uten høydedata ligger traubunn flatt på 0, og terrenget (stiplet) er utledet fra massene: skjæring over linja, fylling under.':''}${tun}`}
+{const m=$('#ppvmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;const X=ppX();const b=$('#ppvis')?.getBoundingClientRect();if(b){m.style.top=(b.bottom+6)+'px';m.style.left=Math.max(8,Math.min(innerWidth-288,b.right-280))+'px'}
+  m.innerHTML=`<div class="mlh"><b>Vis i masseprofilet</b></div><div class="shl">${X?.single?'':`<label class="mi"><input type="checkbox" id="ppsv" ${ppSv?'checked':''}><span class="ml"><span>Sideveger</span><small>Prikk der de krysser, strek under traubunn der de går langs</small></span></label><label class="mi" ${ppSv?'':'hidden'}><input type="checkbox" id="ppsvn" ${ppSvN?'checked':''}><span class="ml"><span>Navn på sideveger</span></span></label>`}
+    <label class="mi"><input type="checkbox" id="ppk" ${ppKon?'checked':''}><span class="ml"><span>Konstruksjoner</span><small>K-nummer, bru, viltovergang, kulvert, portal</small></span></label><label class="mi" ${ppKon?'':'hidden'}><span class="ml"><span>Kulvert</span><select id="ppkv" aria-label="Plassering av kulverter"><option value="bunn">I bunn av fyllingen</option><option value="topp">I flukt med traubunn</option></select></span></label>
+    <label class="mi"><input type="checkbox" id="ppov" ${ppOver?'checked':''}><span class="ml"><span>Lag over traubunn</span><small>Forsterkningslag, bærelag og dekke</small></span></label>${X&&X.chain.every(c=>ppCached(c.name))?`<button type="button" class="mi" id="ppget2"><span class="ml"><span>Hent terreng på nytt</span><small>Terrenget er lagret i nettleseren fra Kartverket</small></span></button>`:''}</div>`;
+  const g2=$('#ppget2');if(g2)g2.onclick=()=>{m.hidePopover();ppGetTerrain(true)};
+  const sv=$('#ppsv');if(sv){sv.onchange=e=>{ppSv=e.target.checked;store.set('dv-ppsv',ppSv?'1':'0');$('#ppsvn').closest('label').hidden=!ppSv;ppBar();ppDraw()};$('#ppsvn').onchange=e=>{ppSvN=e.target.checked;store.set('dv-ppsvn',ppSvN?'1':'0');ppDraw()}}
+  $('#ppk').onchange=e=>{ppKon=e.target.checked;store.set('dv-ppk',ppKon?'1':'0');$('#ppkv').closest('label').hidden=!ppKon;ppDraw()};const kv=$('#ppkv');kv.value=ppKulv;kv.onchange=()=>{ppKulv=kv.value;store.set('dv-ppkv',ppKulv);ppDraw()};
+  $('#ppov').onchange=e=>{ppOver=e.target.checked;store.set('dv-ppov',ppOver?'1':'0');ppBar();ppDraw()}})}
 // terrain as [[pos,z]] along the main line, between a and b (positions)
 function ppTerrain(X,a,b,bins){const out=[];X.chain.forEach(c=>{const T=ppCached(c.name);if(!T){const pts=(bins||[]).filter(x=>x.c===c&&x.p>=a-1e-6&&x.p<=b+1e-6).map(x=>[x.p,x.z]);if(pts.length)out.push({c,pts,est:true});return}const seg=[];T.pts.forEach(([st,z])=>{const p=X.pos(c.name,st);if(p!=null&&p>=a-1e-6&&p<=b+1e-6)seg.push([p,z])});seg.sort((u,v)=>u[0]-v[0]);if(seg.length)out.push({c,pts:seg})});return out}
 /* --- the mass model: volumes per metre in short bins along the main line, stacked into layers, and a traubunn line ---
@@ -61,14 +72,14 @@ function ppClass(name,usage){const n=String(name||'').toLowerCase().trim();if(us
   if(/forsterk|bærelag|bindlag|slitelag|asfalt|frostsikr|^[567]\d(\.|\s|$)/.test(n))return 'ov';if(/jord|løsmass|matjord/.test(n))return 'fjo';return 'fst'}
 const ppH=(A,w,s)=>A<=0?0:s<1e-6?A/w:(-w+Math.sqrt(w*w+4*s*A))/(2*s);
 function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.chain.map(c=>c.name+(ppCached(c.name)?.t||0)).join('|'),X.skip.join('|')].join('#');if(PPM?.key===key&&PPM.src===repLast)return PPM;
-  const A=TP.A,get=k=>A.by.get(k),M=tpMatInfo(A),keep=repKeep(),ex=new Set(X.skip),bins=[],tun={v:0,u:''};
+  const A=TP.A,get=k=>A.by.get(k),M=tpMatInfo(A),keep=repKeep(),ex=new Set(X.skip),bins=[],tun={v:0,u:''},used=new Set();
   X.chain.forEach(c=>{if(ex.has(c.name))return;const len=c.s1-c.s0,dx=Math.max(1,len/Math.max(50,Math.min(1200,len/2))),n=Math.max(1,Math.ceil(len/dx)),T=ppCached(c.name)?.pts||[];
     const zAt=st=>{if(!T.length)return null;if(st<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(st<=T[i][0]){const f=(st-T[i-1][0])/((T[i][0]-T[i-1][0])||1);return T[i-1][1]+(T[i][1]-T[i-1][1])*f}return T.at(-1)[1]};
     for(let k=0;k<n;k++){const s0=c.s0+k*len/n,s1=c.s0+(k+1)*len/n,m=(s0+s1)/2;bins.push({c,s0,s1,len:s1-s0,p:X.pos(c.name,m),z:zAt(m),w:+c.l.width>0?+c.l.width:10,a:{},t:{}})}});
   const byLoc=new Map();bins.forEach((b,i)=>{if(!byLoc.has(b.c.id))byLoc.set(b.c.id,[]);byLoc.get(b.c.id).push(b)});
   tpLeaves(A).forEach(t=>{if(keep&&!keep(t))return;const L=byLoc.get(t.location);if(!L)return;const m=get(t.material),info=m&&M.get(m.name),cl=info&&ppClass(m.name,info.usage);if(!cl)return;
     (t.intervals||[]).forEach(v=>{const lo=Math.min(v[0],v[1]),hi=Math.max(v[0],v[1]),q=+v[2]||0;if(hi<=lo||!q)return;if(cl==='tun'){tun.v+=q*(hi-lo);tun.u=info.unit}
-      L.forEach(b=>{const o=Math.min(hi,b.s1)-Math.max(lo,b.s0);if(o<=0)return;b.a[cl]=(b.a[cl]||0)+q*o/b.len;(b.t[cl]=b.t[cl]||new Set()).add(t._id);b.u=b.u||{};b.u[cl]=info.unit})})});
+      L.forEach(b=>{const o=Math.min(hi,b.s1)-Math.max(lo,b.s0);if(o<=0)return;b.a[cl]=(b.a[cl]||0)+q*o/b.len;(b.t[cl]=b.t[cl]||new Set()).add(t._id);b.ta=b.ta||{};(b.ta[cl]=b.ta[cl]||{})[t._id]=((b.ta[cl]||{})[t._id]||0)+q*o/b.len;b.u=b.u||{};b.u[cl]=info.unit;used.add(t._id)})})});
   bins.sort((u,v)=>u.p-v.p);
   // layers and traubunn per bin
   // no terrain (no coordinates, or no height data): keep traubunn flat at 0 and put the ground where the masses say it is:
@@ -88,7 +99,7 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
   // light smoothing of traubunn (a road line is smooth)
   const sm=bins.map((b,i)=>{let s=0,n=0;for(let k=Math.max(0,i-2);k<=Math.min(bins.length-1,i+2);k++){if(bins[k].c!==b.c)continue;s+=bins[k].tb;n++}return s/n});bins.forEach((b,i)=>b.tb=sm[i]);
   // halvskjæring: rock down to traubunn, fill up to traubunn from below; plain fill: fill body from the dug bottom up to traubunn
-  bins.forEach(b=>{const a=b.a;if(b.hs){const top=b.L.fj?b.L.fj[0]:(b.z??0);delete b.L.fj;b.L.hs=[Math.max(top,b.tb),Math.min(top,b.tb)];b.a.hs=1;b.t.hs=new Set([...(b.t.fj||[]),...(b.t.fst||[]),...(b.t.fjo||[])])}
+  bins.forEach(b=>{const a=b.a;if(b.hs){const top=b.L.fj?b.L.fj[0]:(b.z??0);delete b.L.fj;b.L.hs=[Math.max(top,b.tb),Math.min(top,b.tb)];b.a.hs=1;b.t.hs=new Set([...(b.t.fj||[]),...(b.t.fst||[]),...(b.t.fjo||[])]);b.ta=b.ta||{};b.ta.hs={};['fj','fst','fjo'].forEach(k=>Object.entries(b.ta[k]||{}).forEach(([id,v])=>b.ta.hs[id]=(b.ta.hs[id]||0)+v))}
     else if(b.F){const lo=(b.z??0)-(a.veg?.2:0)-ppH((a.myr||0)+(a.jo||0),b.w,PPS.soil),fc=(a.fst||0)>=(a.fjo||0)?'fst':'fjo';b.L[fc]=[b.tb,lo]}
     if(a.ov)b.L.ov=[b.tb+ppH(a.ov,b.w,PPS.fill),b.tb];
     // tunnel: a hole in the rock, floor on traubunn, height = cross-section / width
@@ -108,19 +119,144 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
       const p=X.pos(c.name,+o.stationTo);if(p==null)return;const w=Math.max(15,(+c.l.width||10)/2+10);let lo=Infinity,hi=-Infinity,along=0;
       if(sl.cl.length>1){const hits=sl.cl.map(q=>near(q[1],q[2])).filter(h=>h&&h.d<w);hits.forEach(h=>{const hp=X.pos(h.c.name,h.st);if(hp!=null){lo=Math.min(lo,hp);hi=Math.max(hi,hp)}});along=isFinite(lo)?hi-lo:0}
       sroads.push({name:sl.name,id:sl.id,p,lo:along>40?lo:p,hi:along>40?hi:p,along:along>40})})}
-  PPM={key,src:repLast,bins,tun,kons,sroads};return PPM}
+  // time span of the tasks in the profile (for the «I tid» slider)
+  let tmin=Infinity,tmax=-Infinity;used.forEach(id=>{const t=get(id),t0=tpTime(t?.startTime),t1=tpTime(t?.finishTime);if(isFinite(t0))tmin=Math.min(tmin,t0);if(isFinite(t1))tmax=Math.max(tmax,t1)});
+  // hauls (domain__Haul: parent = source task, destination = receiving task) with both ends placed on the line where possible
+  const hauls=[],ep=(id,st)=>{const t=get(id);if(!t)return null;const c=X.chain.find(c=>c.id===t.location),ln=c?c.name:get(t.location)?.name||'?';let p=null;
+    if(c&&!ex.has(c.name)){const s=isFinite(+st)&&st!==null&&st!==''?+st:(()=>{const v=(t.intervals||[]).flatMap(v=>[+v[0],+v[1]]).filter(isFinite);return v.length?(Math.min(...v)+Math.max(...v))/2:null})();p=s==null?null:X.pos(c.name,s)}
+    const sr=!c?sroads.find(r=>r.id===t.location):null;return {id,loc:ln,on:!!c,p,jp:sr?sr.p:null}};
+  [...A.by.values()].forEach(o=>{if(o._cls!=='domain__Haul')return;const q=+o.quantity||0;if(q<=0)return;const st=get(o.parent),dt=get(o.destination);if(!st||!dt)return;if(keep&&!keep(st)&&!keep(dt))return;
+    const s=ep(o.parent,o.sourceCenterStation),d=ep(o.destination,o.destinationCenterStation);if(!s||!d)return;if(!s.on&&!d.on)return;const sm=get(o.sourceMaterial??st.material);hauls.push({s,d,q,dist:+o.distance||0,u:sm?(M.get(sm.name)?.unit||''):''})});
+  PPM={key,src:repLast,bins,tun,kons,sroads,tmin,tmax,hauls};return PPM}
+/* --- Masseprofil i tid: periods to step through, progress per bin from each task's own time-location line --- */
+let ppTm=store.get('dv-pptm')==='1',ppPer=store.get('dv-ppper')||'m',ppPi=null,ppPlay=null,ppHaul=store.get('dv-pphaul')||'top',ppSide=store.get('dv-ppside')!=='0',ppSel=null,ppHl=null,ppArcs=[],PPACT=null,ppSideSig='';
+const PPACC='#e8590c',PPCUT=new Set(['veg','myr','jo','fj','tun','hs']),PPPER={w:'1 uke','2w':'2 uker',m:'1 måned',q:'1 kvartal'};
+function ppPerStart(t,per){const d=new Date(t),y=d.getUTCFullYear(),m=d.getUTCMonth();if(per==='m')return Date.UTC(y,m,1);if(per==='q')return Date.UTC(y,m-m%3,1);return Date.UTC(y,m,d.getUTCDate())-((d.getUTCDay()+6)%7)*DAY}
+function ppPerAdd(t,per,n){if(per==='w'||per==='2w')return t+(per==='w'?7:14)*n*DAY;const d=new Date(t);return Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+n*(per==='q'?3:1),1)}
+const ppWeek=t=>{const d=new Date(t),th=t+(3-(d.getUTCDay()+6)%7)*DAY,y=new Date(th).getUTCFullYear();return [y,Math.floor((th-Date.UTC(y,0,1))/DAY/7)+1]};
+function ppPeriods(Mo){if(!isFinite(Mo.tmin))return null;const P0=ppPerStart(Mo.tmin,ppPer);let n=1;while(ppPerAdd(P0,ppPer,n)<Mo.tmax&&n<3000)n++;return {P0,n,at:i=>[ppPerAdd(P0,ppPer,i),ppPerAdd(P0,ppPer,i+1)]}}
+function ppPerLabel(D0,D1){if(ppPer==='m'){const s=new Date(D0).toLocaleString('nb-NO',{month:'long',year:'numeric',timeZone:'UTC'});return s[0].toUpperCase()+s.slice(1)}
+  if(ppPer==='q'){const d=new Date(D0);return (Math.floor(d.getUTCMonth()/3)+1)+'. kvartal '+d.getUTCFullYear()}const [y,w]=ppWeek(D0);return ppPer==='w'?`Uke ${w} ${y}`:`Uke ${w}–${ppWeek(D0+7*DAY)[1]} ${y}`}
+// the current window [D0,D1) or null when showing the complete profile
+function ppWin(Mo){if(!ppTm)return null;const P=ppPeriods(Mo);if(!P)return null;if(ppPi==null){ppPi=0;const now=Date.now();for(let i=0;i<P.n;i++)if(P.at(i)[0]<=now&&P.at(i)[1]>now){ppPi=i;break}}
+  ppPi=Math.max(0,Math.min(P.n-1,ppPi));const [D0,D1]=P.at(ppPi);return {D0,D1,P}}
+function ppActs(){if(PPACT?.A===TP.A&&PPACT.lay===lsel.value)return PPACT.m;const m=new Map();try{tpBuild(TP.A,lsel.value,null,{all:true}).activities.forEach(a=>m.set(String(a.id),a))}catch(e){}PPACT={A:TP.A,lay:lsel.value,m};return m}
+// progress of one task in [D0,D1): line tasks by their front (follows the work calendar), blocks evenly over their duration
+function ppProg(id,D0,D1){const t=TP.A.by.get(id);if(!t)return {fd:0,fw:0,blk:true};const a=ppActs().get(String(id)),t0=a?.info?.t0??tpTime(t.startTime),t1=a?.info?.t1??tpTime(t.finishTime);
+  if(!isFinite(t0)||!isFinite(t1))return {fd:0,fw:0,blk:true,nod:true};const f=x=>Math.max(0,Math.min(1,(x-t0)/((t1-t0)||1)));
+  if(D1<=t0)return {fd:0,fw:0,blk:true,t0,t1};if(D0>=t1)return {fd:1,fw:0,blk:true,t0,t1};
+  if(!a?.ptsS||a.kind==='block'||t.order===2||t.mustHaul===false)return {fd:f(D1),fw:f(D1)-f(Math.max(D0,t0)),blk:true,t0,t1};
+  const st=a.ptsS[0][0],e=a.ptsS.at(-1)[0],f0=D0>t0?frontAt(a,D0):st,f1=D1<t1?frontAt(a,D1):e;return {done:[Math.min(st,f1),Math.max(st,f1)],win:[Math.min(f0,f1),Math.max(f0,f1)],t0,t1,fd:f(D1),fw:f(D1)-f(Math.max(D0,t0))}}
+// per bin and class: share done before the window (pre), inside it (win), and what is left
+function ppTimeState(Mo,W){const key=W.D0+'|'+W.D1;if(Mo.tsKey===key)return;const P=new Map(),pg=id=>{if(!P.has(id))P.set(id,ppProg(id,W.D0,W.D1));return P.get(id)};
+  Mo.bins.forEach(b=>{b.fd={};b.fw={};Object.entries(b.ta||{}).forEach(([cl,m])=>{let tot=0,fd=0,fw=0;Object.entries(m).forEach(([id,v])=>{const g=pg(id);tot+=v;
+    if(g.blk){fd+=v*g.fd;fw+=v*g.fw}else{const ov=r=>Math.max(0,Math.min(r[1],b.s1)-Math.max(r[0],b.s0))/b.len;fd+=v*ov(g.done);fw+=v*ov(g.win)}});if(tot>0){b.fd[cl]=Math.min(1,fd/tot);b.fw[cl]=Math.min(b.fd[cl],fw/tot)}})});
+  Mo.prog=P;Mo.tsKey=key}
+function ppTimeBar(){const el=$('#rpptime');const X=ppX();if(!el)return;if(!ppTm||!X?.chain?.length||!TP){el.hidden=true;return}const Mo=ppModel(X),W=ppWin(Mo);el.hidden=false;
+  if(!W){el.innerHTML='<span>Aktivitetene i profilet har ingen datoer.</span>';return}
+  if(!el.firstChild||!$('#pptr')){el.innerHTML=`<button type="button" class="btn ib" id="ppprev" aria-label="Forrige periode" title="Forrige periode"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M12 5l-5 5 5 5"/></svg></button><button type="button" class="btn ib" id="ppplay" aria-label="Spill av" title="Spill av periode for periode">${PLAYI}</button><button type="button" class="btn ib" id="ppnext" aria-label="Neste periode" title="Neste periode"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M8 5l5 5-5 5"/></svg></button><input type="range" id="pptr" min="0" step="1" aria-label="Periode i masseprofilet"><b id="pptl"></b><select id="ppper" aria-label="Lengde på perioden">${Object.entries(PPPER).map(([k,v])=>`<option value="${k}">Periode: ${v}</option>`).join('')}</select><span id="ppts" class="ppts"></span>`;
+    const go=i=>{ppPi=i;ppTimeBar();ppDraw()};$('#ppprev').onclick=()=>go(ppPi-1);$('#ppnext').onclick=()=>go(ppPi+1);$('#pptr').oninput=e=>go(+e.target.value);
+    $('#ppper').onchange=e=>{const W0=ppWin(ppModel(ppX()));ppPer=e.target.value;store.set('dv-ppper',ppPer);ppPi=null;if(W0){const P=ppPeriods(ppModel(ppX()));for(let i=0;i<P.n;i++)if(P.at(i)[1]>W0.D0){ppPi=i;break}}ppTimeBar();ppDraw()};
+    $('#ppplay').onclick=()=>{const b=$('#ppplay');if(ppPlay){clearInterval(ppPlay);ppPlay=null;b.innerHTML=PLAYI;b.setAttribute('aria-label','Spill av');return}const P=ppWin(ppModel(ppX()))?.P;if(!P)return;if(ppPi>=P.n-1)ppPi=0;b.innerHTML=PAUSEI;b.setAttribute('aria-label','Pause');
+      ppPlay=setInterval(()=>{const P=ppWin(ppModel(ppX()))?.P;if(!P||ppPi>=P.n-1||$('#rpprw').hidden||!ppTm){clearInterval(ppPlay);ppPlay=null;const bb=$('#ppplay');if(bb){bb.innerHTML=PLAYI;bb.setAttribute('aria-label','Spill av')}return}ppPi++;ppTimeBar();ppDraw()},900)}}
+  const r=$('#pptr');r.max=W.P.n-1;r.value=ppPi;$('#ppper').value=ppPer;$('#ppprev').disabled=ppPi<=0;$('#ppnext').disabled=ppPi>=W.P.n-1;
+  $('#pptl').textContent=ppPerLabel(W.D0,W.D1);$('#pptl').title=fmtD(W.D0)+' – '+fmtD(W.D1-DAY)}
+/* --- Massetransport: hauls summed per pair of bodies (source body → receiving body, or a location off the line), few arrows --- */
+const ppN=v=>Math.round(v).toLocaleString('nb-NO');
+function ppStOf(x,p){return x.c.rev?x.c.s1-(p-x.c.base):x.c.s0+(p-x.c.base)}
+function ppBodyLabel(B){const f=B.bins[0],e=B.bins.at(-1),s0=ppStOf(f,f.p-f.len/2),s1=ppStOf(e,e.p+e.len/2),locs=[...new Set(B.bins.map(x=>x.c.name))];return PPC[B.cl][0]+' pel '+ppN(Math.min(s0,s1))+'–'+ppN(Math.max(s0,s1))+(ppX()?.chain?.length>1?' ('+locs.join(', ')+')':'')}
+function ppAreaAt(X,p){if(!X.bounds||X.single)return '';let i=0;while(i<X.bounds.length-2&&p>X.bounds[i+1])i++;return X.areas[i]?.name||''}
+// share of a haul that falls in the window: overlap of the window with the time both tasks run (or the source task's time)
+function ppHaulF(h,W){if(!W)return 1;const s=ppProg(h.s.id,W.D0,W.D1),d=ppProg(h.d.id,W.D0,W.D1);if(s.nod||!isFinite(s.t0))return 0;let i0=Math.max(s.t0,isFinite(d.t0)?d.t0:s.t0),i1=Math.min(s.t1,isFinite(d.t1)?d.t1:s.t1);if(!(i1>i0)){i0=s.t0;i1=s.t1}
+  if(i1<=i0)return i0>=W.D0&&i0<W.D1?1:0;return Math.max(0,Math.min(i1,W.D1)-Math.max(i0,W.D0))/(i1-i0)}
+function ppPairs(Mo,X,a,b,W,bodies){const node=e=>{if(e.on){if(e.p==null)return {key:'l:'+e.loc,label:e.loc,p:null};if(e.p<a-1e-6||e.p>b+1e-6){const nm=ppAreaAt(X,e.p);return {key:'o:'+nm+(e.p<a?'L':'R'),label:nm||'utenfor utsnittet',edge:e.p<a?-1:1}}
+      const inB=B=>e.p>=B.p0-1e-6&&e.p<=B.p1+1e-6,B=bodies.find(B=>B.tasks.has(e.id)&&inB(B))||bodies.find(B=>B.tasks.has(e.id)&&Math.min(Math.abs(e.p-B.p0),Math.abs(e.p-B.p1))<50);
+      if(B)return {key:'b'+bodies.indexOf(B),B,label:ppBodyLabel(B)};const x=X.chain.find(c=>c.name===e.loc);return {key:'p:'+e.loc+':'+Math.round(e.p/50),p:e.p,label:e.loc+' pel '+ppN(x?(x.rev?x.s1-(e.p-x.base):x.s0+(e.p-x.base)):e.p)}}
+    return {key:'l:'+e.loc,label:e.loc,p:e.jp!=null&&e.jp>=a&&e.jp<=b?e.jp:null,ext:true}};
+  const M=new Map();(Mo.hauls||[]).forEach(h=>{const S=node(h.s),D=node(h.d);if(S.key===D.key)return;if(S.edge&&D.edge)return;const f=ppHaulF(h,W);if(f<=1e-6)return;const k=S.key+'>'+D.key;
+    const r=M.get(k)||{k,S,D,q:0,qd:0,n:0,u:h.u,tasks:new Map(),list:[]};const q=h.q*f;r.q+=q;r.qd+=q*h.dist;r.n++;r.list.push(h);const tk=h.s.id+'>'+h.d.id;r.tasks.set(tk,(r.tasks.get(tk)||0)+q);M.set(k,r)});
+  return [...M.values()].sort((u,v)=>v.q-u.q)}
+function ppTaskName(id){const t=TP.A.by.get(id);return t?tpTaskName(t,k=>TP.A.by.get(k))||'Aktivitet':'?'}
+// arrows: thickness by quantity, arc height by distance, label with the amount; returns hit shapes
+function ppArrows(g,pairs,geo,o){const out=[];if(!pairs.length)return out;const qmax=Math.max(...pairs.map(p=>p.q)),acc=css('--acc'),ink=css('--ink'),labs=[];
+  const ends=pairs.map(r=>{let A=geo(r.S,null);const B=geo(r.D,A);if(!A&&B)A=geo(r.S,B);return A&&B?{r,A,B}:null}).filter(Boolean);
+  // several arrows on one body: spread their ends along the body, ordered by where the other end is, so they fan out instead of piling up
+  const att=new Map();ends.forEach(e=>[['S','A','B'],['D','B','A']].forEach(([k,me,ot])=>{const N=e.r[k];if(!N.B)return;if(!att.has(N.key))att.set(N.key,[]);att.get(N.key).push({e,me,ox:e[ot][0],N})}));
+  att.forEach(L=>{if(L.length<2||!o.rng)return;const [x0,x1]=o.rng(L[0].N.B);L.sort((u,v)=>u.ox-v.ox);L.forEach((q,i)=>{const x=x0+(x1-x0)*(i+1)/(L.length+1);q.e[q.me]=[x,o.yAt(L[0].N.B,x)]})});
+  ends.forEach(({r,A,B})=>{
+    const hl=ppHl===r.k,w=1.5+5*Math.sqrt(r.q/qmax),dx=B[0]-A[0],h=18+Math.min(70,Math.abs(dx)*.3);let cy=Math.min(A[1],B[1])-h;cy=Math.max(cy,(o.top+6-.25*(A[1]+B[1]))/.5);const cx=(A[0]+B[0])/2;
+    g.save();g.globalAlpha=hl||!ppHl?.85:.25;g.strokeStyle=hl?ink:acc;g.fillStyle=g.strokeStyle;g.lineWidth=w;g.lineCap='round';
+    // stop short of the end so the head sits on the target
+    const tA=.97,ex=(1-tA)**2*A[0]+2*(1-tA)*tA*cx+tA*tA*B[0],ey=(1-tA)**2*A[1]+2*(1-tA)*tA*cy+tA*tA*B[1];g.beginPath();g.moveTo(A[0],A[1]);g.quadraticCurveTo(cx,cy,ex,ey);g.stroke();
+    const ang=Math.atan2(B[1]-cy,B[0]-cx),hs=6+w*1.2;g.beginPath();g.moveTo(B[0],B[1]);g.lineTo(B[0]-hs*Math.cos(ang-.45),B[1]-hs*Math.sin(ang-.45));g.lineTo(B[0]-hs*Math.cos(ang+.45),B[1]-hs*Math.sin(ang+.45));g.closePath();g.fill();g.restore();
+    const px=.25*A[0]+.5*cx+.25*B[0],py=.25*A[1]+.5*cy+.25*B[1],pts=[];for(let i=0;i<=16;i++){const t=i/16;pts.push([(1-t)**2*A[0]+2*(1-t)*t*cx+t*t*B[0],(1-t)**2*A[1]+2*(1-t)*t*cy+t*t*B[1]])}
+    const lab=ppN(r.q)+' '+(r.u||'m³');g.font='600 10.5px Inter,sans-serif';const lw=g.measureText(lab).width+8,lr=[px-lw/2,py-15,px+lw/2,py-1];
+    if(!labs.some(q=>lr[0]<q[2]&&lr[2]>q[0]&&lr[1]<q[3]&&lr[3]>q[1])){labs.push(lr);g.fillStyle='#ffffffe6';g.fillRect(lr[0],lr[1],lw,14);g.fillStyle=hl?ink:acc;g.textAlign='center';g.textBaseline='bottom';g.fillText(lab,px,py-2)}
+    [['S',A],['D',B]].forEach(([k,P_])=>{const N=r[k];if(N.B)return;const t=N.edge?(N.edge<0?'← ':'')+N.label+(N.edge>0?' →':''):N.label;g.font='500 10.5px Inter,sans-serif';const tw=g.measureText(t).width;let x=Math.max(o.l+2,Math.min(o.r-tw-2,P_[0]-tw/2)),y=P_[1]-16;
+      if(!labs.some(q=>x<q[2]&&x+tw>q[0]&&y<q[3]&&y+13>q[1])){labs.push([x,y,x+tw,y+13]);g.fillStyle='#ffffffd9';g.fillRect(x-2,y-1,tw+4,14);g.fillStyle=ink;g.textAlign='left';g.textBaseline='top';g.fillText(t,x,y)}});
+    out.push({r,pts})});return out}
+/* --- side panel: table data for the selected body, or the transports in view --- */
+let ppCtx=null,ppCtx_stats=null;
+function ppSelBody(bodies){if(!ppSel)return null;let best=null,bo=0;bodies.forEach(B=>{if(B.cl!==ppSel.cl)return;const o=Math.min(B.p1,ppSel.p1)-Math.max(B.p0,ppSel.p0);if(o>bo){bo=o;best=B}});return best}
+function ppBodyTasks(B,W){const ks=B.cl==='hs'?['fj','fst','fjo']:[B.cl],m=new Map();B.bins.forEach(x=>ks.forEach(k=>Object.entries(x.ta?.[k]||{}).forEach(([id,v])=>m.set(id,(m.get(id)||0)+v*x.len))));
+  const get=k=>TP.A.by.get(k),M=tpMatInfo(TP.A);return [...m.entries()].map(([id,q])=>{const t=get(id),iv=(t?.intervals||[]).flatMap(v=>[+v[0],+v[1]]).filter(isFinite),mt=get(t?.material),g=W?ppProg(id,W.D0,W.D1):null;
+    let done=null;if(g){if(g.blk)done=g.fd;else{let a=0,d=0;(t.intervals||[]).forEach(v=>{const lo=Math.min(v[0],v[1]),hi=Math.max(v[0],v[1]),L=hi-lo,qq=(+v[2]||0)*L;a+=qq;d+=qq*(L?Math.max(0,Math.min(hi,g.done[1])-Math.max(lo,g.done[0]))/L:0)});done=a?d/a:g.fd}}
+    return {id,name:ppTaskName(id),q,u:mt?(M.get(mt.name)?.unit||''):'',s0:iv.length?Math.min(...iv):null,s1:iv.length?Math.max(...iv):null,t0:tpTime(t?.startTime),t1:tpTime(t?.finishTime),done}}).sort((u,v)=>(u.t0||0)-(v.t0||0))}
+const ppD=t=>isFinite(t)?fmtD(t).replace(/\.(\d\d)(\d\d)$/,'.$2'):'–';
+function ppSideRender(){const el=$('#rppside');if(!el)return;el.hidden=!ppSide;if(!ppSide||!ppCtx)return;const {X,W,bodies,pairs,stats}=ppCtx,selB=ppSelBody(bodies);
+  const sig=JSON.stringify([selB?ppBodyLabel(selB):null,W?.D0,ppArea,pairs.length,pairs.slice(0,40).map(p=>Math.round(p.q)),ppHl,ppTm]);if(sig===ppSideSig)return;ppSideSig=sig;
+  const tr=(rows,cols)=>rows.length?`<table class="ppt"><colgroup>${cols.map(c=>`<col${c[2]?` class="${c[2]}"`:''}>`).join('')}</colgroup><thead><tr>${cols.map(c=>`<th${c[1]?' class="n"':''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`:'';
+  const per=W?ppPerLabel(W.D0,W.D1):'';
+  const pairRow=(r,cols)=>`<tr data-k="${esc(r.k)}"${ppHl===r.k?' class="on"':''}>${cols.map(c=>c).join('')}</tr>`;
+  if(selB){const T=ppBodyTasks(selB,W),vols=Object.entries(selB.vols).map(([k,v])=>`${ppN(v)} ${k.split('|')[1]}${selB.cl==='hs'?' '+k.split('|')[0].toLowerCase():''}`).join(' · ');
+    const outs=pairs.filter(r=>r.S.B===selB),ins=pairs.filter(r=>r.D.B===selB),hr=(r,N)=>pairRow(r,[`<td>${esc(N.label)}<small>${[...r.tasks.keys()].slice(0,3).map(k=>esc(ppTaskName(k.split('>')[N===r.D?1:0]))).filter((v,i,a)=>a.indexOf(v)===i).join(', ')}</small></td>`,`<td class="n">${ppN(r.q)}</td>`,`<td class="n">${r.q?ppN(r.qd/r.q):'–'}</td>`]);
+    const tdone=W?T.reduce((s,x)=>s+x.q*(x.done||0),0)/(T.reduce((s,x)=>s+x.q,0)||1):null;
+    el.innerHTML=`<div class="pph"><div><b>${esc(ppBodyLabel(selB))}</b><small>${T.length} aktivitet${T.length===1?'':'er'} · ${vols}${W?` · ${Math.round(tdone*100)} % utført ved slutten av perioden`:''}</small></div><button type="button" class="btn ib" id="ppsx" aria-label="Lukk valget" title="Lukk valget (Esc)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>
+      <div class="ppact"><button type="button" class="btn" id="ppselall">Velg aktivitetene i Time-location</button></div>
+      <h5>Aktiviteter</h5>${tr(T.map(x=>`<tr data-id="${esc(x.id)}" title="Klikk for å velge aktiviteten"><td>${esc(x.name)}</td><td class="n">${x.s0==null?'–':ppN(x.s0)+'–'+ppN(x.s1)}</td><td class="n">${ppN(x.q)}</td><td class="n">${ppD(x.t0)}–<wbr>${ppD(x.t1)}</td>${W?`<td class="n">${Math.round((x.done||0)*100)} %</td>`:''}</tr>`),[['Aktivitet'],['Pel',1,'n2'],['Mengde',1,'n1'],['Tid',1,'n2'],...(W?[['Utført',1,'n1']]:[])])}
+      <h5>Transport ut${W?' i perioden':''}</h5>${outs.length?tr(outs.map(r=>hr(r,r.D)),[['Til'],['Mengde',1,'n1'],['Avst. [m]',1,'n1']]):'<p class="pphint">Ingen.</p>'}
+      <h5>Transport inn${W?' i perioden':''}</h5>${ins.length?tr(ins.map(r=>hr(r,r.S)),[['Fra'],['Mengde',1,'n1'],['Avst. [m]',1,'n1']]):'<p class="pphint">Ingen.</p>'}`;
+    $('#ppsx').onclick=()=>{ppSel=null;ppDraw()};$('#ppselall').onclick=()=>ppSelectTasks(T.map(x=>x.id),ppBodyLabel(selB))}
+  else{const st=stats&&W?`<div class="ppvol">${per}: graves ${ppN(stats.cut)} · fylles ${ppN(stats.fill)} (m³ i profilet)</div>`:'';
+    el.innerHTML=`<div class="pph"><div><b>Massetransport i utsnittet</b><small>${pairs.length?`${pairs.length} strøm${pairs.length===1?'':'mer'} samlet per skjæring og fylling`:'Ingen transport'}${W?' · '+per:' · komplett utført'}</small></div></div>${st}
+      ${tr(pairs.map(r=>pairRow(r,[`<td>${esc(r.S.label)}</td>`,`<td>${esc(r.D.label)}</td>`,`<td class="n">${ppN(r.q)}</td>`,`<td class="n">${r.q?ppN(r.qd/r.q):'–'}</td>`])),[['Fra'],['Til'],['Mengde',1,'n1'],['Avst. [m]',1,'n1']])}
+      <p class="pphint">Klikk på en skjæring eller fylling i profilet for å se aktivitetene og transporten til og fra den.</p>`}
+  el.querySelectorAll('tr[data-k]').forEach(tr=>{tr.onmouseenter=()=>{ppHl=tr.dataset.k;ppDraw()};tr.onmouseleave=()=>{ppHl=null;ppDraw()};tr.onclick=()=>{const r=pairs.find(p=>p.k===tr.dataset.k);const B=r?.S.B||r?.D.B;if(B){ppSel={cl:B.cl,p0:B.p0,p1:B.p1};ppHl=null;ppDraw()}}});
+  el.querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>ppSelectTasks([tr.dataset.id],ppTaskName(tr.dataset.id)))}
+function ppSelectTasks(ids,what){const am=new Map((typeof acts!=='undefined'?acts:[]).map(a=>[String(a.id),a])),s=ids.map(id=>am.get(String(id))).filter(Boolean);if(s.length){select(s[0],false);s.slice(1).forEach(x=>select(x,true))}
+  repNote(s.length?`${what}: ${s.length} aktivitet${s.length===1?'':'er'} valgt i Time-location.`:`${what}: aktivitetene er ikke med i Time-location-layouten som vises nå.`)}
+/* --- kartblad: a small map turned so the line runs left to right like the profile; shows the part in view, the pointer, the selection --- */
+let ppMapOn=store.get('dv-ppmap')==='1';
+function ppMapDraw(){const w=$('#rppmapw');if(!w)return;w.hidden=!ppMapOn;if(!ppMapOn||!ppCtx||!MAP)return;const c=$('#rppmap'),r=c.getBoundingClientRect();if(r.width<40)return;const d=devicePixelRatio||1,W_=r.width,H_=r.height;
+  if(c.width!==Math.round(W_*d)||c.height!==Math.round(H_*d)){c.width=Math.round(W_*d);c.height=Math.round(H_*d)}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--panel');g.fillRect(0,0,W_,H_);
+  const {X,a,b,W,bodies,bins}=ppCtx,ink=css('--ink'),mute=css('--mute'),acc=css('--acc');const at=(x,p)=>clAt(x.c.l.cl,ppStOf(x,p));
+  const inV=bins.filter(x=>x.c.l.cl.length>1).map(x=>at(x,x.p));if(inV.length<2){g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Ingen koordinater',W_/2,H_/2);return}
+  const th=Math.atan2(inV.at(-1)[1]-inV[0][1],inV.at(-1)[0]-inV[0][0]),co=Math.cos(th),si=Math.sin(th);let u0=1e18,u1=-1e18,v0=1e18,v1=-1e18;inV.forEach(([x,y])=>{const u=x*co+y*si,v=-x*si+y*co;u0=Math.min(u0,u);u1=Math.max(u1,u);v0=Math.min(v0,v);v1=Math.max(v1,v)});
+  const pad=16,s=Math.min((W_-2*pad)/((u1-u0)||1),(H_-2*pad)/((v1-v0)||1)),uc=(u0+u1)/2,vc=(v0+v1)/2,S=(x,y)=>[W_/2+(x*co+y*si-uc)*s,H_/2-(-x*si+y*co-vc)*s];
+  const line=(pts,col,lw,dash)=>{if(pts.length<2)return;g.beginPath();pts.forEach((p,i)=>{const q=S(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.setLineDash(dash||[]);g.strokeStyle=col;g.lineWidth=lw;g.stroke();g.setLineDash([])};
+  g.lineCap='round';g.lineJoin='round';MAP.locs.forEach(l=>{if(l.poly.length>2){g.beginPath();l.poly.forEach((p,i)=>{const q=S(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])});g.closePath();g.fillStyle='#8890a018';g.fill()}});
+  const chainIds=new Set(X.chain.map(c=>c.id));MAP.locs.forEach(l=>{if(l.cl.length>1&&!chainIds.has(l.id))line(l.cl.map(p=>[p[1],p[2]]),'#9aa0ab',1.5)});
+  X.chain.forEach(cc=>line(cc.l.cl.map(p=>[p[1],p[2]]),'#b9bec8',3));line(inV,ink,3.5);
+  if(W)bins.forEach(x=>{const f=Object.values(x.fw||{}).some(v=>v>.01);if(f&&x.c.l.cl.length>1)line([at(x,x.p-x.len/2),at(x,x.p+x.len/2)],PPACC,6)});
+  const selB=ppSelBody(bodies);if(selB)line(selB.bins.map(x=>at(x,x.p)),acc,7);
+  if(ppHover&&ppCtx.pos!=null){const x=bins.reduce((m,v)=>!m||Math.abs(v.p-ppCtx.pos)<Math.abs(m.p-ppCtx.pos)?v:m,null);if(x&&x.c.l.cl.length>1){const q=S(...at(x,ppCtx.pos));g.beginPath();g.arc(q[0],q[1],5,0,7);g.fillStyle=acc;g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke()}}
+  // north arrow
+  {const nx=Math.sin(th),ny=-Math.cos(th),cx=W_-16,cy=17;g.strokeStyle=ink;g.fillStyle=ink;g.lineWidth=1.5;g.beginPath();g.moveTo(cx-nx*8,cy-ny*8);g.lineTo(cx+nx*8,cy+ny*8);g.stroke();
+    g.beginPath();g.moveTo(cx+nx*10,cy+ny*10);g.lineTo(cx+nx*3-ny*4,cy+ny*3+nx*4);g.lineTo(cx+nx*3+ny*4,cy+ny*3-nx*4);g.closePath();g.fill();g.font='600 9px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('N',cx-nx*13,cy-ny*13)}
+  // start and end pel of the view
+  g.font='10px Inter,sans-serif';g.fillStyle=mute;g.textBaseline='bottom';const f0=bins[0],f1=bins.at(-1);g.textAlign='left';g.fillText('pel '+ppN(ppStOf(f0,f0.p)),6,H_-4);g.textAlign='right';g.fillText('pel '+ppN(ppStOf(f1,f1.p)),W_-6,H_-4)}
 // bodies: runs of neighbouring bins that hold the same class (one rock knoll, one whole fill), regardless of how the plan splits the tasks
 function ppBodiesOf(bins){const out=[];Object.keys(PPC).forEach(cl=>{let cur=null;bins.forEach((b,i)=>{const L=b.L[cl];const prev=bins[i-1];const cont=cur&&prev&&prev.L[cl]&&Math.abs(b.p-prev.p)<(b.len+prev.len)*1.01;
-    if(L&&L[0]-L[1]>1e-3){if(!cont){cur={cl,bins:[],tasks:new Set(),vols:{}};out.push(cur)}cur.bins.push(b);(cl==='hs'?['fj','fst','fjo']:[cl]).forEach(k=>{if(b.a[k]){const key=PPC[k][0]+'|'+(b.u?.[k]||'m3');cur.vols[key]=(cur.vols[key]||0)+b.a[k]*b.len}});(b.t[cl]||[]).forEach(id=>cur.tasks.add(id))}else cur=null})});return out}
+    if(L&&L[0]-L[1]>1e-3){if(!cont){cur={cl,bins:[],tasks:new Set(),vols:{},p0:b.p-b.len/2,p1:b.p+b.len/2};out.push(cur)}cur.bins.push(b);cur.p0=Math.min(cur.p0,b.p-b.len/2);cur.p1=Math.max(cur.p1,b.p+b.len/2);(cl==='hs'?['fj','fst','fjo']:[cl]).forEach(k=>{if(b.a[k]){const key=PPC[k][0]+'|'+(b.u?.[k]||'m3');cur.vols[key]=(cur.vols[key]||0)+b.a[k]*b.len}});(b.t[cl]||[]).forEach(id=>cur.tasks.add(id))}else cur=null})});return out}
 function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.length||(!o&&$('#rpprw').hidden))return;
   let W,H,d;if(o){W=o.w;H=o.h;d=o.sc}else{const r=c.getBoundingClientRect();if(r.width<60)return;W=r.width;H=r.height;d=devicePixelRatio||1;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}}
   const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);const ink=css('--ink'),mute=css('--mute'),line=css('--line');
   const ai=ppArea==='all'||X.single?-1:+ppArea,a=ai<0?0:X.bounds[ai],b=ai<0?X.tot:X.bounds[ai+1],Mo=ppModel(X),bins=Mo.bins.filter(x=>x.p>=a-1e-6&&x.p<=b+1e-6),T=ppTerrain(X,a,b,Mo.bins);
-  const hasT=T.some(s=>!s.est);
+  const hasT=T.some(s=>!s.est),TW=ppWin(Mo);if(TW)ppTimeState(Mo,TW);const showH=ppHaul!=='off'&&(Mo.hauls||[]).length>0;
   let z0=Infinity,z1=-Infinity;const ext=v=>{if(v!=null&&isFinite(v)){z0=Math.min(z0,v);z1=Math.max(z1,v)}};T.forEach(s=>s.pts.forEach(p=>ext(p[1])));
   bins.forEach(x=>{ext(x.tb);Object.entries(x.L).forEach(([k,L])=>{if(k==='ov'&&!ppOver)return;ext(L[0]);ext(L[1])})});
   if(!isFinite(z0)){g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Ingen masser på hovedlinja i dette området.',W/2,H/2);ppBodies=[];return}
-  const pad=Math.max(2,(z1-z0)*.1);z0-=pad;z1+=pad;
+  const pad=Math.max(2,(z1-z0)*.1);z0-=pad;z1+=pad+(showH?(z1-z0)*.3:0);
   const l=56,rr=12,t=14,bm=34,pw=W-l-rr,ph=H-t-bm,sx=p=>l+(p-a)/((b-a)||1)*pw,sy=z=>t+(z1-z)/((z1-z0)||1)*ph;
   const step=(()=>{const raw=(z1-z0)/4,p=10**Math.floor(Math.log10(raw)),m=raw/p;return (m<1.5?1:m<3.5?2:m<7.5?5:10)*p})();g.textAlign='right';g.textBaseline='middle';g.font='11px Inter,sans-serif';
   for(let v=Math.ceil(z0/step)*step;v<=z1;v+=step){const y=Math.round(sy(v))+.5;g.fillStyle=line;g.fillRect(l,y,pw,.6);g.fillStyle=mute;g.fillText(v.toLocaleString('nb-NO'),l-6,y)}
@@ -131,7 +267,15 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
   // bodies
   ppBodies=ppBodiesOf(bins).filter(B=>B.cl!=='ov'||ppOver);
   const poly=B=>{const pts=[];B.bins.forEach(x=>{pts.push([sx(x.p-x.len/2),sy(x.L[B.cl][0])],[sx(x.p+x.len/2),sy(x.L[B.cl][0])])});for(let i=B.bins.length-1;i>=0;i--){const x=B.bins[i];pts.push([sx(x.p+x.len/2),sy(x.L[B.cl][1])],[sx(x.p-x.len/2),sy(x.L[B.cl][1])])}return pts};
-  ppBodies.forEach(B=>{B.poly=poly(B);g.beginPath();B.poly.forEach((p,i)=>i?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1]));g.closePath();const col=PPC[B.cl][1];g.fillStyle=B.cl==='tun'?col:col+(ppHit===B?'':'cc');g.fill();if(B.cl==='hs'){g.save();g.clip();g.strokeStyle='#ffffffaa';g.lineWidth=1;const bb=B.poly.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[1e9,1e9,-1e9,-1e9]);for(let x=bb[0]-(bb[3]-bb[1]);x<bb[2];x+=6){g.beginPath();g.moveTo(x,bb[3]);g.lineTo(x+(bb[3]-bb[1]),bb[1]);g.stroke()}g.restore()}if(ppHit===B||B.cl==='tun'){g.strokeStyle=B.cl==='tun'&&ppHit!==B?mute:ink;g.lineWidth=ppHit===B?1.5:1;g.stroke()}});
+  const selB=o?null:ppSelBody(ppBodies);
+  ppBodies.forEach(B=>{B.poly=poly(B);const path=new Path2D();B.poly.forEach((p,i)=>i?path.lineTo(p[0],p[1]):path.moveTo(p[0],p[1]));path.closePath();const col=PPC[B.cl][1];
+    if(TW){// in time: cut still in the ground and fill already placed are solid; excavated cut and fill not yet placed are a faint outline; work in the period is orange
+      const cut=PPCUT.has(B.cl),solid=new Path2D(),win=new Path2D();g.fillStyle=B.cl==='tun'?'#ffffff':col;g.globalAlpha=B.cl==='tun'?1:.16;g.fill(path);g.globalAlpha=1;g.setLineDash([3,2]);g.strokeStyle=B.cl==='tun'?mute:col;g.lineWidth=1;g.stroke(path);g.setLineDash([]);
+      B.bins.forEach(x=>{const L=x.L[B.cl],x0=sx(x.p-x.len/2),x1=sx(x.p+x.len/2),w=x1-x0,y0=sy(L[0]),y1=sy(L[1]),fd=x.fd?.[B.cl]??0,fw=x.fw?.[B.cl]??0,pre=Math.max(0,fd-fw);
+        if(cut){if(1-fd>1e-3)solid.rect(x0+fd*w,y0,(1-fd)*w,y1-y0)}else if(pre>1e-3)solid.rect(x0,y0,pre*w,y1-y0);if(fw>1e-3)win.rect(x0+pre*w,y0,fw*w,y1-y0)});
+      g.fillStyle=B.cl==='tun'?PPC.fj[1]:col;g.fill(solid);g.fillStyle=PPACC;g.globalAlpha=.85;g.fill(win);g.globalAlpha=1}
+    else{g.fillStyle=B.cl==='tun'?col:col+(ppHit===B||selB===B?'':'cc');g.fill(path);if(B.cl==='hs'){g.save();g.clip(path);g.strokeStyle='#ffffffaa';g.lineWidth=1;const bb=B.poly.reduce((m,p)=>[Math.min(m[0],p[0]),Math.min(m[1],p[1]),Math.max(m[2],p[0]),Math.max(m[3],p[1])],[1e9,1e9,-1e9,-1e9]);for(let x=bb[0]-(bb[3]-bb[1]);x<bb[2];x+=6){g.beginPath();g.moveTo(x,bb[3]);g.lineTo(x+(bb[3]-bb[1]),bb[1]);g.stroke()}g.restore()}}
+    if(ppHit===B||selB===B||(!TW&&B.cl==='tun')){g.strokeStyle=B.cl==='tun'&&ppHit!==B&&selB!==B?mute:ink;g.lineWidth=selB===B?2.2:ppHit===B?1.5:1;g.stroke(path)}});
   // terrain line on top
   T.forEach(s=>{g.beginPath();s.pts.forEach((p,i)=>i?g.lineTo(sx(p[0]),sy(p[1])):g.moveTo(sx(p[0]),sy(p[1])));g.setLineDash(s.est?[3,3]:[]);g.strokeStyle=mute;g.lineWidth=1.2;g.stroke();g.setLineDash([])});
   // traubunn: solid where computed from the masses, dashed where estimated (no masses / halvskjæring)
@@ -154,7 +298,18 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
       else{const x=sx(r.p),y=sy(tbAt(r.p));g.beginPath();g.arc(x,y,4,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();lx=x;ly=y+8}
       if(ppSvN){g.font='500 10.5px Inter,sans-serif';g.textAlign=r.along?'left':'center';g.textBaseline='top';const w=g.measureText(r.name).width,x0=r.along?lx:lx-w/2;let yy=ly;while(labs.some(q=>x0-6<q[2]&&x0+w+6>q[0]&&yy<q[3]&&yy+13>q[1]))yy+=13;labs.push([x0,yy,x0+w,yy+13]);
         g.fillStyle='#ffffffd9';g.fillRect(x0-2,yy-1,w+4,14);g.fillStyle='#2f6fdf';g.fillText(r.name,r.along?lx:lx,yy)}})}
+  // mass transport: hauls summed per pair of bodies; only the largest flows, or those of the selected body
+  const pairs=showH||ppSide?ppPairs(Mo,X,a,b,TW,ppBodies):[];ppArcs=[];
+  if(showH){const shown=selB?pairs.filter(r=>r.S.B===selB||r.D.B===selB).slice(0,12):ppHaul==='top'?pairs.slice(0,6):[];let fl=0;
+    const tbAt=p=>{const x=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);return x?x.tb:0};
+    const geo=(N,other)=>{if(N.B){const B=N.B,p=(Math.max(a,B.p0)+Math.min(b,B.p1))/2,top=Math.max(...B.bins.map(x=>x.L[B.cl][0]));return [sx(p),sy(top)-3]}
+      if(N.edge)return [N.edge<0?l+4:l+pw-4,t+ph*.32];if(N.p!=null)return [sx(N.p),sy(tbAt(N.p))];if(!other)return null;fl++;return [Math.max(l+8,Math.min(l+pw-8,other[0]+(fl%2?1:-1)*(40+12*fl))),t+22]};
+    const rng=B=>{const x0=sx(Math.max(a,B.p0)),x1=sx(Math.min(b,B.p1)),m=(x1-x0)*.12;return [x0+m,x1-m]},yAt=(B,x)=>{const p=a+(x-l)/pw*(b-a),q=B.bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);return sy(q.L[B.cl][0])-3};
+    ppArcs=ppArrows(g,shown,geo,{top:t,l,r:l+pw,rng,yAt})}
   g.restore();
+  if(TW){const cutV=[],fillV=[];let cv=0,fv=0;bins.forEach(x=>Object.entries(x.fw||{}).forEach(([k,f])=>{if(k==='hs'||k==='ov'&&!ppOver)return;const v=(x.a[k]||0)*x.len*f;if(PPCUT.has(k))cv+=v;else fv+=v}));ppCtx_stats={cut:cv,fill:fv};
+    if(!o){const e=$('#ppts');if(e)e.textContent=`Graves ${ppN(cv)} · fylles ${ppN(fv)} m³ i perioden`}}else ppCtx_stats=null;
+  if(!o)ppCtx={X,a,b,W:TW,bodies:ppBodies,pairs,bins,stats:ppCtx_stats,pos:ppHover&&ppHover[0]>=l&&ppHover[0]<=l+pw?a+(ppHover[0]-l)/pw*(b-a):null};
   // locations, pel ticks, splits
   g.textBaseline='top';X.chain.forEach(cc=>{const p0=cc.base,p1=cc.base+cc.s1-cc.s0;if(p1<a||p0>b)return;const x0=sx(Math.max(a,p0)),x1=sx(Math.min(b,p1));if(p0>a){g.fillStyle=line;g.fillRect(Math.round(x0),t,1,ph)}
     g.fillStyle=mute;g.textAlign='left';let nm=cc.name;g.font='600 11px Inter,sans-serif';while(nm.length>3&&g.measureText(nm).width>x1-x0-6)nm=nm.slice(0,-2);if(x1-x0>30)g.fillText(nm===cc.name?nm:nm+'…',x0+3,t+ph+18);
@@ -163,19 +318,27 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
   g.setLineDash([4,3]);g.strokeStyle=ink;g.lineWidth=1;X.cuts.forEach(p=>{if(p<=a||p>=b)return;g.beginPath();g.moveTo(Math.round(sx(p))+.5,t);g.lineTo(Math.round(sx(p))+.5,t+ph);g.stroke()});g.setLineDash([]);
   if(o)return;
   // hover: body under the pointer, or pel/kote readout
-  const hb=ppBodies.find(B=>B===ppHit),hk=ppKons.find(q=>q.k===ppHit)?.k;let lines=null,hx=ppHover?.[0];
+  const hb=ppBodies.find(B=>B===ppHit),hk=ppKons.find(q=>q.k===ppHit)?.k,ha=ppHit?.arc;let lines=null,hx=ppHover?.[0];
+  if(ha)lines=[ha.S.label+' → '+ha.D.label,ppN(ha.q)+' '+(ha.u||'m³')+(TW?' i perioden':'')+' · snittavstand '+(ha.q?ppN(ha.qd/ha.q):'–')+' m · '+ha.n+' haul'+(ha.n===1?'':'s'),[...ha.tasks.keys()].slice(0,2).map(k=>k.split('>').map(ppTaskName).join(' → ')).join(' · ')+(ha.tasks.size>2?` (+${ha.tasks.size-2})`:''),'Klikk for å velge kilden'];else
   if(hk)lines=[(hk.kno&&!hk.name.includes(hk.kno)?hk.kno+' ':'')+hk.name,{bru:'Bru',vilt:'Viltovergang',kulv:'Kulvert',port:'Portal',konstr:'Konstruksjon'}[hk.type]+' · '+hk.c.name+' · pel '+Math.round(hk.s0).toLocaleString('nb-NO')+'–'+Math.round(hk.s1).toLocaleString('nb-NO'),hk.tasks.size+' aktivitet'+(hk.tasks.size===1?'':'er')+' · klikk for å velge'];else
   if(hb){const f=hb.bins[0],e=hb.bins.at(-1),st=x=>x.c.rev?x.c.s1-(x.p-x.c.base):x.c.s0+(x.p-x.c.base);const locs=[...new Set(hb.bins.map(x=>x.c.name))];
-    lines=[PPC[hb.cl][0]+(hb.cl==='hs'?': skjæring og fylling i samme profil':''),locs.join(', ')+' · pel '+Math.round(Math.min(st(f),st(e))).toLocaleString('nb-NO')+'–'+Math.round(Math.max(st(f),st(e))).toLocaleString('nb-NO'),Object.entries(hb.vols).map(([k,v])=>(hb.cl==='hs'?k.split('|')[0]+' ':'')+Math.round(v).toLocaleString('nb-NO')+' '+k.split('|')[1]).join(' · ')+' · '+hb.tasks.size+' aktivitet'+(hb.tasks.size===1?'':'er'),'Klikk for aktivitetene']}
+    lines=[PPC[hb.cl][0]+(hb.cl==='hs'?': skjæring og fylling i samme profil':''),locs.join(', ')+' · pel '+Math.round(Math.min(st(f),st(e))).toLocaleString('nb-NO')+'–'+Math.round(Math.max(st(f),st(e))).toLocaleString('nb-NO'),Object.entries(hb.vols).map(([k,v])=>(hb.cl==='hs'?k.split('|')[0]+' ':'')+Math.round(v).toLocaleString('nb-NO')+' '+k.split('|')[1]).join(' · ')+' · '+hb.tasks.size+' aktivitet'+(hb.tasks.size===1?'':'er'),(TW?Math.round(ppBodyDone(hb)*100)+' % utført ved slutten av perioden':'Klikk for aktivitetene og transporten i tabellen')]}
   else if(hx!=null&&hx>=l&&hx<=l+pw){const p=a+(hx-l)/pw*(b-a),x=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);if(x){const st=x.c.rev?x.c.s1-(p-x.c.base):x.c.s0+(p-x.c.base);
     g.fillStyle=ink;g.fillRect(Math.round(hx),t,1,ph);lines=[x.c.name+' · pel '+Math.round(st).toLocaleString('nb-NO'),(x.z!=null?(x.zd?'Terreng (utledet) ':'Terreng ')+x.z.toFixed(1).replace('.',',')+' · ':'')+'Traubunn '+x.tb.toFixed(1).replace('.',',')+(x.est?' (anslått)':'')]}}
   if(lines){g.font='500 11.5px Inter,sans-serif';const w=Math.max(...lines.map(s=>g.measureText(s).width))+16,h=lines.length*16+8;let bx=hx+12;if(bx+w>W-4)bx=hx-12-w;const by=t+6;
-    g.fillStyle=css('--bg');g.strokeStyle=line;g.lineWidth=1;g.beginPath();g.roundRect(bx,by,w,h,6);g.fill();g.stroke();g.textAlign='left';g.textBaseline='top';lines.forEach((s,i)=>{g.fillStyle=i===lines.length-1&&(hb||hk)?mute:ink;g.font=(i?'':'600 ')+'11.5px Inter,sans-serif';g.fillText(s,bx+8,by+5+i*16)})}}
+    g.fillStyle=css('--bg');g.strokeStyle=line;g.lineWidth=1;g.beginPath();g.roundRect(bx,by,w,h,6);g.fill();g.stroke();g.textAlign='left';g.textBaseline='top';lines.forEach((s,i)=>{g.fillStyle=i===lines.length-1&&(hb||hk||ha)?mute:ink;g.font=(i?'':'600 ')+'11.5px Inter,sans-serif';g.fillText(s,bx+8,by+5+i*16)})}
+  ppSideRender();ppMapDraw()}
+function ppBodyDone(B){let v=0,d=0;B.bins.forEach(x=>{const k=B.cl,a=(x.a[k]||0)*x.len||x.len;v+=a;d+=a*(x.fd?.[k]||0)});return v?d/v:0}
 function ppPick(x,y){const inP=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/((yj-yi)||1e-9)+xi)c=!c}return c};
+  for(const A_ of ppArcs)if(A_.pts.some((p,i)=>i&&(()=>{const q=A_.pts[i-1],dx=p[0]-q[0],dy=p[1]-q[1],L2=dx*dx+dy*dy,t=Math.max(0,Math.min(1,L2?((x-q[0])*dx+(y-q[1])*dy)/L2:0));return Math.hypot(x-q[0]-t*dx,y-q[1]-t*dy)<6})()))return {arc:A_.r};
   const k=ppKons.find(q=>x>=q.box[0]&&x<=q.box[2]&&y>=q.box[1]&&y<=q.box[3]);if(k)return k.k;
   for(let i=ppBodies.length-1;i>=0;i--)if(ppBodies[i].poly&&inP(ppBodies[i].poly,x,y))return ppBodies[i];return null}
-{const c=$('#rpprof');c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();ppHover=[e.clientX-r.left,e.clientY-r.top];ppHit=ppPick(...ppHover);c.style.cursor=ppHit?'pointer':'crosshair';ppDraw()});
-  c.addEventListener('pointerleave',()=>{ppHover=null;ppHit=null;ppDraw()});
-  c.addEventListener('click',e=>{const r=c.getBoundingClientRect(),B=ppPick(e.clientX-r.left,e.clientY-r.top);if(!B)return;const ids=[...B.tasks];if(!ids.length)return;const what=B.cl?PPC[B.cl][0]:B.name;
-    const am=new Map((typeof acts!=='undefined'?acts:[]).map(a=>[a.id,a])),sel_=ids.map(id=>am.get(id)).filter(Boolean);if(sel_.length){select(sel_[0],false);sel_.slice(1).forEach(x=>select(x,true))}repNote(`${what}: ${ids.length} aktivitet${ids.length===1?'':'er'} valgt. Se Egenskaper, eller høyreklikk i Time-location for detaljer.`)});
+{const c=$('#rpprof');c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect();ppHover=[e.clientX-r.left,e.clientY-r.top];ppHit=ppPick(...ppHover);ppHl=ppHit?.arc?.k||null;c.style.cursor=ppHit?'pointer':'crosshair';ppDraw()});
+  c.addEventListener('pointerleave',()=>{ppHover=null;ppHit=null;ppHl=null;ppDraw()});
+  c.addEventListener('click',e=>{const r=c.getBoundingClientRect(),B=ppPick(e.clientX-r.left,e.clientY-r.top);
+    if(B?.arc){const N=B.arc.S.B?B.arc.S:B.arc.D;if(N.B){ppSel={cl:N.B.cl,p0:N.B.p0,p1:N.B.p1};ppSide=true;store.set('dv-ppside','1');ppBar()}ppDraw();return}
+    if(B&&B.cl){ppSel=ppSel&&ppSelBody([B])===B&&ppSel.cl===B.cl&&Math.abs(ppSel.p0-B.p0)<1e-6?null:{cl:B.cl,p0:B.p0,p1:B.p1};if(ppSel&&!ppSide){ppSide=true;store.set('dv-ppside','1');ppBar()}ppDraw();return}
+    if(B){ppSelectTasks([...B.tasks],(B.kno&&!B.name.includes(B.kno)?B.kno+' ':'')+B.name);return}
+    if(ppSel){ppSel=null;ppDraw()}});
+  c.addEventListener('keydown',e=>{if(e.key==='Escape'&&ppSel){ppSel=null;ppDraw()}});c.tabIndex=0;
   new ResizeObserver(()=>ppDraw()).observe(c)}
