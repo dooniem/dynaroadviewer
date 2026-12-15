@@ -75,9 +75,9 @@ Functions: repPages, repCSV, zipStore, xlsxBlob, repXlsx, repSaveCSV
 Rapport views: map colours and massekurve
 Functions: rpViews, rmColFn, repCurve, rcDraw, rpOffscreen, rcPaint
 
-## src/app/report-profile.js (459 lines)
+## src/app/report-profile.js (464 lines)
 Rapport: Masseprofil (terrain from Kartverket høydedata, volumes stacked into cut/fill bodies, traubunn)
-Functions: ppStep, ppCached, ppCachedRaw, ppSamples, ppFetch, ppX, ppGetTerrain, ppBar, ppGeoOpen, ppCap, ppTerrain, ppGeo, ppGeoOf, ppClass, ppModel, ppPerStart, ppPerAdd, ppPeriods, ppPerLabel, ppWin, ppActs, ppProg, ppTimeState, ppTimeBar, ppStOf, ppBodyLabel, ppAreaAt, ppHaulF, ppPairs, ppTaskName, ppArrows, ppKvMap, ppSelBody, ppBodyTasks, ppSideRender, ppSelectTasks, ppMapDraw, ppTileLoaded, ppBodiesOf, ppDraw, ppBodyDone, ppPick
+Functions: ppStep, ppCached, ppCachedRaw, ppSamples, ppFetch, ppX, ppGetTerrain, ppBar, ppGeoOpen, ppCap, ppTerrain, ppGeo, ppGeoOf, ppClass, ppModel, ppPerStart, ppPerAdd, ppPeriods, ppPerLabel, ppWin, ppActs, ppProg, ppTimeState, ppTimeBar, ppStOf, ppBodyLabel, ppAreaAt, ppHaulF, ppPairs, ppTaskName, ppArrows, ppKvMap, ppFlipSet, ppFlipped, ppSelBody, ppBodyTasks, ppSideRender, ppSelectTasks, ppMapDraw, ppTileLoaded, ppBodiesOf, ppDraw, ppBodyDone, ppPick
 
 ## src/app/pip-setup.js (120 lines)
 Planoppsett (.planoppsett.json), main line, Kartpanel (PIP) on top of TL, startup
