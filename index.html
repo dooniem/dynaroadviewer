@@ -3193,6 +3193,7 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
     if(L!=null&&R!=null){const f=(b.p-bins[L].p)/((bins[R].p-bins[L].p)||1);b.tb=bins[L].tb+(bins[R].tb-bins[L].tb)*f}else if(L!=null)b.tb=bins[L].tb;else if(R!=null)b.tb=bins[R].tb;else b.tb=b.z});
   // light smoothing of traubunn (a road line is smooth)
   const sm=bins.map((b,i)=>{let s=0,n=0;for(let k=Math.max(0,i-2);k<=Math.min(bins.length-1,i+2);k++){if(bins[k].c!==b.c)continue;s+=bins[k].tb;n++}return s/n});bins.forEach((b,i)=>b.tb=sm[i]);
+  bins.forEach(b=>{b.Lc={...b.L}}); // the plain cut layers, kept for bins that turn out to lie under a bridge
   // halvskjæring: rock down to traubunn, fill up to traubunn from below; plain fill: fill body from the dug bottom up to traubunn
   bins.forEach(b=>{const a=b.a;if(b.hs){const top=b.L.fj?b.L.fj[0]:(b.z??0);delete b.L.fj;b.L.hs=[Math.max(top,b.tb),Math.min(top,b.tb)];b.a.hs=1;b.t.hs=new Set([...(b.t.fj||[]),...(b.t.fst||[]),...(b.t.fjo||[])]);b.ta=b.ta||{};b.ta.hs={};['fj','fst','fjo'].forEach(k=>Object.entries(b.ta[k]||{}).forEach(([id,v])=>b.ta.hs[id]=(b.ta.hs[id]||0)+v))}
     else if(b.F){const lo=(b.z??0)-(a.veg?.2:0)-ppH((a.myr||0)+(a.jo||0),b.w,PPS.soil),fc=(a.fst||0)>=(a.fjo||0)?'fst':'fjo';b.L[fc]=[b.tb,lo]}
@@ -3211,7 +3212,9 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
   // with no fill within 80 m of an end, the deck sits on traubunn there (e.g. a crossing inside a tunnel). The road line (traubunn) follows the deck over the whole bridge, also where the plan has fill under it (Magnus).
   kons.forEach(k=>{if(k.type!=='bru')return;const end=(p,dir)=>{let best=null;bins.forEach(x=>{const d=(x.p-p)*dir;if(d<-x.len||d>80||!(x.F>0))return;if(!best||Math.abs(x.p-p)<Math.abs(best.p-p))best=x});
       if(best)return best.hs&&best.L.hs?best.L.hs[0]:best.tb;const n=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);return n?n.tb:0};
-    k.d0=end(k.p0,-1);k.d1=end(k.p1,1);bins.forEach(x=>{if(x.p>k.p0&&x.p<k.p1){x.tb=k.d0+(k.d1-k.d0)*(x.p-k.p0)/((k.p1-k.p0)||1);x.bru=true;x.est=false}})});
+    k.d0=end(k.p0,-1);k.d1=end(k.p1,1);bins.forEach(x=>{if(!(x.p>k.p0&&x.p<k.p1))return;x.tb=k.d0+(k.d1-k.d0)*(x.p-k.p0)/((k.p1-k.p0)||1);x.bru=true;x.est=false;
+      // under a bridge the masses are foundations and pier works, not road: cuts go down from the terrain, fills sit on the terrain, no halvskjæring
+      const z=x.z??0;x.L={...x.Lc};x.hs=false;if(x.F){const fc=(x.a.fst||0)>=(x.a.fjo||0)?'fst':'fjo';x.L[fc]=[z+ppH(x.F,x.w,PPS.fill),z]}if(x.a.tun)x.L.tun=[x.tb+x.a.tun/x.w,x.tb]})});
   // side roads joining the main line (Intersection in the file): crossing ones as a point at the junction, ones that run along the main line as a line under traubunn
   const sroads=[];if(!X.single){const near=(x,y)=>{let best=null;X.chain.forEach(c=>{const cl=c.l.cl;for(let i=1;i<cl.length;i++){const ax=cl[i-1][1],ay=cl[i-1][2],dx=cl[i][1]-ax,dy=cl[i][2]-ay,L2=dx*dx+dy*dy;let t=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
       const d=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(!best||d<best.d)best={d,c,st:cl[i-1][0]+(cl[i][0]-cl[i-1][0])*t,dir:Math.atan2(dy,dx)}}});return best};
