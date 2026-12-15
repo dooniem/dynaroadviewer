@@ -3229,7 +3229,15 @@ function ppModel(X){const key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),X.c
   // with no fill within 80 m of an end, the deck sits on traubunn there (e.g. a crossing inside a tunnel). The road line (traubunn) follows the deck over the whole bridge, also where the plan has fill under it (Magnus).
   kons.forEach(k=>{if(k.type!=='bru')return;const end=(p,dir)=>{let best=null;bins.forEach(x=>{const d=(x.p-p)*dir;if(d<-x.len||d>80||!(x.F>0))return;if(!best||Math.abs(x.p-p)<Math.abs(best.p-p))best=x});
       if(best)return best.hs&&best.L.hs?best.L.hs[0]:best.tb;const n=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);return n?n.tb:0};
-    k.d0=end(k.p0,-1);k.d1=end(k.p1,1);bins.forEach(x=>{if(!(x.p>k.p0&&x.p<k.p1))return;x.tb=k.d0+(k.d1-k.d0)*(x.p-k.p0)/((k.p1-k.p0)||1);x.bru=true;x.est=false;
+    k.d0=end(k.p0,-1);k.d1=end(k.p1,1);
+    // bins only partly under the bridge carry the deck height too, so the road meets the deck at the bridge's first and last pel
+    bins.forEach(x=>{if(x.p>k.p0&&x.p<k.p1)return;if(x.p+x.len/2>k.p0&&x.p-x.len/2<k.p1){const q=Math.max(k.p0,Math.min(k.p1,x.p));x.tb=k.d0+(k.d1-k.d0)*(q-k.p0)/((k.p1-k.p0)||1);x.est=false}});
+    // the road has to climb (or drop) to the deck: going out from each bridge end, bins whose traubunn would need a grade steeper
+    // than 8 % to reach the deck are re-drawn as an estimated ramp from the first bin that fits (Magnus). Their masses stay as they are.
+    const ramp=(p,z,dir)=>{const out=bins.filter(x=>(x.p-p)*dir>0&&!(x.p+x.len/2>k.p0&&x.p-x.len/2<k.p1)&&Math.abs(x.p-p)<=300).sort((u,v)=>Math.abs(u.p-p)-Math.abs(v.p-p));
+      const ok=out.findIndex(x=>!x.est&&!x.bru&&Math.abs(x.tb-z)<=.08*Math.abs(x.p-p)+.5);if(ok<=0)return;const A=out[ok];
+      for(let i=0;i<ok;i++){const x=out[i];if(x.bru)break;x.tb=z+(A.tb-z)*Math.abs(x.p-p)/Math.abs(A.p-p);x.est=true;x.ramp=true}};
+    ramp(k.p0,k.d0,-1);ramp(k.p1,k.d1,1);bins.forEach(x=>{if(!(x.p>k.p0&&x.p<k.p1))return;x.tb=k.d0+(k.d1-k.d0)*(x.p-k.p0)/((k.p1-k.p0)||1);x.bru=true;x.est=false;
       // under a bridge the masses are foundations and pier works, not road: cuts go down from the terrain, fills sit on the terrain, no halvskjæring
       const z=x.z??0;x.L={...x.Lc};x.hs=false;if(x.F){const fc=(x.a.fst||0)>=(x.a.fjo||0)?'fst':'fjo';x.L[fc]=[z+ppH(x.F,x.w,PPS.fill),z]}if(x.a.tun)x.L.tun=[x.tb+x.a.tun/x.w,x.tb]})});
   // side roads joining the main line (Intersection in the file): crossing ones as a point at the junction, ones that run along the main line as a line under traubunn
