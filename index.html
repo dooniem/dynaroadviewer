@@ -275,7 +275,7 @@ footer{font-size:12.5px}
     <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" id="lcancel" class="btn">Lukk</button><button type="submit" class="btn primary">Åpne</button></div>
   </form>
 </dialog>
-<style>#pdlg{max-width:1180px;width:calc(100% - 32px);max-height:calc(100vh - 32px)}#pform{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:20px;min-height:0}#pform .pset{display:grid;gap:10px;align-content:start;overflow:auto;max-height:calc(100vh - 80px);padding:4px 6px 4px 4px;margin:-4px -2px -4px -4px}#pform h2{margin:0 0 4px;outline:none}#pform .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pform .pgrid label,#pform .pm label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:12.5px;color:var(--mute)}#pform .pgrid .wide{grid-column:1/-1}#pform select,#pform input:not([type=checkbox]){width:100%;max-width:none;box-sizing:border-box;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;min-width:0}#pform fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;margin:0;display:grid;gap:8px}#pform legend{padding:0 4px;font-size:13px;font-weight:600}#pform .hf{display:grid;grid-template-columns:auto 1fr 2fr 1fr;gap:6px;align-items:center}#pform .hf .hl{font-size:12px;color:var(--mute)}#pform .hf[aria-disabled=true]{opacity:.45;pointer-events:none}#pform .pm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pform .pmb,#pform .pbtn{display:flex;gap:6px;flex-wrap:wrap}#pform .pbtn{justify-content:flex-end;align-items:center;padding-top:4px}#pform .pbtn #preset{margin-right:auto}#pform .phint{margin:0;font-size:12px;color:var(--mute)}#pform .pprev{display:grid;align-content:start;justify-items:center;gap:6px;background:var(--panel);border-radius:8px;padding:14px;min-height:0}#pcv{position:static;inset:auto;cursor:default;touch-action:auto;max-width:100%;box-shadow:0 2px 10px #0002;background:#fff}@media (max-width:820px){#pform{grid-template-columns:1fr}}#pform label.chk{display:flex;justify-content:flex-start;align-items:center;gap:8px}#pform label.chk[hidden]{display:none}#pform label.chk input{margin:0;accent-color:var(--acc)}</style>
+<style>#pdlg{max-width:1180px;width:calc(100% - 32px);max-height:calc(100vh - 32px)}#pform{display:grid;grid-template-columns:minmax(320px,430px) 1fr;gap:20px;min-height:0}#pform .pset{display:grid;gap:10px;align-content:start;overflow:auto;max-height:calc(100vh - 80px);padding:4px 6px 4px 4px;margin:-4px -2px -4px -4px}#pform h2{margin:0 0 4px;outline:none}#pform .pgrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}#pform .pgrid label,#pform .pm label{display:grid;grid-template-columns:minmax(0,1fr);gap:4px;font-size:12.5px;color:var(--mute)}#pform .pgrid .wide{grid-column:1/-1}#pform select,#pform input:not([type=checkbox]){width:100%;max-width:none;box-sizing:border-box;height:30px;border:1px solid var(--line);border-radius:6px;padding:0 8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;min-width:0}#pform fieldset{border:1px solid var(--line);border-radius:8px;padding:8px 10px 10px;margin:0;display:grid;gap:8px}#pform legend{padding:0 4px;font-size:13px;font-weight:600}#pform .hf{display:grid;grid-template-columns:auto 1fr 2fr 1fr;gap:6px;align-items:center}#pform .hf .hl{font-size:12px;color:var(--mute)}#pform .hf[aria-disabled=true]{opacity:.45;pointer-events:none}#pform .pm{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}#pform .pmb,#pform .pbtn{display:flex;gap:6px;flex-wrap:wrap}#pform .pbtn{justify-content:flex-end;align-items:center;padding-top:4px}#pform .pbtn #preset{margin-right:auto}#pform .phint{margin:0;font-size:12px;color:var(--mute)}#pform .pprev{display:grid;align-content:start;justify-items:center;gap:6px;background:var(--panel);border-radius:8px;padding:14px;min-height:0}#pcv{position:static;inset:auto;cursor:default;touch-action:auto;max-width:100%;box-shadow:0 2px 10px #0002;background:#fff}@media (max-width:820px){#pform{grid-template-columns:1fr}}#pform label.chk{display:flex;justify-content:flex-start;align-items:center;gap:8px}#pform label.chk[hidden]{display:none}#pform label.chk input{margin:0;accent-color:var(--acc)}#pform fieldset[hidden],#pform #prep label[hidden]{display:none}#pform #prep label:not(.chk){display:grid;grid-template-columns:auto 1fr;align-items:center;gap:8px;font-size:12.5px;color:var(--mute)}#pform #prep .phint{display:inline}#pform #prep p.phint{display:block}#pform label.chk:has(input:disabled){opacity:.5}</style>
 <dialog id="ddlg" aria-labelledby="dtitle"><div class="dhead"><div><h2 id="dtitle"></h2><div id="dsub"></div></div><button class="btn ib" id="dclose" aria-label="Lukk"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></div><div class="dtbar"><div id="dtabs" role="tablist"></div><select id="dhdir" hidden aria-label="Rekkefølge i Hauls" title="Vis hauls gruppert etter kilde eller mottaker"><option value="auto">Auto (som Topcon)</option><option value="sd">Source → Destination</option><option value="ds">Destination → Source</option></select><button class="btn" id="dexp" hidden title="Åpne alle grupper">Åpne alle</button><button class="btn" id="dcol" hidden title="Lukk alle grupper">Lukk alle</button><button class="btn" id="dcopy" title="Kopier tabellen med overskrifter, klar til å limes inn i Excel"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="9.5" height="10" rx="1.5"/><path d="M4.5 13V4.5A1.5 1.5 0 0 1 6 3h7"/></svg><span>Kopier tabell</span></button></div><div id="dbody" role="tabpanel"></div></dialog>
 <style>#ddlg{max-width:1100px;width:calc(100% - 32px);height:min(780px,calc(100vh - 32px));padding:0;display:none;flex-direction:column}#ddlg[open]{display:flex}
 .dhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;padding:16px 18px 8px}.dhead h2{margin:0}#dsub{color:var(--mute);margin-top:4px}
@@ -425,9 +425,10 @@ table.rpt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;fo
       <div class="pgrid">
         <label>Papir <select id="ppaper"><option>A4</option><option selected>A3</option><option>A2</option><option>A1</option><option>A0</option></select></label>
         <label>Retning <select id="porient"><option value="l" selected>Liggende</option><option value="p">Stående</option></select></label>
-        <label class="wide">Utsnitt <select id="parea"><option value="view" selected>Det du ser nå</option><option value="all">Hele planen</option></select></label>
+        <label class="wide" id="parearow">Utsnitt <select id="parea"><option value="view" selected>Det du ser nå</option><option value="all">Hele planen</option></select></label>
       </div>
       <label class="chk" id="pmaprow" hidden><input type="checkbox" id="pmap" checked> Ta med kartpanelet over diagrammet</label>
+      <fieldset id="prep" hidden><legend>Innhold</legend><label class="chk" id="prmaprow"><input type="checkbox" id="prmap"> Kart over områdene</label><label class="chk" id="prchrow"><input type="checkbox" id="prch"> Massekurve langs hovedlinja</label><label class="chk"><input type="checkbox" id="prmat"> Materialer under alle områder <span class="phint">(ellers bare de du har åpnet)</span></label><label id="prmzrow">Kartutsnitt <select id="prmz"><option value="fit">Hele hovedlinja</option><option value="view">Som i kartet nå</option></select></label><p class="phint" id="prnote"></p></fieldset>
       <fieldset><legend><label class="chk"><input type="checkbox" id="ptitle" checked> Topptekst og bunntekst</label></legend>
         <div class="hf" id="phf">
           <span class="hl">Topp</span><input id="phl" placeholder="Venstre" aria-label="Topptekst venstre"><input id="phc" placeholder="Midten" aria-label="Topptekst midten"><input id="phr" placeholder="Høyre" aria-label="Topptekst høyre">
@@ -1717,16 +1718,20 @@ function preview(){if(!pdlg.open||!PC)return;pcFromForm();const [pw,ph]=paperMm(
   const x=cv.getContext('2d');x.setTransform(dp*k,0,0,dp*k,0,0);x.fillStyle='#fff';x.fillRect(0,0,pw,ph);
   const L=pageLayout(pw,ph,PC,0,1,pdfInfo()),b=L.box;
   // content thumbnail (re-rendered only when its size or source changes)
-  const key=[b.w.toFixed(1),b.h.toFixed(1),$('#parea').value,$('#pmap').checked,mode].join('|');
+  const key=[b.w.toFixed(1),b.h.toFixed(1),$('#parea').value,$('#pmap').checked,mode,...(mode==='rep'?[$('#prmap').checked,$('#prch').checked,$('#prmat').checked,$('#prmz').value]:[])].join('|');
   if(key!==prevKey){prevKey=key;try{const wC=pxmm(b.w),hC=pxmm(b.h),sc=Math.min(1,900/wC);prevImg=mode==='rep'?(repPages(wC,hC,Math.max(sc,1))[0]||null):mode==='gantt'?(ganttPages(wC,hC,sc,$('#parea').value==='all')[0]||null):tlCanvas(wC,hC,sc)}catch(e){prevImg=null;console.warn(e)}}
   if(prevImg)x.drawImage(prevImg,b.x,b.y,b.w,b.h);x.strokeStyle='#0002';x.lineWidth=.3;x.strokeRect(b.x,b.y,b.w,b.h);
   x.setLineDash([1.5,1.5]);x.strokeStyle='#2b6cff66';x.strokeRect(PC.m.l,PC.m.t,pw-PC.m.l-PC.m.r,ph-PC.m.t-PC.m.b);x.setLineDash([]);
   if(L.logo&&logoImg)x.drawImage(logoImg,L.logo.x,L.logo.y,L.logo.w,L.logo.h);
   L.texts.forEach(t=>{const fs=t.size*.3528;x.font=`${t.bold?'bold ':''}${fs}px Helvetica, Arial, sans-serif`;x.fillStyle=t.gray?`rgba(0,0,0,${1-t.gray*.9})`:'#111';x.textAlign=t.align;x.textBaseline='alphabetic';x.fillText(t.str,t.x,t.y)});
   $('#pcap').textContent=`${$('#ppaper').value} ${$('#porient').value==='p'?'stående':'liggende'} · ${pw} × ${ph} mm · stiplet linje = marger`}
-async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive();
+async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive()||mode==='rep';$('#parearow').hidden=mode==='rep';$('#prep').hidden=mode!=='rep';
+  if(mode==='rep'){const X=repLast?.X,ok=!!(X?.split&&X.chain?.length),hasMap=ok&&!!MAP;$('#prmap').disabled=!hasMap;$('#prch').disabled=!ok;$('#prmap').checked=hasMap&&rpShow.map;$('#prch').checked=ok&&rpShow.chart;$('#prmat').checked=false;
+    $('#prnote').textContent=ok?'Kart og massekurve kommer øverst på første side, tabellen under.':'Kart og massekurve finnes bare når områdene lages med «Del hovedlinja».';prepSync()}
   const key=TP?TP.file+'|'+projName():'-';if(!PC||PC.key!==key){PC=pcDefaults();PC.key=key;if(PC.paper)$('#ppaper').value=PC.paper;if(PC.orient)$('#porient').value=PC.orient}
   await ensureLogo();pcToForm();prevKey='';pdlg.showModal();getDownloads();preview()}
+function prepSync(){$('#prmzrow').hidden=!$('#prmap').checked}
+$('#prmap').addEventListener('change',prepSync);
 $('#pform').addEventListener('input',previewSoon);$('#pform').addEventListener('change',previewSoon);addEventListener('resize',()=>{if(pdlg.open)previewSoon()});
 $('#pmdef').onclick=()=>{['#pmt','#pmb','#pml','#pmr'].forEach(id=>$(id).value=8);previewSoon()};
 $('#pmfile').onclick=()=>{const fm=PC.fileMargins;if(!fm)return;$('#pmt').value=fm.t;$('#pmb').value=fm.b;$('#pml').value=fm.l;$('#pmr').value=fm.r;previewSoon()};
@@ -2735,9 +2740,12 @@ const rmS=(x,y)=>[(x-rmv.cx)*rmv.s+rmW/2,-(y-rmv.cy)*rmv.s+rmH/2],rmWld=(sx,sy)=
 // which area each location (or main-line piece) falls in, for colouring
 function rmAreaOf(){const L=repLast,out=new Map();if(!L||L.kind!=='bal'||!L.B.G)return out;const G=L.B.G;
   G.whole.forEach((ai,id)=>out.set(id,ai));G.segs.forEach((ss,id)=>{if(!out.has(id))out.set(id,ss[0].ai)});return out}
-function rmDraw(){const c=rmc(),L=repLast;if(!c||c.closest('[hidden]')||!MAP||!L?.X?.split)return;const r=c.getBoundingClientRect();if(r.width<40)return;
+function rmDraw(o){const L=repLast;if(!MAP||!L?.X?.split)return;
+  if(o){const sv=[rmW,rmH,rmv,rmHov,rmDrag];try{if(o.fit||!rmv||!rmW){rmW=o.w;rmH=o.h;rmv=null;rmFit()}else{const k=Math.min(o.w/rmW,o.h/rmH);rmv={...rmv,s:rmv.s*k};rmW=o.w;rmH=o.h}rmHov=null;rmDrag=null;rmPaint(o.c,o.sc,L)}finally{[rmW,rmH,rmv,rmHov,rmDrag]=sv}return}
+  const c=rmc();if(!c||c.closest('[hidden]'))return;const r=c.getBoundingClientRect();if(r.width<40)return;
   const d=devicePixelRatio||1;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
-  const fresh=!rmv;rmW=r.width;rmH=r.height;if(fresh)rmFit();const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,rmW,rmH);
+  const fresh=!rmv;rmW=r.width;rmH=r.height;if(fresh)rmFit();rmPaint(c,d,L)}
+function rmPaint(c,d,L){const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,rmW,rmH);
   const X=L.X,P=L.r.parts||{},ex=new Set(P.exclude||[]),A=rmAreaOf(),chainIds=new Set(X.chain.map(c=>c.id)),rpCol=rmColFn();
   const path=pts=>{g.beginPath();pts.forEach((p,i)=>{const q=rmS(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
   MAP.locs.forEach(l=>{if(l.poly.length<3)return;const ai=ex.has(l.name)?-1:A.has(l.id)?A.get(l.id):-1;path(l.poly);g.closePath();g.fillStyle=rpCol(ai)+(ai<0?'22':'33');g.fill();g.strokeStyle=rpCol(ai)+'88';g.lineWidth=1;g.stroke()});
@@ -2840,32 +2848,40 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
   PB.ondrop=e=>{const t=e.target.closest('.rppart');if(!t)return;e.preventDefault();t.classList.remove('drop');const n=e.dataTransfer.getData('text/plain');if(!n)return;if(t.dataset.ai==='ex'){P.exclude=[...new Set([...P.exclude,n])];P.extra=P.extra.filter(x=>x.loc!==n);repChanged(true)}else rpMove(r,n,+t.dataset.ai)}}
 function rpMove(r,n,i){const P=r.parts;P.exclude=(P.exclude||[]).filter(x=>x!==n);P.extra=(P.extra||[]).filter(x=>x.loc!==n).concat([{loc:n,area:i}]);repChanged(true)}
 /* --- mass balance as PDF pages (uses the PDF dialog: paper, header/footer from the file) and as a CSV file for Excel --- */
-function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {B,r,X}=L,ra=X.areas,pages=[];let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
+function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {r,X}=L,B=L.V||L.B,U=rpU(r),PU=U==='pam3'?'pam³':'pfm³',ra=X.areas,pages=[];const opt={map:$('#prmap').checked&&!$('#prmap').disabled,chart:$('#prch').checked&&!$('#prch').disabled,mats:$('#prmat').checked,fit:$('#prmz').value!=='view'};let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
   const N0=v=>Math.round(v).toLocaleString('nb-NO'),INK='#111',MUTE='#6b6f7a',LINE='#d5d8df';
   const page=()=>{c=document.createElement('canvas');c.width=Math.round(W0*sc);c.height=Math.round(H0*sc);g=c.getContext('2d');g.setTransform(sc*K,0,0,sc*K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);pages.push(c);y=0};
   const txt=(s,x,yy,o={})=>{g.font=`${o.b?'600 ':''}${o.size||11}px Inter, Helvetica, Arial, sans-serif`;g.fillStyle=o.c||INK;g.textAlign=o.a||'left';g.textBaseline='alphabetic';g.fillText(s,x,yy)};
   const need=h=>{if(y+h>H){page();return true}return false};
   page();txt(r.name||'Massebalanse',0,18,{b:1,size:17});const fn=TP.fl.rep?fsel.selectedOptions[0]?.textContent:'';
-  txt([ra.length?ra.length+' område'+(ra.length===1?'':'r'):'Hele planen',fn?'Filter: '+fn:'','Volumer i pfm³ (fast masse)','Utskrevet '+fmtD(Date.now())].filter(Boolean).join('  ·  '),0,36,{c:MUTE,size:10.5});y=50;
-  const mc=$('#rpmap');if(X.split&&mc&&mc.width&&!$('#rpmapw').hidden){const ar=mc.height/mc.width,h=Math.min(H*.42,W*ar),w=h/ar;g.drawImage(mc,0,y,w,h);g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(.5,y+.5,w-1,h-1);
-    let lx=w+14,ly=y+12;ra.forEach((a,i)=>{if(lx>W-60)return;g.fillStyle=rpCol(i);g.fillRect(lx,ly-8,9,9);txt(a.name,lx+14,ly,{size:10.5});ly+=16});y+=h+18}
-  const cols=[['Område',0,'left'],['Skjæring pfm³',.50,'right'],['Fylling pam³',.62,'right'],['Fyllbehov pfm³',.74,'right'],['Balanse pfm³',.88,'right']],bx=.90;
+  txt([ra.length?ra.length+' område'+(ra.length===1?'':'r'):'Hele planen',fn?'Filter: '+fn:'',U==='pam3'?'Volumer i pam³ (anbrakt masse)':'Volumer i pfm³ (fast masse)','Utskrevet '+fmtD(Date.now())].filter(Boolean).join('  ·  '),0,36,{c:MUTE,size:10.5});y=50;
+  // map and/or mass curve on top of page 1, rendered fresh at print size in light colours
+  if(X.split&&(opt.map||opt.chart)){const gap=14,both=opt.map&&opt.chart,h=Math.min(H*(both?.40:opt.map?.46:.34),W*.6),mw=both?Math.round(W*.42):W,cw=both?W-mw-gap:W,ks=Math.max(1,sc*K);
+    const frame=(img,x,w)=>{g.drawImage(img,x,y,w,h);g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1)};
+    if(opt.map){frame(rpOffscreen('map',mw,h,ks,opt.fit),0,mw)}
+    if(opt.chart){frame(rpOffscreen('chart',cw,h,ks),opt.map?mw+gap:0,cw)}
+    y+=h+6;
+    if(opt.map){let lx=0;g.font='10px Inter, Helvetica, Arial, sans-serif';[...document.querySelectorAll('#rmleg span')].forEach(s=>{const i=s.querySelector('i'),t=s.textContent.trim();if(!t||!i)return;const bg=i.style.background||'';const w=g.measureText(t).width;if(lx+w+24>mw)return;
+      if(bg&&bg!=='none'){g.fillStyle=bg;g.fillRect(lx,y+3,9,9)}else{g.strokeStyle='#9aa0ab';g.setLineDash([2,2]);g.strokeRect(lx+.5,y+3.5,8,8);g.setLineDash([])}txt(t,lx+13,y+11.5,{size:10,c:MUTE});lx+=w+28})}
+    if(opt.chart)txt('Massekurve: akkumulert skjæring − fyllbehov i pfm³ langs hovedlinja. Stigende = overskudd, synkende = underskudd.',opt.map?mw+gap:0,y+11.5,{size:10,c:MUTE});
+    y+=26}
+  const cols=[['Område',0,'left'],['Skjæring '+PU,.50,'right'],['Fylling pam³',.62,'right'],['Fyllbehov '+PU,.74,'right'],['Balanse '+PU,.88,'right']],bx=.90;
   const head=()=>{cols.forEach(([t,f,a])=>txt(t,a==='right'?W*f:0,y+11,{c:MUTE,size:9.5,b:1,a}));y+=16;g.fillStyle=LINE;g.fillRect(0,y,W,1);y+=2};
-  B.groups.forEach((G,gi)=>{need(90);y+=6;txt(G.name,0,y+14,{b:1,size:13.5});const t=G.total,v=Math.abs(t.bal)<.5?'I balanse':(t.bal>0?'Overskudd ':'Underskudd ')+N0(Math.abs(t.bal))+' pfm³';
-    txt(`Skjæring ${N0(t.cut)} pfm³  ·  Fylling ${N0(t.fill)} pam³ = ${N0(t.need)} pfm³  ·  ${v}`,W,y+14,{a:'right',size:10.5,c:t.bal<0?'#a84b00':t.bal>0?'#1d2bd8':INK,b:1});y+=24;head();
+  B.groups.forEach((G,gi)=>{need(90);y+=6;txt(G.name,0,y+14,{b:1,size:13.5});const t=G.total,v=Math.abs(t.bal)<.5?'I balanse':(t.bal>0?'Overskudd ':'Underskudd ')+N0(Math.abs(t.bal))+' '+PU;
+    txt(U==='pam3'?`Skjæring ${N0(t.cut)} pam³  ·  Fylling ${N0(t.fill)} pam³  ·  Fyllbehov ${N0(t.need)} pam³ (faktor ${String(+(G.k||1).toFixed(2)).replace('.',',')})  ·  ${v}`:`Skjæring ${N0(t.cut)} pfm³  ·  Fylling ${N0(t.fill)} pam³ = ${N0(t.need)} pfm³  ·  ${v}`,W,y+14,{a:'right',size:10.5,c:t.bal<0?'#a84b00':t.bal>0?'#1d2bd8':INK,b:1});y+=24;head();
     const exS=new Set(X.skip),EB=exS.size?tpBalance(TP.A,{...r,areas:[]},t=>{const k=repKeep();return (!k||k(t))&&exS.has(TP.A.by.get(t.location)?.name)}):null;
-    const rows=[...(ra.length?G.rows.map((x,i)=>[x,i,'']):[]),...(ra.length&&(G.other.n||G.other.cut||G.other.fill)?[[G.other,-1,'out']]:[]),...(EB&&EB.groups[gi]?.total.n?[[{...EB.groups[gi].total,name:'Utelatt (ikke med i totalt)'},-3,'out']]:[]),[{...t,name:ra.length?'Totalt':'Hele planen'},-2,'tot']];
+    const rows=[...(ra.length?G.rows.map((x,i)=>[x,i,'']):[]),...(ra.length&&(G.other.n||G.other.cut||G.other.fill)?[[G.other,-1,'out']]:[]),...(EB&&EB.groups[gi]?.total.n?[[{...(U==='pam3'?rpConv(EB.groups[gi].total,G.k||1):EB.groups[gi].total),name:'Utelatt (ikke med i totalt)'},-3,'out']]:[]),[{...t,name:ra.length?'Totalt':'Hele planen'},-2,'tot']];
     const mx=Math.max(1,...rows.filter(x=>x[2]!=='tot'||!ra.length).map(x=>Math.abs(x[0].bal)));
     rows.forEach(([x,i,k])=>{if(need(18)){head()}const bold=k==='tot',col=k==='out'?MUTE:INK;if(bold){g.fillStyle=INK;g.fillRect(0,y,W,.8)}
       txt(x.name,0,y+12.5,{b:bold,c:col});txt(N0(x.cut),W*cols[1][1],y+12.5,{a:'right',b:bold,c:col});txt(N0(x.fill),W*cols[2][1],y+12.5,{a:'right',b:bold,c:col});txt(N0(x.need),W*cols[3][1],y+12.5,{a:'right',b:bold,c:col});
       const b=x.bal;txt((b>0?'+':b<0?'−':'')+N0(Math.abs(b)),W*cols[4][1],y+12.5,{a:'right',b:1,c:Math.abs(b)<.5?INK:b>0?'#1d2bd8':'#a84b00'});
       if(k!=='tot'||!ra.length){const bw=W*(1-bx)-4,mid=W*bx+bw/2+4,w=Math.min(bw/2,Math.abs(b)/mx*bw/2);g.fillStyle=LINE;g.fillRect(mid,y+3,1,12);if(w>.3){g.fillStyle=b>0?'#5a6be0':'#d9822b';g.fillRect(b>0?mid:mid-w,y+5,w,8)}}
       y+=18;g.fillStyle='#eceef2';g.fillRect(0,y-1,W,.6);
-      if(repOpen.has(gi+':'+i))x.mats.forEach(m=>{if(need(15))head();txt(m.name+'  ('+(m.role==='cut'?'skjæring':'fylling')+', faktor '+String(m.f).replace('.',',')+')',14,y+11,{size:10,c:MUTE});
+      if((opt.mats&&i!==-2)||repOpen.has(gi+':'+i))x.mats.forEach(m=>{if(need(15))head();txt(m.name+'  ('+(m.role==='cut'?'skjæring':'fylling')+', faktor '+String(m.f).replace('.',',')+')',14,y+11,{size:10,c:MUTE});
         txt(m.role==='cut'?N0(m.ref):'',W*cols[1][1],y+11,{a:'right',size:10,c:MUTE});txt(m.role==='fill'?N0(m.qty):'',W*cols[2][1],y+11,{a:'right',size:10,c:MUTE});txt(m.role==='fill'?N0(m.ref):'',W*cols[3][1],y+11,{a:'right',size:10,c:MUTE});y+=15})});
     y+=10});
   // explanation, wrapped
-  const note='Slik regnes det: Alt regnes i pfm³ (fast masse). Skjæring er allerede i pfm³. Fylling er i pam³ og regnes om til fyllbehov i pfm³ ved å dele på faktoren (Coefficient i fila), f.eks. 1,40 på land og 1,65 i sjø. Balanse = skjæring − fyllbehov; positiv balanse er overskudd. Aktiviteter som ligger delvis i et område, telles med delen av profilen som ligger innenfor. Sideveger telles i området der de kobler seg på.';
+  const note=(U==='pam3'?'Vist i pam³: skjæring og fyllbehov er ganget med gruppens faktor, slik at alt kan sammenlignes med fylling i pam³. ':'')+'Slik regnes det: Alt regnes i pfm³ (fast masse). Skjæring er allerede i pfm³. Fylling er i pam³ og regnes om til fyllbehov i pfm³ ved å dele på faktoren (Coefficient i fila), f.eks. 1,40 på land og 1,65 i sjø. Balanse = skjæring − fyllbehov; positiv balanse er overskudd. Aktiviteter som ligger delvis i et område, telles med delen av profilen som ligger innenfor. Sideveger telles i området der de kobler seg på.';
   g.font='10px Inter, Helvetica, Arial, sans-serif';const words=note.split(' ');let line='',lines=[];words.forEach(w=>{const t=line?line+' '+w:w;if(g.measureText(t).width>W*.8&&line){lines.push(line);line=w}else line=t});lines.push(line);
   need(lines.length*14+10);y+=6;lines.forEach(l=>{txt(l,0,y+11,{size:10,c:MUTE});y+=14});
   return pages}
@@ -2950,9 +2966,14 @@ function repCurve(){const L=repLast,X=L?.X;if(!X?.chain?.length||!X.tot)return n
       const lp=lump(ln),p=lp!=null?lp:jp.get(loc._id);if(p==null)return;bins[Math.min(N,Math.max(0,Math.floor(p/dx)))]+=tpQtyIn(t)*sg});
     let cum=0;const pts=[];for(let k=0;k<=N;k++){cum+=bins[k];pts.push([k*dx,cum])}return {name:g.name,pts}})}}
 let RC=null;
-function rcDraw(){const c=$('#rpch');if(!c||$('#rpchw').hidden)return;const r=c.getBoundingClientRect();if(r.width<60)return;const d=devicePixelRatio||1;
+function rcDraw(o){if(o){const h=rcHover;rcHover=null;try{rcPaint(o.c,o.sc,o.w,o.h)}finally{rcHover=h}return}
+  const c=$('#rpch');if(!c||$('#rpchw').hidden)return;const r=c.getBoundingClientRect();if(r.width<60)return;const d=devicePixelRatio||1;
   if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
-  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);const W=r.width,H=r.height;g.fillStyle=css('--bg');g.fillRect(0,0,W,H);
+  rcPaint(c,d,r.width,r.height)}
+/* paint the mass curve; o = print target (light colours, no hover) */
+function rpOffscreen(kind,w,h,sc,fit){const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const de=document.documentElement,cs=de.style.colorScheme;de.style.colorScheme='light';
+  try{if(kind==='map')rmDraw({c,w,h,sc,fit});else rcDraw({c,w,h,sc})}finally{de.style.colorScheme=cs}return c}
+function rcPaint(c,d,W,H){const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);
   if(!RC||RC.src!==repLast)RC={src:repLast,cv:repCurve()};const C=RC.cv,X=repLast.X;if(!C)return;
   const l=72,rr=14,t=40,b=34,pw=W-l-rr,ph=H-t-b;let y0=0,y1=0;C.groups.forEach(G=>G.pts.forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}));if(y1-y0<1)y1=y0+1;const pad=(y1-y0)*.08;y0-=pad;y1+=pad;
   const sx=p=>l+p/C.tot*pw,sy=v=>t+(y1-v)/(y1-y0)*ph;const ink=css('--ink'),mute=css('--mute'),line=css('--line');

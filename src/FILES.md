@@ -31,9 +31,9 @@ Functions: css, resize, match, nice, draw, drawDemo, drawZB, drawMarkers, segD, 
 Properties panel, «Detaljer» dialog (tabs, hauls tree, TSV copy), selection
 Functions: setPanel, tipsHtml, cellTxt, dTable, visRows, hView, detRender, detTSV, copyText, openDetails, showProps, pShut, foldBtn, qtyOf, selSum, select
 
-## src/app/pdf.js (140 lines)
+## src/app/pdf.js (144 lines)
 PDF writer and the PDF dialog (header/footer, margins, preview)
-Functions: makePdf, makePdfPages, renderMap, renderChart, pcDefaults, pcToForm, pcFromForm, pageLayout, ensureLogo, paperMm, pdfInfo, tlCanvas, previewSoon, preview, openPdfDialog
+Functions: makePdf, makePdfPages, renderMap, renderChart, pcDefaults, pcToForm, pcFromForm, pageLayout, ensureLogo, paperMm, pdfInfo, tlCanvas, previewSoon, preview, openPdfDialog, prepSync
 
 ## src/app/import.js (33 lines)
 CSV import, layout select
@@ -63,17 +63,17 @@ Functions: gBuild, gfit, gVisible, gTip, gdraw, gRowAt, gColEdge, gBarHit, gMenu
 Right-click menu, «Vis i kart», flips (speilvending) popover
 Functions: closeCm, geoOf, openCm, showInMap, useView, pset, syncMapFlip, flipSet, syncFlipAll, flRender
 
-## src/app/report.js (323 lines)
+## src/app/report.js (326 lines)
 Rapport tab: report list, balance table, editor, file reports, TSV, split map (rm*), «Del hovedlinja» editor
-Functions: rpNew, repKeep, repList, repSelect, repDraw, rpRef, rpViewB, repBalance, repChanged, repEditor, repSideChips, repImport, repExport, repFileOut, repColsMenu, repTSV, repChain, repResolve, rmFit, rmAreaOf, rmDraw, rmLabel, rmSplits, rmSugg, rmNearChain, rmNearLoc, rmInBox, rmApply, rmBar, repSplitEditor, rpMove
+Functions: rpNew, repKeep, repList, repSelect, repDraw, rpRef, rpViewB, repBalance, repChanged, repEditor, repSideChips, repImport, repExport, repFileOut, repColsMenu, repTSV, repChain, repResolve, rmFit, rmAreaOf, rmDraw, rmPaint, rmLabel, rmSplits, rmSugg, rmNearChain, rmNearLoc, rmInBox, rmApply, rmBar, repSplitEditor, rpMove
 
-## src/app/report-export.js (86 lines)
+## src/app/report-export.js (94 lines)
 Rapport PDF pages and .xlsx writer
 Functions: repPages, repCSV, zipStore, xlsxBlob, repXlsx, repSaveCSV
 
-## src/app/report-views.js (51 lines)
+## src/app/report-views.js (56 lines)
 Rapport views: map colours and massekurve
-Functions: rpViews, rmColFn, repCurve, rcDraw
+Functions: rpViews, rmColFn, repCurve, rcDraw, rpOffscreen, rcPaint
 
 ## src/app/pip-setup.js (120 lines)
 Planoppsett (.planoppsett.json), main line, Kartpanel (PIP) on top of TL, startup

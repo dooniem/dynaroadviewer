@@ -23,9 +23,14 @@ function repCurve(){const L=repLast,X=L?.X;if(!X?.chain?.length||!X.tot)return n
       const lp=lump(ln),p=lp!=null?lp:jp.get(loc._id);if(p==null)return;bins[Math.min(N,Math.max(0,Math.floor(p/dx)))]+=tpQtyIn(t)*sg});
     let cum=0;const pts=[];for(let k=0;k<=N;k++){cum+=bins[k];pts.push([k*dx,cum])}return {name:g.name,pts}})}}
 let RC=null;
-function rcDraw(){const c=$('#rpch');if(!c||$('#rpchw').hidden)return;const r=c.getBoundingClientRect();if(r.width<60)return;const d=devicePixelRatio||1;
+function rcDraw(o){if(o){const h=rcHover;rcHover=null;try{rcPaint(o.c,o.sc,o.w,o.h)}finally{rcHover=h}return}
+  const c=$('#rpch');if(!c||$('#rpchw').hidden)return;const r=c.getBoundingClientRect();if(r.width<60)return;const d=devicePixelRatio||1;
   if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
-  const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);const W=r.width,H=r.height;g.fillStyle=css('--bg');g.fillRect(0,0,W,H);
+  rcPaint(c,d,r.width,r.height)}
+/* paint the mass curve; o = print target (light colours, no hover) */
+function rpOffscreen(kind,w,h,sc,fit){const c=document.createElement('canvas');c.width=Math.round(w*sc);c.height=Math.round(h*sc);const de=document.documentElement,cs=de.style.colorScheme;de.style.colorScheme='light';
+  try{if(kind==='map')rmDraw({c,w,h,sc,fit});else rcDraw({c,w,h,sc})}finally{de.style.colorScheme=cs}return c}
+function rcPaint(c,d,W,H){const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);
   if(!RC||RC.src!==repLast)RC={src:repLast,cv:repCurve()};const C=RC.cv,X=repLast.X;if(!C)return;
   const l=72,rr=14,t=40,b=34,pw=W-l-rr,ph=H-t-b;let y0=0,y1=0;C.groups.forEach(G=>G.pts.forEach(p=>{y0=Math.min(y0,p[1]);y1=Math.max(y1,p[1])}));if(y1-y0<1)y1=y0+1;const pad=(y1-y0)*.08;y0-=pad;y1+=pad;
   const sx=p=>l+p/C.tot*pw,sy=v=>t+(y1-v)/(y1-y0)*ph;const ink=css('--ink'),mute=css('--mute'),line=css('--line');

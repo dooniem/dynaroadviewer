@@ -1,30 +1,38 @@
 /* --- mass balance as PDF pages (uses the PDF dialog: paper, header/footer from the file) and as a CSV file for Excel --- */
-function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {B,r,X}=L,ra=X.areas,pages=[];let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
+function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {r,X}=L,B=L.V||L.B,U=rpU(r),PU=U==='pam3'?'pam³':'pfm³',ra=X.areas,pages=[];const opt={map:$('#prmap').checked&&!$('#prmap').disabled,chart:$('#prch').checked&&!$('#prch').disabled,mats:$('#prmat').checked,fit:$('#prmz').value!=='view'};let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
   const N0=v=>Math.round(v).toLocaleString('nb-NO'),INK='#111',MUTE='#6b6f7a',LINE='#d5d8df';
   const page=()=>{c=document.createElement('canvas');c.width=Math.round(W0*sc);c.height=Math.round(H0*sc);g=c.getContext('2d');g.setTransform(sc*K,0,0,sc*K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);pages.push(c);y=0};
   const txt=(s,x,yy,o={})=>{g.font=`${o.b?'600 ':''}${o.size||11}px Inter, Helvetica, Arial, sans-serif`;g.fillStyle=o.c||INK;g.textAlign=o.a||'left';g.textBaseline='alphabetic';g.fillText(s,x,yy)};
   const need=h=>{if(y+h>H){page();return true}return false};
   page();txt(r.name||'Massebalanse',0,18,{b:1,size:17});const fn=TP.fl.rep?fsel.selectedOptions[0]?.textContent:'';
-  txt([ra.length?ra.length+' område'+(ra.length===1?'':'r'):'Hele planen',fn?'Filter: '+fn:'','Volumer i pfm³ (fast masse)','Utskrevet '+fmtD(Date.now())].filter(Boolean).join('  ·  '),0,36,{c:MUTE,size:10.5});y=50;
-  const mc=$('#rpmap');if(X.split&&mc&&mc.width&&!$('#rpmapw').hidden){const ar=mc.height/mc.width,h=Math.min(H*.42,W*ar),w=h/ar;g.drawImage(mc,0,y,w,h);g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(.5,y+.5,w-1,h-1);
-    let lx=w+14,ly=y+12;ra.forEach((a,i)=>{if(lx>W-60)return;g.fillStyle=rpCol(i);g.fillRect(lx,ly-8,9,9);txt(a.name,lx+14,ly,{size:10.5});ly+=16});y+=h+18}
-  const cols=[['Område',0,'left'],['Skjæring pfm³',.50,'right'],['Fylling pam³',.62,'right'],['Fyllbehov pfm³',.74,'right'],['Balanse pfm³',.88,'right']],bx=.90;
+  txt([ra.length?ra.length+' område'+(ra.length===1?'':'r'):'Hele planen',fn?'Filter: '+fn:'',U==='pam3'?'Volumer i pam³ (anbrakt masse)':'Volumer i pfm³ (fast masse)','Utskrevet '+fmtD(Date.now())].filter(Boolean).join('  ·  '),0,36,{c:MUTE,size:10.5});y=50;
+  // map and/or mass curve on top of page 1, rendered fresh at print size in light colours
+  if(X.split&&(opt.map||opt.chart)){const gap=14,both=opt.map&&opt.chart,h=Math.min(H*(both?.40:opt.map?.46:.34),W*.6),mw=both?Math.round(W*.42):W,cw=both?W-mw-gap:W,ks=Math.max(1,sc*K);
+    const frame=(img,x,w)=>{g.drawImage(img,x,y,w,h);g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(x+.5,y+.5,w-1,h-1)};
+    if(opt.map){frame(rpOffscreen('map',mw,h,ks,opt.fit),0,mw)}
+    if(opt.chart){frame(rpOffscreen('chart',cw,h,ks),opt.map?mw+gap:0,cw)}
+    y+=h+6;
+    if(opt.map){let lx=0;g.font='10px Inter, Helvetica, Arial, sans-serif';[...document.querySelectorAll('#rmleg span')].forEach(s=>{const i=s.querySelector('i'),t=s.textContent.trim();if(!t||!i)return;const bg=i.style.background||'';const w=g.measureText(t).width;if(lx+w+24>mw)return;
+      if(bg&&bg!=='none'){g.fillStyle=bg;g.fillRect(lx,y+3,9,9)}else{g.strokeStyle='#9aa0ab';g.setLineDash([2,2]);g.strokeRect(lx+.5,y+3.5,8,8);g.setLineDash([])}txt(t,lx+13,y+11.5,{size:10,c:MUTE});lx+=w+28})}
+    if(opt.chart)txt('Massekurve: akkumulert skjæring − fyllbehov i pfm³ langs hovedlinja. Stigende = overskudd, synkende = underskudd.',opt.map?mw+gap:0,y+11.5,{size:10,c:MUTE});
+    y+=26}
+  const cols=[['Område',0,'left'],['Skjæring '+PU,.50,'right'],['Fylling pam³',.62,'right'],['Fyllbehov '+PU,.74,'right'],['Balanse '+PU,.88,'right']],bx=.90;
   const head=()=>{cols.forEach(([t,f,a])=>txt(t,a==='right'?W*f:0,y+11,{c:MUTE,size:9.5,b:1,a}));y+=16;g.fillStyle=LINE;g.fillRect(0,y,W,1);y+=2};
-  B.groups.forEach((G,gi)=>{need(90);y+=6;txt(G.name,0,y+14,{b:1,size:13.5});const t=G.total,v=Math.abs(t.bal)<.5?'I balanse':(t.bal>0?'Overskudd ':'Underskudd ')+N0(Math.abs(t.bal))+' pfm³';
-    txt(`Skjæring ${N0(t.cut)} pfm³  ·  Fylling ${N0(t.fill)} pam³ = ${N0(t.need)} pfm³  ·  ${v}`,W,y+14,{a:'right',size:10.5,c:t.bal<0?'#a84b00':t.bal>0?'#1d2bd8':INK,b:1});y+=24;head();
+  B.groups.forEach((G,gi)=>{need(90);y+=6;txt(G.name,0,y+14,{b:1,size:13.5});const t=G.total,v=Math.abs(t.bal)<.5?'I balanse':(t.bal>0?'Overskudd ':'Underskudd ')+N0(Math.abs(t.bal))+' '+PU;
+    txt(U==='pam3'?`Skjæring ${N0(t.cut)} pam³  ·  Fylling ${N0(t.fill)} pam³  ·  Fyllbehov ${N0(t.need)} pam³ (faktor ${String(+(G.k||1).toFixed(2)).replace('.',',')})  ·  ${v}`:`Skjæring ${N0(t.cut)} pfm³  ·  Fylling ${N0(t.fill)} pam³ = ${N0(t.need)} pfm³  ·  ${v}`,W,y+14,{a:'right',size:10.5,c:t.bal<0?'#a84b00':t.bal>0?'#1d2bd8':INK,b:1});y+=24;head();
     const exS=new Set(X.skip),EB=exS.size?tpBalance(TP.A,{...r,areas:[]},t=>{const k=repKeep();return (!k||k(t))&&exS.has(TP.A.by.get(t.location)?.name)}):null;
-    const rows=[...(ra.length?G.rows.map((x,i)=>[x,i,'']):[]),...(ra.length&&(G.other.n||G.other.cut||G.other.fill)?[[G.other,-1,'out']]:[]),...(EB&&EB.groups[gi]?.total.n?[[{...EB.groups[gi].total,name:'Utelatt (ikke med i totalt)'},-3,'out']]:[]),[{...t,name:ra.length?'Totalt':'Hele planen'},-2,'tot']];
+    const rows=[...(ra.length?G.rows.map((x,i)=>[x,i,'']):[]),...(ra.length&&(G.other.n||G.other.cut||G.other.fill)?[[G.other,-1,'out']]:[]),...(EB&&EB.groups[gi]?.total.n?[[{...(U==='pam3'?rpConv(EB.groups[gi].total,G.k||1):EB.groups[gi].total),name:'Utelatt (ikke med i totalt)'},-3,'out']]:[]),[{...t,name:ra.length?'Totalt':'Hele planen'},-2,'tot']];
     const mx=Math.max(1,...rows.filter(x=>x[2]!=='tot'||!ra.length).map(x=>Math.abs(x[0].bal)));
     rows.forEach(([x,i,k])=>{if(need(18)){head()}const bold=k==='tot',col=k==='out'?MUTE:INK;if(bold){g.fillStyle=INK;g.fillRect(0,y,W,.8)}
       txt(x.name,0,y+12.5,{b:bold,c:col});txt(N0(x.cut),W*cols[1][1],y+12.5,{a:'right',b:bold,c:col});txt(N0(x.fill),W*cols[2][1],y+12.5,{a:'right',b:bold,c:col});txt(N0(x.need),W*cols[3][1],y+12.5,{a:'right',b:bold,c:col});
       const b=x.bal;txt((b>0?'+':b<0?'−':'')+N0(Math.abs(b)),W*cols[4][1],y+12.5,{a:'right',b:1,c:Math.abs(b)<.5?INK:b>0?'#1d2bd8':'#a84b00'});
       if(k!=='tot'||!ra.length){const bw=W*(1-bx)-4,mid=W*bx+bw/2+4,w=Math.min(bw/2,Math.abs(b)/mx*bw/2);g.fillStyle=LINE;g.fillRect(mid,y+3,1,12);if(w>.3){g.fillStyle=b>0?'#5a6be0':'#d9822b';g.fillRect(b>0?mid:mid-w,y+5,w,8)}}
       y+=18;g.fillStyle='#eceef2';g.fillRect(0,y-1,W,.6);
-      if(repOpen.has(gi+':'+i))x.mats.forEach(m=>{if(need(15))head();txt(m.name+'  ('+(m.role==='cut'?'skjæring':'fylling')+', faktor '+String(m.f).replace('.',',')+')',14,y+11,{size:10,c:MUTE});
+      if((opt.mats&&i!==-2)||repOpen.has(gi+':'+i))x.mats.forEach(m=>{if(need(15))head();txt(m.name+'  ('+(m.role==='cut'?'skjæring':'fylling')+', faktor '+String(m.f).replace('.',',')+')',14,y+11,{size:10,c:MUTE});
         txt(m.role==='cut'?N0(m.ref):'',W*cols[1][1],y+11,{a:'right',size:10,c:MUTE});txt(m.role==='fill'?N0(m.qty):'',W*cols[2][1],y+11,{a:'right',size:10,c:MUTE});txt(m.role==='fill'?N0(m.ref):'',W*cols[3][1],y+11,{a:'right',size:10,c:MUTE});y+=15})});
     y+=10});
   // explanation, wrapped
-  const note='Slik regnes det: Alt regnes i pfm³ (fast masse). Skjæring er allerede i pfm³. Fylling er i pam³ og regnes om til fyllbehov i pfm³ ved å dele på faktoren (Coefficient i fila), f.eks. 1,40 på land og 1,65 i sjø. Balanse = skjæring − fyllbehov; positiv balanse er overskudd. Aktiviteter som ligger delvis i et område, telles med delen av profilen som ligger innenfor. Sideveger telles i området der de kobler seg på.';
+  const note=(U==='pam3'?'Vist i pam³: skjæring og fyllbehov er ganget med gruppens faktor, slik at alt kan sammenlignes med fylling i pam³. ':'')+'Slik regnes det: Alt regnes i pfm³ (fast masse). Skjæring er allerede i pfm³. Fylling er i pam³ og regnes om til fyllbehov i pfm³ ved å dele på faktoren (Coefficient i fila), f.eks. 1,40 på land og 1,65 i sjø. Balanse = skjæring − fyllbehov; positiv balanse er overskudd. Aktiviteter som ligger delvis i et område, telles med delen av profilen som ligger innenfor. Sideveger telles i området der de kobler seg på.';
   g.font='10px Inter, Helvetica, Arial, sans-serif';const words=note.split(' ');let line='',lines=[];words.forEach(w=>{const t=line?line+' '+w:w;if(g.measureText(t).width>W*.8&&line){lines.push(line);line=w}else line=t});lines.push(line);
   need(lines.length*14+10);y+=6;lines.forEach(l=>{txt(l,0,y+11,{size:10,c:MUTE});y+=14});
   return pages}

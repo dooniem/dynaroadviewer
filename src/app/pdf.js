@@ -104,16 +104,20 @@ function preview(){if(!pdlg.open||!PC)return;pcFromForm();const [pw,ph]=paperMm(
   const x=cv.getContext('2d');x.setTransform(dp*k,0,0,dp*k,0,0);x.fillStyle='#fff';x.fillRect(0,0,pw,ph);
   const L=pageLayout(pw,ph,PC,0,1,pdfInfo()),b=L.box;
   // content thumbnail (re-rendered only when its size or source changes)
-  const key=[b.w.toFixed(1),b.h.toFixed(1),$('#parea').value,$('#pmap').checked,mode].join('|');
+  const key=[b.w.toFixed(1),b.h.toFixed(1),$('#parea').value,$('#pmap').checked,mode,...(mode==='rep'?[$('#prmap').checked,$('#prch').checked,$('#prmat').checked,$('#prmz').value]:[])].join('|');
   if(key!==prevKey){prevKey=key;try{const wC=pxmm(b.w),hC=pxmm(b.h),sc=Math.min(1,900/wC);prevImg=mode==='rep'?(repPages(wC,hC,Math.max(sc,1))[0]||null):mode==='gantt'?(ganttPages(wC,hC,sc,$('#parea').value==='all')[0]||null):tlCanvas(wC,hC,sc)}catch(e){prevImg=null;console.warn(e)}}
   if(prevImg)x.drawImage(prevImg,b.x,b.y,b.w,b.h);x.strokeStyle='#0002';x.lineWidth=.3;x.strokeRect(b.x,b.y,b.w,b.h);
   x.setLineDash([1.5,1.5]);x.strokeStyle='#2b6cff66';x.strokeRect(PC.m.l,PC.m.t,pw-PC.m.l-PC.m.r,ph-PC.m.t-PC.m.b);x.setLineDash([]);
   if(L.logo&&logoImg)x.drawImage(logoImg,L.logo.x,L.logo.y,L.logo.w,L.logo.h);
   L.texts.forEach(t=>{const fs=t.size*.3528;x.font=`${t.bold?'bold ':''}${fs}px Helvetica, Arial, sans-serif`;x.fillStyle=t.gray?`rgba(0,0,0,${1-t.gray*.9})`:'#111';x.textAlign=t.align;x.textBaseline='alphabetic';x.fillText(t.str,t.x,t.y)});
   $('#pcap').textContent=`${$('#ppaper').value} ${$('#porient').value==='p'?'stående':'liggende'} · ${pw} × ${ph} mm · stiplet linje = marger`}
-async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive();
+async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive()||mode==='rep';$('#parearow').hidden=mode==='rep';$('#prep').hidden=mode!=='rep';
+  if(mode==='rep'){const X=repLast?.X,ok=!!(X?.split&&X.chain?.length),hasMap=ok&&!!MAP;$('#prmap').disabled=!hasMap;$('#prch').disabled=!ok;$('#prmap').checked=hasMap&&rpShow.map;$('#prch').checked=ok&&rpShow.chart;$('#prmat').checked=false;
+    $('#prnote').textContent=ok?'Kart og massekurve kommer øverst på første side, tabellen under.':'Kart og massekurve finnes bare når områdene lages med «Del hovedlinja».';prepSync()}
   const key=TP?TP.file+'|'+projName():'-';if(!PC||PC.key!==key){PC=pcDefaults();PC.key=key;if(PC.paper)$('#ppaper').value=PC.paper;if(PC.orient)$('#porient').value=PC.orient}
   await ensureLogo();pcToForm();prevKey='';pdlg.showModal();getDownloads();preview()}
+function prepSync(){$('#prmzrow').hidden=!$('#prmap').checked}
+$('#prmap').addEventListener('change',prepSync);
 $('#pform').addEventListener('input',previewSoon);$('#pform').addEventListener('change',previewSoon);addEventListener('resize',()=>{if(pdlg.open)previewSoon()});
 $('#pmdef').onclick=()=>{['#pmt','#pmb','#pml','#pmr'].forEach(id=>$(id).value=8);previewSoon()};
 $('#pmfile').onclick=()=>{const fm=PC.fileMargins;if(!fm)return;$('#pmt').value=fm.t;$('#pmb').value=fm.b;$('#pml').value=fm.l;$('#pmr').value=fm.r;previewSoon()};

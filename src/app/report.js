@@ -217,9 +217,12 @@ const rmS=(x,y)=>[(x-rmv.cx)*rmv.s+rmW/2,-(y-rmv.cy)*rmv.s+rmH/2],rmWld=(sx,sy)=
 // which area each location (or main-line piece) falls in, for colouring
 function rmAreaOf(){const L=repLast,out=new Map();if(!L||L.kind!=='bal'||!L.B.G)return out;const G=L.B.G;
   G.whole.forEach((ai,id)=>out.set(id,ai));G.segs.forEach((ss,id)=>{if(!out.has(id))out.set(id,ss[0].ai)});return out}
-function rmDraw(){const c=rmc(),L=repLast;if(!c||c.closest('[hidden]')||!MAP||!L?.X?.split)return;const r=c.getBoundingClientRect();if(r.width<40)return;
+function rmDraw(o){const L=repLast;if(!MAP||!L?.X?.split)return;
+  if(o){const sv=[rmW,rmH,rmv,rmHov,rmDrag];try{if(o.fit||!rmv||!rmW){rmW=o.w;rmH=o.h;rmv=null;rmFit()}else{const k=Math.min(o.w/rmW,o.h/rmH);rmv={...rmv,s:rmv.s*k};rmW=o.w;rmH=o.h}rmHov=null;rmDrag=null;rmPaint(o.c,o.sc,L)}finally{[rmW,rmH,rmv,rmHov,rmDrag]=sv}return}
+  const c=rmc();if(!c||c.closest('[hidden]'))return;const r=c.getBoundingClientRect();if(r.width<40)return;
   const d=devicePixelRatio||1;if(c.width!==Math.round(r.width*d)||c.height!==Math.round(r.height*d)){c.width=Math.round(r.width*d);c.height=Math.round(r.height*d)}
-  const fresh=!rmv;rmW=r.width;rmH=r.height;if(fresh)rmFit();const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,rmW,rmH);
+  const fresh=!rmv;rmW=r.width;rmH=r.height;if(fresh)rmFit();rmPaint(c,d,L)}
+function rmPaint(c,d,L){const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,rmW,rmH);
   const X=L.X,P=L.r.parts||{},ex=new Set(P.exclude||[]),A=rmAreaOf(),chainIds=new Set(X.chain.map(c=>c.id)),rpCol=rmColFn();
   const path=pts=>{g.beginPath();pts.forEach((p,i)=>{const q=rmS(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
   MAP.locs.forEach(l=>{if(l.poly.length<3)return;const ai=ex.has(l.name)?-1:A.has(l.id)?A.get(l.id):-1;path(l.poly);g.closePath();g.fillStyle=rpCol(ai)+(ai<0?'22':'33');g.fill();g.strokeStyle=rpCol(ai)+'88';g.lineWidth=1;g.stroke()});
