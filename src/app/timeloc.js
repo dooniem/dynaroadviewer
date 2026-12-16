@@ -127,6 +127,11 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   P.marks.forEach(mk=>{ctx.font=`600 ${mk.size||13}px "Inter Tight",Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(mk.text,X(mk.ch),Y(mk.t));ctx.fillStyle=ink;ctx.fillText(mk.text,X(mk.ch),Y(mk.t))});
   ctx.restore();
   drawDemo(ctx,M.l,M.t,W-M.l-M.r,H-M.t-M.b);drawZB(ctx);
+  // pointer in the map panel → the same station as a line through the whole time axis (gone when the pointer leaves the map)
+  if(tlMapSt&&pipActive()){const ac=css('--acc'),st=tlMapSt.st;ctx.save();ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();ctx.font='600 11px Inter,sans-serif';ctx.textBaseline='middle';
+    P.sections.filter(sc=>sc.id===tlMapSt.id).forEach(sc=>{if(st<Math.min(sc.s0,sc.s1)-1e-6||st>Math.max(sc.s0,sc.s1)+1e-6)return;const x=Math.round(X(sc.from+(st-sc.s0)/((sc.s1-sc.s0)||1)*(sc.to-sc.from)))+.5;
+      ctx.strokeStyle=bg;ctx.globalAlpha=.9;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,M.t);ctx.lineTo(x,H-M.b);ctx.stroke();ctx.globalAlpha=1;ctx.strokeStyle=ac;ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
+      const t='pel '+nb(st,0),tw=ctx.measureText(t).width+12,lx=Math.min(Math.max(M.l+2,x-tw/2),W-M.r-tw-2),ly=M.t+6;ctx.fillStyle=ac;ctx.beginPath();ctx.roundRect(lx,ly,tw,18,9);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(t,lx+tw/2,ly+9.5)});ctx.restore()}
   if(tlMouse&&pipLive&&pipActive()){const R=pipRad,{x,y}=tlMouse,ac=css('--acc');ctx.save();ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();
     ctx.fillStyle=ac;ctx.globalAlpha=.07;ctx.fillRect(x-R,y-5,2*R,10);ctx.globalAlpha=.85;ctx.strokeStyle=ac;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-R,y);ctx.lineTo(x+R,y);ctx.moveTo(x-R,y-6);ctx.lineTo(x-R,y+6);ctx.moveTo(x+R,y-6);ctx.lineTo(x+R,y+6);ctx.stroke();
     ctx.globalAlpha=1;pipHits.forEach(h=>{ctx.beginPath();ctx.arc(h.x,y,4,0,7);ctx.fillStyle=h.a.color||ac;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=bg;ctx.stroke()});ctx.restore()}

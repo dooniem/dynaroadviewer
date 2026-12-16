@@ -1463,6 +1463,11 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   P.marks.forEach(mk=>{ctx.font=`600 ${mk.size||13}px "Inter Tight",Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(mk.text,X(mk.ch),Y(mk.t));ctx.fillStyle=ink;ctx.fillText(mk.text,X(mk.ch),Y(mk.t))});
   ctx.restore();
   drawDemo(ctx,M.l,M.t,W-M.l-M.r,H-M.t-M.b);drawZB(ctx);
+  // pointer in the map panel → the same station as a line through the whole time axis (gone when the pointer leaves the map)
+  if(tlMapSt&&pipActive()){const ac=css('--acc'),st=tlMapSt.st;ctx.save();ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();ctx.font='600 11px Inter,sans-serif';ctx.textBaseline='middle';
+    P.sections.filter(sc=>sc.id===tlMapSt.id).forEach(sc=>{if(st<Math.min(sc.s0,sc.s1)-1e-6||st>Math.max(sc.s0,sc.s1)+1e-6)return;const x=Math.round(X(sc.from+(st-sc.s0)/((sc.s1-sc.s0)||1)*(sc.to-sc.from)))+.5;
+      ctx.strokeStyle=bg;ctx.globalAlpha=.9;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(x,M.t);ctx.lineTo(x,H-M.b);ctx.stroke();ctx.globalAlpha=1;ctx.strokeStyle=ac;ctx.lineWidth=1.5;ctx.setLineDash([6,4]);ctx.stroke();ctx.setLineDash([]);
+      const t='pel '+nb(st,0),tw=ctx.measureText(t).width+12,lx=Math.min(Math.max(M.l+2,x-tw/2),W-M.r-tw-2),ly=M.t+6;ctx.fillStyle=ac;ctx.beginPath();ctx.roundRect(lx,ly,tw,18,9);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='center';ctx.fillText(t,lx+tw/2,ly+9.5)});ctx.restore()}
   if(tlMouse&&pipLive&&pipActive()){const R=pipRad,{x,y}=tlMouse,ac=css('--acc');ctx.save();ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();
     ctx.fillStyle=ac;ctx.globalAlpha=.07;ctx.fillRect(x-R,y-5,2*R,10);ctx.globalAlpha=.85;ctx.strokeStyle=ac;ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(x-R,y);ctx.lineTo(x+R,y);ctx.moveTo(x-R,y-6);ctx.lineTo(x-R,y+6);ctx.moveTo(x+R,y-6);ctx.lineTo(x+R,y+6);ctx.stroke();
     ctx.globalAlpha=1;pipHits.forEach(h=>{ctx.beginPath();ctx.arc(h.x,y,4,0,7);ctx.fillStyle=h.a.color||ac;ctx.fill();ctx.lineWidth=1.5;ctx.strokeStyle=bg;ctx.stroke()});ctx.restore()}
@@ -2088,7 +2093,7 @@ $('#copyCsv').onclick=async e=>{try{await navigator.clipboard.writeText(CSV_T);e
 /* ---------- map view ---------- */
 const mc=$('#mc'),mbar=$('#mbar');let mctx=mc.getContext('2d');
 const PLAYI='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg>',PAUSEI='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5v11M13.5 4.5v11" stroke-width="2.5"/></svg>';
-let mSpan=0,mDone=false,mStat=false,mNames=true,mode='tl',MAP=null,mv=null,mDate=Date.now(),mHover=null,mHits=[],mPlay=null,bgBlocked=false;
+let tlMapSt=null,mSpan=0,mDone=false,mStat=false,mNames=true,mode='tl',MAP=null,mv=null,mDate=Date.now(),mHover=null,mHits=[],mPlay=null,bgBlocked=false;
 const tiles=new Map();
 let MW=0,MH=0;
 const unrot=(x,y)=>{const r=mv&&mv.r||0;if(!r)return [x,y];const c=Math.cos(r),s_=Math.sin(r),x0=x-MW/2,y0=y-MH/2;return [MW/2+x0*c+y0*s_,MH/2-x0*s_+y0*c]};
@@ -2333,6 +2338,7 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(mode==='map')mdraw()}).obser
    if(onNorth(px,py)){if(mHover){mHover=null;mdraw()}mc.style.cursor='pointer';tip.innerHTML=tipCard('Kompass','',[['Roter',(isMac?'Cmd':'Ctrl')+' + hjul'],['Nord opp','Klikk her'],['Tilpass kartet','Dobbeltklikk i kartet']]);
      tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(px-tw+10,MW-tw-6))+'px';tip.style.top=(py+18)+'px';return}mc.style.cursor='';
    const [ux,uy]=unrot(px,py);const h=MAP?mhit(ux,uy):null;if((h&&h.id)!==(mHover&&mHover.id)||h&&h._loc){mHover=h;mdraw()}
+   if(mode==='tl'&&pipActive()){const L=h&&h._loc?{id:h.id,st:h.st}:(()=>{const q=MAP?locAt(ux,uy):null;return q?{id:q.l.id,st:q.s}:null})();if((L&&L.id+':'+Math.round(L.st))!==(tlMapSt&&tlMapSt.id+':'+Math.round(tlMapSt.st))){tlMapSt=L;draw()}}
    if(h){const L=h._loc?null:locAt(ux,uy);tip.innerHTML=h._loc?tipCard(h.name,'',[['Profil',nb(h.st,3)]]):tipCard(h.name,h.info.loc,[...taskRows(h),L?['Profil her',nb(L.s,3)]:null],MAP.preds?.get(h.id));
      tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,MW-tw-6)+'px';tip.style.top=(py+16+th>MH?py-th-10:py+16)+'px'}else tip.style.display='none'});
  const up=e=>{const r=mc.getBoundingClientRect();
@@ -2341,7 +2347,7 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(mode==='map')mdraw()}).obser
    else if(down&&e.type==='pointerup'&&mp.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5&&MAP){const h=mhit(...unrot(e.clientX-r.left,e.clientY-r.top));pipNoFocus=true;select(h,(e.ctrlKey||e.metaKey)&&!(h&&h._loc));pipNoFocus=false}
    down=null;mp.delete(e.pointerId);if(mp.size<2)pin=null;if(!mp.size)mc.classList.remove('drag')};
  mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up);
- mc.addEventListener('pointerleave',()=>{if(mHover){mHover=null;mdraw()}tip.style.display='none'});
+ mc.addEventListener('pointerleave',()=>{if(tlMapSt){tlMapSt=null;draw()}if(mHover){mHover=null;mdraw()}tip.style.display='none'});
  mc.addEventListener('dblclick',()=>{if(pipActive())pipFocus('btn');else mfit();mdraw()});}
 /* ---------- Gantt ---------- */
 const gc=$('#gc');let gctx=gc.getContext('2d');

@@ -23,7 +23,7 @@ Functions: sampleArchive
 Start of the app script: helpers, state (TP, view), load()
 Functions: pipActive, norm, load
 
-## src/app/timeloc.js (249 lines)
+## src/app/timeloc.js (254 lines)
 Time-location view: layout, drawing, hit test, tooltip, zoom, mouse/keyboard
 Functions: css, resize, match, nice, draw, drawDemo, drawZB, drawMarkers, segD, hit, tipCard, taskRows, tipHtml, clampView, zoom, hdrHit, pipGoLoc, hdrAsk, setZ, mapFitQuery
 
@@ -51,7 +51,7 @@ Functions: openFile, placeHint, setDemo, resetOnOpen, openArchive
 Open by link (?url, SharePoint), Planmappe folder
 Functions: linkFromQuery, showLinkNote, msToken, openFromMs, openLink, scanDir, renderDir, showDir, pickDir, autoSetup, openMany
 
-## src/app/map.js (258 lines)
+## src/app/map.js (259 lines)
 Kart tab: map geometry, tiles, file layers, drawing, setMode (tab switching)
 Functions: clAt, clSub, offsetPath, mapBuild, mfit, fileTileUrl, layerState, layerBar, layerExtent, drawTiles, drawTileLayer, drawImg, frontAt, taskSpan, isLight, mdraw, mhit, inPoly, locAt, pdfOff, visOff, setMode, menuKeys
 

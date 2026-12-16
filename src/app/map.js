@@ -1,7 +1,7 @@
 /* ---------- map view ---------- */
 const mc=$('#mc'),mbar=$('#mbar');let mctx=mc.getContext('2d');
 const PLAYI='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6 4.5v11l9-5.5z" fill="currentColor"/></svg>',PAUSEI='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.5v11M13.5 4.5v11" stroke-width="2.5"/></svg>';
-let mSpan=0,mDone=false,mStat=false,mNames=true,mode='tl',MAP=null,mv=null,mDate=Date.now(),mHover=null,mHits=[],mPlay=null,bgBlocked=false;
+let tlMapSt=null,mSpan=0,mDone=false,mStat=false,mNames=true,mode='tl',MAP=null,mv=null,mDate=Date.now(),mHover=null,mHits=[],mPlay=null,bgBlocked=false;
 const tiles=new Map();
 let MW=0,MH=0;
 const unrot=(x,y)=>{const r=mv&&mv.r||0;if(!r)return [x,y];const c=Math.cos(r),s_=Math.sin(r),x0=x-MW/2,y0=y-MH/2;return [MW/2+x0*c+y0*s_,MH/2-x0*s_+y0*c]};
@@ -246,6 +246,7 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(mode==='map')mdraw()}).obser
    if(onNorth(px,py)){if(mHover){mHover=null;mdraw()}mc.style.cursor='pointer';tip.innerHTML=tipCard('Kompass','',[['Roter',(isMac?'Cmd':'Ctrl')+' + hjul'],['Nord opp','Klikk her'],['Tilpass kartet','Dobbeltklikk i kartet']]);
      tip.style.display='block';const tw=tip.offsetWidth;tip.style.left=Math.max(6,Math.min(px-tw+10,MW-tw-6))+'px';tip.style.top=(py+18)+'px';return}mc.style.cursor='';
    const [ux,uy]=unrot(px,py);const h=MAP?mhit(ux,uy):null;if((h&&h.id)!==(mHover&&mHover.id)||h&&h._loc){mHover=h;mdraw()}
+   if(mode==='tl'&&pipActive()){const L=h&&h._loc?{id:h.id,st:h.st}:(()=>{const q=MAP?locAt(ux,uy):null;return q?{id:q.l.id,st:q.s}:null})();if((L&&L.id+':'+Math.round(L.st))!==(tlMapSt&&tlMapSt.id+':'+Math.round(tlMapSt.st))){tlMapSt=L;draw()}}
    if(h){const L=h._loc?null:locAt(ux,uy);tip.innerHTML=h._loc?tipCard(h.name,'',[['Profil',nb(h.st,3)]]):tipCard(h.name,h.info.loc,[...taskRows(h),L?['Profil her',nb(L.s,3)]:null],MAP.preds?.get(h.id));
      tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,MW-tw-6)+'px';tip.style.top=(py+16+th>MH?py-th-10:py+16)+'px'}else tip.style.display='none'});
  const up=e=>{const r=mc.getBoundingClientRect();
@@ -254,5 +255,5 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(mode==='map')mdraw()}).obser
    else if(down&&e.type==='pointerup'&&mp.size===1&&Math.hypot(e.clientX-down.x,e.clientY-down.y)<5&&MAP){const h=mhit(...unrot(e.clientX-r.left,e.clientY-r.top));pipNoFocus=true;select(h,(e.ctrlKey||e.metaKey)&&!(h&&h._loc));pipNoFocus=false}
    down=null;mp.delete(e.pointerId);if(mp.size<2)pin=null;if(!mp.size)mc.classList.remove('drag')};
  mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up);
- mc.addEventListener('pointerleave',()=>{if(mHover){mHover=null;mdraw()}tip.style.display='none'});
+ mc.addEventListener('pointerleave',()=>{if(tlMapSt){tlMapSt=null;draw()}if(mHover){mHover=null;mdraw()}tip.style.display='none'});
  mc.addEventListener('dblclick',()=>{if(pipActive())pipFocus('btn');else mfit();mdraw()});}
