@@ -186,8 +186,10 @@ function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.
     if(k.type==='konstr'&&k.p1-k.p0>=15&&k.gap>=.5){k.type='bru';k.byGap=true}else if(k.type==='bru'&&!k.byName&&k.gap<.3)k.type='konstr'});
   // bridges: the deck runs from the top of the fill at one end to the top of the fill at the other (it may rise or fall);
   // with no fill within 80 m of an end, the deck sits on traubunn there (e.g. a crossing inside a tunnel). The road line (traubunn) follows the deck over the whole bridge, also where the plan has fill under it (Magnus).
-  kons.forEach(k=>{if(k.type!=='bru')return;const end=(p,dir)=>{let best=null;bins.forEach(x=>{const d=(x.p-p)*dir;if(d<-x.len||d>80||!(x.F>0))return;if(!best||Math.abs(x.p-p)<Math.abs(best.p-p))best=x});
-      if(best)return best.hs&&best.L.hs?best.L.hs[0]:best.tb;const n=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);return n?n.tb:0};
+  // Deck ends: where the fitted road line is just outside each end (Magnus: the low end of a bridge can sit lower than the top of the
+  // nearest fill or the top edge of a halvskjæring, which was used before and lifted the deck too high)
+  kons.forEach(k=>{if(k.type!=='bru')return;const end=(p,dir)=>{let best=null;bins.forEach(x=>{const d=(x.p-p)*dir;if(d<0||d>80||x.bru)return;if(!best||Math.abs(x.p-p)<Math.abs(best.p-p))best=x});
+      if(best)return best.tb;const n=bins.reduce((m,v)=>!m||Math.abs(v.p-p)<Math.abs(m.p-p)?v:m,null);return n?n.tb:0};
     k.d0=end(k.p0,-1);k.d1=end(k.p1,1);
     // bins only partly under the bridge carry the deck height too, so the road meets the deck at the bridge's first and last pel
     bins.forEach(x=>{if(x.p>k.p0&&x.p<k.p1)return;if(x.p+x.len/2>k.p0&&x.p-x.len/2<k.p1){const q=Math.max(k.p0,Math.min(k.p1,x.p));x.tb=k.d0+(k.d1-k.d0)*(q-k.p0)/((k.p1-k.p0)||1);x.est=false}});
