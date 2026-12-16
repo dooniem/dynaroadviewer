@@ -33,21 +33,32 @@ async function ppFetch(chain,onProg,force){const todo=chain.filter(c=>{const T=p
   jobs.forEach(j=>{const pts=j.S.map((p,i)=>[p.st,j.z[i]]).filter(p=>p[1]!=null);localStorage.setItem(ppKey(j.c.name),JSON.stringify({t:Date.now(),src:[...j.src],step:ppStep(j.c.s1-j.c.s0),pts}))});
   return jobs.length}
 // the profile's own «X»: the main line (repLast.X), or one side road / other location on its own, along its own stations
-function ppX(){const X=repLast?.X;if(!X||!String(ppArea).startsWith('loc:'))return X;const nm=ppArea.slice(4),l=MAP?.locs?.find(l=>l.name===nm&&l.cl.length>1);if(!l)return X;
-  const ss=l.cl.map(p=>p[0]),s0=Math.min(...ss),s1=Math.max(...ss),c={id:l.id,name:l.name,l,s0,s1,base:0,rev:false};
-  return {chain:[c],pos:(n,st)=>n===l.name&&st!==''&&st!=null&&isFinite(+st)?Math.max(0,Math.min(s1-s0,+st-s0)):null,tot:s1-s0,bounds:[0,s1-s0],cuts:[],areas:[{name:l.name}],skip:X.skip,split:true,single:true}}
+// «Egne strekninger» (manual areas) has no split main line, but the profile still runs along the main line; each area is shown as the
+// stretch its segments cover on the main line, or along its own location when it lies off the main line (Magnus: an area on just 12500)
+function ppBase(){const L=repLast,X=L?.X;if(!X||X.chain?.length||!X.manual)return X;if(L._pp)return L._pp;const ch=repChain();if(!ch.length)return X;
+  let base=0;ch.forEach(c=>{c.base=base;base+=c.s1-c.s0});const tot=base,pos=(name,st)=>{const c=ch.find(c=>c.name===name);if(!c||st===''||st==null||!isFinite(+st))return null;const s=Math.max(c.s0,Math.min(c.s1,+st));return c.base+(c.rev?c.s1-s:s-c.s0)};
+  const rng=X.areas.map(a=>{const segs=a.segs||[];if(!segs.length)return null;const on=segs.filter(sg=>ch.some(c=>c.name===sg.loc));
+    if(on.length){let lo=Infinity,hi=-Infinity;on.forEach(sg=>{const c=ch.find(c=>c.name===sg.loc),f=sg.from===''||sg.from==null?c.s0:+sg.from,t=sg.to===''||sg.to==null?c.s1:+sg.to;[pos(c.name,f),pos(c.name,t)].forEach(p=>{if(p!=null){lo=Math.min(lo,p);hi=Math.max(hi,p)}})});return hi-lo>1?{a:lo,b:hi}:null}
+    const sg=segs.find(sg=>MAP?.locs?.some(l=>l.name===sg.loc&&l.cl.length>1));return sg?{loc:sg.loc,from:sg.from,to:sg.to}:null});
+  return L._pp={areas:X.areas,skip:[],chain:ch,cuts:[],bounds:[0,tot],tot,pos,split:true,manual:true,rng}}
+function ppSingle(l,skip,from,to){const ss=l.cl.map(p=>p[0]),s0=Math.min(...ss),s1=Math.max(...ss),c={id:l.id,name:l.name,l,s0,s1,base:0,rev:false},tot=s1-s0;
+  const f=from===''||from==null||!isFinite(+from)?0:Math.max(0,Math.min(tot,+from-s0)),t=to===''||to==null||!isFinite(+to)?tot:Math.max(0,Math.min(tot,+to-s0));
+  return {chain:[c],pos:(n,st)=>n===l.name&&st!==''&&st!=null&&isFinite(+st)?Math.max(0,Math.min(tot,+st-s0)):null,tot,bounds:[0,tot],cuts:[],areas:[{name:l.name}],skip,split:true,single:true,clip:t-f>1&&(f>0||t<tot)?{a:Math.min(f,t),b:Math.max(f,t)}:null}}
+function ppX(){const X=ppBase();if(!X)return X;const A=String(ppArea);
+  if(X.manual&&!A.startsWith('loc:')&&A!=='all'){const R=X.rng[+A];if(R?.loc){const l=MAP?.locs?.find(l=>l.name===R.loc&&l.cl.length>1);if(l)return ppSingle(l,X.skip,R.from,R.to)}return X}
+  if(!A.startsWith('loc:'))return X;const nm=ppArea.slice(4),l=MAP?.locs?.find(l=>l.name===nm&&l.cl.length>1);if(!l)return X;return ppSingle(l,X.skip)}
 async function ppGetTerrain(again,auto){const X=ppX();ppBusy='Henter terreng … 0 %';ppBar();
   // «på nytt» keeps the old terrain until the new one has arrived, so a failed fetch loses nothing
   try{const n=await ppFetch(X.chain,(d,t,tr)=>{ppBusy=`Henter terreng … ${t?Math.round(d/t*100):0} %`+(tr?` · Kartverket svarer tregt, prøver igjen (${tr}/4)`:'');const sp=$('#rppbar .ppst');if(sp)sp.textContent=ppBusy},again);if(n&&!auto)repNote('Terrenghøyder hentet fra Kartverket')}
   catch(e){if(!auto)repNote(e.message);else ppFail=e.message}finally{ppBusy=null;ppBar();ppDraw()}}
-function ppBar(){const X0=repLast?.X,bar=$('#rppbar');if(!X0?.chain?.length){bar.innerHTML='';$('#rppareas').innerHTML='';return}
+function ppBar(){const X0=ppBase(),bar=$('#rppbar');if(!X0?.chain?.length){bar.innerHTML='';$('#rppareas').innerHTML='';return}
   const mainN=new Set(X0.chain.map(c=>c.name)),side=[...new Set((repLast?.B?.side||[]).flat())],others=(MAP?.locs||[]).filter(l=>l.cl.length>1&&l.name&&!mainN.has(l.name)&&!X0.skip.includes(l.name)).map(l=>l.name);
   const sideL=side.filter(n=>others.includes(n)).sort((a,b)=>a.localeCompare(b,'nb',{numeric:true})),restL=others.filter(n=>!side.includes(n)).sort((a,b)=>a.localeCompare(b,'nb',{numeric:true}));
-  if(String(ppArea).startsWith('loc:')?!others.includes(ppArea.slice(4)):ppArea!=='all'&&!(+ppArea<X0.bounds.length-1))ppArea='all';
+  const nA=X0.manual?X0.areas.length:X0.bounds.length-1;if(String(ppArea).startsWith('loc:')?!others.includes(ppArea.slice(4)):ppArea!=='all'&&!(+ppArea<nA&&(!X0.manual||X0.rng[+ppArea])))ppArea='all';
   const X=ppX(),have=X.chain.filter(c=>ppCached(c.name)).length,all=X.chain.length;
   // area chips like the legend of the area map: click to show that area; side roads and other locations in a select at the end
-  const isLoc=String(ppArea).startsWith('loc:'),nA=X0.bounds.length-1;
-  $('#rppareas').innerHTML=`<div class="ppchips" role="group" aria-label="Område i masseprofilet"><button type="button" class="ppchip${ppArea==='all'?' on':''}" data-a="all" aria-pressed="${ppArea==='all'}"><i class="all"></i>Hele hovedlinja</button>${X0.areas.map((a,i)=>i<nA?`<button type="button" class="ppchip${String(ppArea)===String(i)?' on':''}" data-a="${i}" aria-pressed="${String(ppArea)===String(i)}"><i style="background:${rpCol(i)}"></i>${esc(a.name)}</button>`:'').join('')}</div>${sideL.length||restL.length?`<select id="ppsel" class="${isLoc?'on':''}" aria-label="Sideveg eller annen location"><option value="">Sideveg / annen location …</option>${sideL.length?`<optgroup label="Sideveger">${sideL.map(n=>`<option value="loc:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:''}${restL.length?`<optgroup label="Andre locations">${restL.map(n=>`<option value="loc:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:''}</select>`:''}`;
+  const isLoc=String(ppArea).startsWith('loc:');
+  $('#rppareas').innerHTML=`<div class="ppchips" role="group" aria-label="Område i masseprofilet"><button type="button" class="ppchip${ppArea==='all'?' on':''}" data-a="all" aria-pressed="${ppArea==='all'}"><i class="all"></i>Hele hovedlinja</button>${X0.areas.map((a,i)=>i<nA&&(!X0.manual||X0.rng[i])?`<button type="button" class="ppchip${String(ppArea)===String(i)?' on':''}" data-a="${i}" aria-pressed="${String(ppArea)===String(i)}"><i style="background:${rpCol(i)}"></i>${esc(a.name)}</button>`:'').join('')}</div>${sideL.length||restL.length?`<select id="ppsel" class="${isLoc?'on':''}" aria-label="Sideveg eller annen location"><option value="">Sideveg / annen location …</option>${sideL.length?`<optgroup label="Sideveger">${sideL.map(n=>`<option value="loc:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:''}${restL.length?`<optgroup label="Andre locations">${restL.map(n=>`<option value="loc:${esc(n)}">${esc(n)}</option>`).join('')}</optgroup>`:''}</select>`:''}`;
   $('#rppareas').querySelectorAll('[data-a]').forEach(b=>b.onclick=()=>{ppArea=b.dataset.a;ppSel=null;store.set('dv-rparea',ppArea);ppBar();ppDraw()});
   bar.innerHTML=`
     <div class="grp" role="group" aria-label="Tid i masseprofilet"><button type="button" class="btn${ppTm?'':' on'}" id="ppall" aria-pressed="${!ppTm}" title="Vis alt som er planlagt, som om det er ferdig utført">Komplett</button><button type="button" class="btn${ppTm?' on':''}" id="pptime" aria-pressed="${ppTm}" title="Gå gjennom planen periode for periode: hva er gravd og fylt, og hva skjer i perioden">I tid</button></div>
@@ -260,7 +271,7 @@ function ppTimeBar(){const el=$('#rpptime');const X=ppX();if(!el)return;if(!ppTm
 const ppN=v=>Math.round(v).toLocaleString('nb-NO');
 function ppStOf(x,p){return x.c.rev?x.c.s1-(p-x.c.base):x.c.s0+(p-x.c.base)}
 function ppBodyLabel(B){const f=B.bins[0],e=B.bins.at(-1),s0=ppStOf(f,f.p-f.len/2),s1=ppStOf(e,e.p+e.len/2),locs=[...new Set(B.bins.map(x=>x.c.name))];return PPC[B.cl][0]+' pel '+ppN(Math.min(s0,s1))+'–'+ppN(Math.max(s0,s1))+(ppX()?.chain?.length>1?' ('+locs.join(', ')+')':'')}
-function ppAreaAt(X,p){if(!X.bounds||X.single)return '';let i=0;while(i<X.bounds.length-2&&p>X.bounds[i+1])i++;return X.areas[i]?.name||''}
+function ppAreaAt(X,p){if(!X.bounds||X.single||X.manual)return '';let i=0;while(i<X.bounds.length-2&&p>X.bounds[i+1])i++;return X.areas[i]?.name||''}
 // share of a haul that falls in the window: overlap of the window with the time both tasks run (or the source task's time)
 function ppHaulF(h,W){if(!W)return 1;const s=ppProg(h.s.id,W.D0,W.D1),d=ppProg(h.d.id,W.D0,W.D1);if(s.nod||!isFinite(s.t0))return 0;let i0=Math.max(s.t0,isFinite(d.t0)?d.t0:s.t0),i1=Math.min(s.t1,isFinite(d.t1)?d.t1:s.t1);if(!(i1>i0)){i0=s.t0;i1=s.t1}
   if(i1<=i0)return i0>=W.D0&&i0<W.D1?1:0;return Math.max(0,Math.min(i1,W.D1)-Math.max(i0,W.D0))/(i1-i0)}
@@ -386,7 +397,7 @@ function ppBodiesOf(bins){const out=[];Object.keys(PPC).forEach(cl=>{let cur=nul
 function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.length||(!o&&$('#rpprw').hidden))return;
   let W,H,d;if(o){W=o.w;H=o.h;d=o.sc}else{const r=c.getBoundingClientRect();if(r.width<60)return;W=r.width;H=r.height;d=devicePixelRatio||1;if(c.width!==Math.round(W*d)||c.height!==Math.round(H*d)){c.width=Math.round(W*d);c.height=Math.round(H*d)}}
   const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,W,H);const ink=css('--ink'),mute=css('--mute'),line=css('--line');
-  const ai=ppArea==='all'||X.single?-1:+ppArea,A0=ai<0?0:X.bounds[ai],B0=ai<0?X.tot:X.bounds[ai+1],zk=ppArea+'|'+A0+'|'+B0,zm=ppZoom&&ppZoom.k===zk,a=zm?Math.max(A0,ppZoom.a):A0,b=zm?Math.min(B0,ppZoom.b):B0,Mo=ppModel(X),bins=Mo.bins.filter(x=>x.p>=a-1e-6&&x.p<=b+1e-6),T=ppTerrain(X,a,b,Mo.bins);
+  const ai=ppArea==='all'||X.single?-1:+ppArea,R0=X.clip||(X.manual&&ai>=0?X.rng[ai]:null),A0=R0?R0.a:ai<0?0:X.bounds[ai],B0=R0?R0.b:ai<0?X.tot:X.bounds[ai+1],zk=ppArea+'|'+A0+'|'+B0,zm=ppZoom&&ppZoom.k===zk,a=zm?Math.max(A0,ppZoom.a):A0,b=zm?Math.min(B0,ppZoom.b):B0,Mo=ppModel(X),bins=Mo.bins.filter(x=>x.p>=a-1e-6&&x.p<=b+1e-6),T=ppTerrain(X,a,b,Mo.bins);
   const hasT=T.some(s=>!s.est),TW=ppWin(Mo);if(TW)ppTimeState(Mo,TW);const showH=ppHaul!=='off'&&(Mo.hauls||[]).length>0;
   let z0=Infinity,z1=-Infinity;const ext=v=>{if(v!=null&&isFinite(v)){z0=Math.min(z0,v);z1=Math.max(z1,v)}};T.forEach(s=>s.pts.forEach(p=>ext(p[1])));
   bins.forEach(x=>{ext(x.tb);Object.entries(x.L).forEach(([k,L])=>{if(k==='ov'&&!ppOver)return;ext(L[0]);ext(L[1])})});
