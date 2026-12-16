@@ -421,6 +421,8 @@ table.rpt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;fo
 .schaxw{flex:none;border-top:1px solid var(--line)}#schlw{flex:1;min-height:0;overflow:auto;border-top:1px solid var(--line)}.rpright.vsch #rpschw{flex:1}
 #schtip{position:fixed;pointer-events:none;background:var(--bg);color:var(--ink);font-size:13px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;box-shadow:0 8px 24px -8px #0003,0 2px 6px -2px #0002;min-width:200px;max-width:320px;display:none;z-index:50;line-height:1.35}#schtip .tt-h{font-weight:600;font-size:13.5px}#schtip .tt-s{color:var(--mute);font-size:12px;margin-top:1px}#schtip dl{display:grid;grid-template-columns:auto 1fr;gap:3px 14px;margin:8px 0 0;padding-top:8px;border-top:1px solid var(--line)}#schtip dt{color:var(--mute)}#schtip dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
 .rpundo{display:inline-flex;margin-right:6px}.rpundo .btn.ib{width:28px;height:28px}#rpundo2{display:inline-flex;vertical-align:middle;margin-left:8px}#rpundo2 .rpundo{margin:0}
+
+.rpins{display:flex;align-items:center;gap:4px;margin:-2px 0 -2px 26px;padding:1px 6px;border:0;background:none;color:var(--mute);font:inherit;font-size:12px;cursor:pointer;border-radius:4px;justify-self:start}.rpins .ic{width:12px;height:12px}.rpins:hover,.rpins:focus-visible{color:var(--acc);background:light-dark(#eef3ff,#1c2740)}
 </style>
 <div id="ppvmenu" popover aria-label="Vis i masseprofilet"></div><div id="ppgeomenu" popover aria-label="Bredde og skråninger"></div><div id="rpshmenu" popover aria-label="Del oppsett"><div class="mlh"><b>Del oppsett for massebalanse</b><span>Fila tar med grupper, materialer, faktorer, områder, splitter og utelatte locations. Navn brukes, så den virker også på nye versjoner av planen.</span></div><div class="shl"><button type="button" class="mi" id="rpx1"><span class="ml"><span>Eksporter denne</span><small id="rpx1n"></small></span></button><button type="button" class="mi" id="rpxa"><span class="ml"><span>Eksporter alle</span><small id="rpxan"></small></span></button><button type="button" class="mi" id="rpxi"><span class="ml"><span>Importer fra fil …</span><small>En massebalanse med samme id blir erstattet. Du kan også dra fila inn i vinduet.</small></span></button></div></div><div id="rpcmenu" popover aria-label="Kolonner"><div class="mlh"><b>Kolonner</b><span>Velg og sorter kolonnene. Huskes for denne rapporten.</span></div><div id="rpclist"></div><div class="mlf"><button id="rpcreset" class="btn" type="button">Som i fila</button><button class="btn" type="button" popovertarget="rpcmenu" popovertargetaction="hide">Ferdig</button></div></div>
 <dialog id="ufdlg" aria-labelledby="uftitle">
@@ -2922,7 +2924,7 @@ let rmAreaAid=null;
 function rmBar(){const L=repLast,P=L?.r?.parts;const bar=$('#rpmbar');if(!P){bar.innerHTML='';return}const n=L.X.areas.length;if(rmAreaAid!=null){const k=L.X.areas.findIndex(a=>a.aid===rmAreaAid);if(k>=0)rmArea=k;rmAreaAid=null}if(rmArea>=n)rmArea=n-1;
   bar.innerHTML=`<div class="grp" role="group" aria-label="Verktøy i kartet"><button type="button" class="btn${rmTool==='split'?' on':''}" data-t="split" aria-pressed="${rmTool==='split'}" title="Pek langs hovedlinja og klikk for å dele. Klikk på en splitt for å fjerne den.">Splitt</button><button type="button" class="btn${rmTool==='add'?' on':''}" data-t="add" aria-pressed="${rmTool==='add'}" title="Klikk eller dra en boks rundt locations som skal høre til området du velger. Det holder at boksen berører dem.">Legg i område</button><button type="button" class="btn${rmTool==='ex'?' on':''}" data-t="ex" aria-pressed="${rmTool==='ex'}" title="Klikk eller dra en boks rundt locations som ikke skal være med. Gjør det samme igjen for å ta dem med.">Utelat</button></div>
     <select id="rmarea" aria-label="Område" ${rmTool==='add'?'':'hidden'}>${L.X.areas.map((a,i)=>`<option value="${i}" ${i===rmArea?'selected':''}>${esc(a.name)}</option>`).join('')}</select>
-    ${rpUndoBtns()}<span class="rmhint">${!rmTool?'Velg et verktøy for å endre oppdelingen (klikk det igjen for å slå det av). Dra flytter kartet.':rmTool==='split'?'Pek på den tykke linja og klikk for å dele. Høyreklikk en location for å velge område.':(rmTool==='add'?'Klikk eller dra en boks for å legge i området. Høyreklikk en location for å velge område.':'Klikk eller dra en boks. Høyreklikk en location for å velge område.')+' Shift+dra flytter kartet.'}</span>
+    ${rpUndoBtns()}<span class="rmhint">${!rmTool?'Velg et verktøy for å endre oppdelingen (klikk det igjen for å slå det av). Dra, Shift+dra eller hold inne rullehjulet for å flytte kartet.':rmTool==='split'?'Pek på den tykke linja og klikk for å dele. Høyreklikk en location for å velge område.':(rmTool==='add'?'Klikk eller dra en boks for å legge i området. Høyreklikk en location for å velge område.':'Klikk eller dra en boks. Høyreklikk en location for å velge område.')+' Shift+dra eller hold inne rullehjulet for å flytte kartet.'}</span>
     <select id="rmcol" aria-label="Farge i kartet"><option value="area">Farge: område</option>${(L.B.groups||[]).map((g,i)=>`<option value="g${i}" ${rmCol==='g'+i?'selected':''}>Farge: balanse ${esc(g.name)}</option>`).join('')}</select>`;
   $('#rmleg').innerHTML=`${rmCol==='area'?L.X.areas.map((a,i)=>`<span><i style="background:${rpCol(i)}"></i>${esc(a.name)}</span>`).join(''):'<span><i style="background:#2f5bdf"></i>Overskudd</span><span><i style="background:#d9781e"></i>Underskudd</span>'}<span><i style="background:#b9bec8"></i>Utenfor</span>${(L.r.parts?.exclude||[]).length?'<span><i style="background:none;border:1.5px dashed #9aa0ab"></i>Utelatt</span>':''}`;
   bar.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{rmTool=rmTool===b.dataset.t?'':b.dataset.t;rmBar();rmHov=null;rmDraw()});bar.querySelectorAll('[data-u]').forEach(b=>b.onclick=()=>rpUndoGo(b.dataset.u==='r'));const s=$('#rmarea');if(s)s.onchange=()=>{rmArea=+s.value};const cs=$('#rmcol');if(!L.B.groups[+String(rmCol).slice(1)]&&rmCol!=='area')rmCol='area';cs.value=rmCol;cs.onchange=()=>{rmCol=cs.value;store.set('dv-rmcol',rmCol);rmBar();rmDraw()};}
@@ -2930,7 +2932,9 @@ $('#rmfit').onclick=()=>{rmFit();rmDraw()};
 {const c=$('#rpmap');
   const pt=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top]};
   c.addEventListener('wheel',e=>{if(!rmv)return;e.preventDefault();const [sx,sy]=pt(e),[wx,wy]=rmWld(sx,sy),k=Math.exp(-e.deltaY*.0015);rmv.s*=k;const [nx,ny]=rmWld(sx,sy);rmv.cx+=wx-nx;rmv.cy+=wy-ny;rmDraw()},{passive:false});
-  c.addEventListener('pointerdown',e=>{if(!rmv||e.button)return;const [x,y]=pt(e);c.setPointerCapture(e.pointerId);rmDrag={x0:x,y0:y,x1:x,y1:y,box:false,pan:!rmTool||rmTool==='split'||e.shiftKey,moved:false,v:{...rmv}}});
+  // middle button (hold the wheel) or Shift pans whatever tool is active (Magnus)
+  c.addEventListener('mousedown',e=>{if(e.button===1)e.preventDefault()});
+  c.addEventListener('pointerdown',e=>{if(!rmv||(e.button!==0&&e.button!==1))return;const mid=e.button===1;if(mid)e.preventDefault();const [x,y]=pt(e);c.setPointerCapture(e.pointerId);rmDrag={x0:x,y0:y,x1:x,y1:y,box:false,mid,pan:mid||!rmTool||rmTool==='split'||e.shiftKey,moved:false,v:{...rmv}};if(mid)c.style.cursor='grabbing'});
   c.addEventListener('pointermove',e=>{const [x,y]=pt(e);if(rmDrag){rmDrag.x1=x;rmDrag.y1=y;if(Math.hypot(x-rmDrag.x0,y-rmDrag.y0)>4)rmDrag.moved=true;
       if(rmDrag.moved&&rmDrag.pan){rmv.cx=rmDrag.v.cx-(x-rmDrag.x0)/rmv.s;rmv.cy=rmDrag.v.cy+(y-rmDrag.y0)/rmv.s}else if(rmDrag.moved)rmDrag.box=true;rmDraw();return}
     rmHov=null;if(!repLast?.X?.chain)return;
@@ -2942,7 +2946,7 @@ $('#rmfit').onclick=()=>{rmFit();rmDraw()};
       rmHov={kind:'loc',id:l.id,label:l.name+(ex?' · utelatt':'')+(rmTool==='add'&&ch?' · hovedlinje (deles med splitter)':'')}}}
     c.style.cursor=rmHov?'pointer':!rmTool||rmTool==='split'?'grab':'crosshair';rmDraw()});
   c.addEventListener('pointerup',e=>{const d=rmDrag;rmDrag=null;if(!d)return;const r=rpGet();if(!r?.parts){rmDraw();return}
-    if(d.box){rmApply(rmInBox(d.x0,d.y0,d.x1,d.y1));return}if(d.moved){rmDraw();return}
+    if(d.box){rmApply(rmInBox(d.x0,d.y0,d.x1,d.y1));return}if(d.moved||d.mid||e.shiftKey){rmDraw();return}
     if(rmTool==='split'&&rmHov?.kind==='split'){const P=r.parts;P.splits=P.splits||[];if(rmHov.del)P.splits.splice(rmHov.i,1);else P.splits.push({loc:rmHov.loc,st:Math.round(rmHov.st*10)/10});rmHov=null;repChanged(true);return}
     if(rmTool&&rmTool!=='split'){const l=rmNearLoc(...pt(e));if(l)rmApply([l])}});
   c.addEventListener('pointerleave',()=>{if(!rmDrag){rmHov=null;rmDraw()}});
@@ -2969,14 +2973,23 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
     <div class="rpml">${X.chain.length?'Hovedlinje: '+X.chain.map(c=>esc(c.name)+(X.tw&&[...X.tw.values()].some(t=>t.c===c)?' (+ '+[...X.tw.values()].filter(t=>t.c===c).map(t=>esc(t.name)).join(', ')+')':'')).join(' → '):'Fant ingen hovedlinje med senterlinje. Bruk områdene under.'} <button type="button" class="btn rpmlb" id="rpmlb" title="Velg hvilke locations som er hovedlinja. Samme valg som i kartpanelet.">Endre hovedlinje</button></div>
     <div class="rpsplits" id="rpsplits"></div><div class="rpacts">${X.chain.length?`<button class="btn" type="button" id="rpaddS">${IC_P}<span>Splitt</span></button>`:''}<button class="btn" type="button" id="rpaddP">${IC_P}<span>Nytt område</span></button>${seq?'':`<button class="btn" type="button" id="rprenum" title="Gi områdene nummer 1, 2, 3 … i rekkefølgen langs hovedlinja. Navn du har skrevet selv beholdes.">Nummerer langs linja</button>`}</div>
     <div id="rpparts" class="rpsec"></div>`;
-  const SB=$('#rpsplits');[...P.splits].map((s,i)=>({s,i,p:X.pos(s.loc,s.st)??Infinity})).sort((a,b)=>a.p-b.p).forEach(({s,i},k)=>{const row=document.createElement('div');row.className='rpsplit';
+  const SB=$('#rpsplits'),srt=[...P.splits].map((s,i)=>({s,i,p:X.pos(s.loc,s.st)??Infinity})).sort((a,b)=>a.p-b.p);
+  // insert a split halfway between two saved ones (Magnus): position on the chain → location + pel
+  const atPos=q=>{for(const c of X.chain){const len=c.s1-c.s0;if(q>=c.base-1e-6&&q<=c.base+len+1e-6){const d=q-c.base;return {loc:c.name,st:Math.round((c.rev?c.s1-d:c.s0+d)*10)/10}}}return null};
+  srt.forEach(({s,i,p},k)=>{if(k&&isFinite(p)&&isFinite(srt[k-1].p)&&p-srt[k-1].p>2){const b=document.createElement('button');b.type='button';b.className='rpins';b.innerHTML=`${IC_P}<span>Splitt mellom ${k} og ${k+1}</span>`;b.title='Legger inn en splitt midt mellom de to. Skriv riktig pel etterpå.';
+      b.onclick=()=>{const m=atPos((p+srt[k-1].p)/2);if(!m)return;const ns={id:rpId('s'),...m};P.splits.push(ns);repChanged(true);const inp=$('#rpsplits').querySelectorAll('.rpsplit input')[k];if(inp){inp.focus();inp.select()}};SB.append(b)}
+    const row=document.createElement('div');row.className='rpsplit';
     const on=X.pos(s.loc,s.st)!=null&&s.st!=='';
     row.innerHTML=`<span class="no">${on?k+1:'ny'}</span><select aria-label="Location">${chainN.map(n=>`<option ${n===s.loc?'selected':''}>${esc(n)}</option>`).join('')}</select><input class="num" inputmode="decimal" aria-label="Pel" placeholder="pel" value="${s.st??''}"><button class="btn ib" type="button" aria-label="Fjern splitten" title="Fjern splitten">${IC_X}</button><div class="rpsq" hidden></div>`;
     const [,ls,si,rm,sq]=row.children;
     // apply when the value is done (Enter / leaving the field), never per keystroke; check range and order first
-    const apply=()=>{const c=X.chain.find(c=>c.name===ls.value),v=rpNum(si.value);si.setCustomValidity('');sq.hidden=true;
+    let tried=null;const apply=()=>{tried=ls.value+'|'+si.value;const c=X.chain.find(c=>c.name===ls.value),v=rpNum(si.value);si.setCustomValidity('');sq.hidden=true;
       if(v===''){if(si.value.trim()){si.setCustomValidity('Skriv et tall');si.reportValidity()}return}
-      if(c&&(v<c.s0-1e-6||v>c.s1+1e-6)){si.setCustomValidity(`${c.name} går fra pel ${nb(c.s0,0)} til ${nb(c.s1,0)}`);si.reportValidity();return}
+      if(c&&(v<c.s0-1e-6||v>c.s1+1e-6)){const end=v<c.s0?c.s0:c.s1,alt=X.chain.find(o=>o!==c&&v>=o.s0-1e-6&&v<=o.s1+1e-6);
+        sq.hidden=false;sq.innerHTML=`<span>${esc(c.name)} går fra pel ${nb(c.s0,0)} til ${nb(c.s1,0)}, så pel ${nb(v,0)} finnes ikke her.</span>${alt?`<button type="button" class="btn" data-a="alt">Bruk ${esc(alt.name)} pel ${nb(v,0)}</button>`:''}<button type="button" class="btn" data-a="end">Bruk pel ${nb(v<c.s0?Math.ceil(end):Math.floor(end),0)}</button><button type="button" class="btn" data-a="no">Avbryt</button>`;
+        sq.querySelector('[data-a=end]').onclick=()=>{si.value=String(v<c.s0?Math.ceil(end*10)/10:Math.floor(end*10)/10);sq.hidden=true;apply()};
+        const ab=sq.querySelector('[data-a=alt]');if(ab)ab.onclick=()=>{ls.value=alt.name;sq.hidden=true;apply()};
+        sq.querySelector('[data-a=no]').onclick=()=>{ls.value=s.loc;si.value=s.st??'';sq.hidden=true;si.focus()};sq.querySelector('button').focus();return}
       const p=X.pos(ls.value,v),oth=P.splits.filter(x=>x!==s).map(x=>X.pos(x.loc,x.st)).filter(x=>x!=null);
       if(oth.some(q=>Math.abs(q-p)<1e-6)){si.setCustomValidity('Det er allerede en splitt her');si.reportValidity();return}
       const p0=on?X.pos(s.loc,s.st):null,crossed=p0==null?0:oth.filter(q=>(q-p0)*(q-p)<0).length;
@@ -2984,7 +2997,7 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
       if(!crossed){go();return}
       sq.hidden=false;sq.innerHTML=`<span>Pel ${nb(v,0)} ligger forbi ${crossed===1?'en annen splitt':crossed+' andre splitter'}, så områdene mellom blir slått sammen og delt på nytt. Skrivefeil?</span><button type="button" class="btn">Flytt likevel</button><button type="button" class="btn">Angre</button>`;
       const [,yes,no]=sq.children;yes.onclick=go;no.onclick=()=>{ls.value=s.loc;si.value=s.st??'';sq.hidden=true};no.focus()};
-    ls.onchange=()=>{if(si.value.trim())apply()};si.onchange=apply;si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}};si.oninput=()=>si.setCustomValidity('');
+    ls.onchange=()=>{if(si.value.trim())apply()};si.onchange=()=>{if(ls.value+'|'+si.value!==tried)apply()};si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}};si.oninput=()=>si.setCustomValidity('');
     rm.onclick=()=>{P.splits.splice(i,1);repChanged(true)};SB.append(row)});
   $('#rpmlb').onclick=e=>mlOpen(e.currentTarget);
   const aS=$('#rpaddS');if(aS)aS.onclick=()=>{const c=X.chain[0];P.splits.push({id:rpId('s'),loc:c.name,st:''});repChanged(true);[...$('#rpsplits').querySelectorAll('input')].at(-1)?.focus()};
