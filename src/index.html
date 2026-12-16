@@ -72,15 +72,15 @@
   <canvas id="gc" aria-label="Gantt" hidden></canvas>
   <section id="rep" hidden aria-label="Rapport">
     <nav class="rpnav" aria-label="Rapporter">
-      <div class="rph">Massebalanse</div>
+      <div class="rpnh"><span class="rph">Appens rapporter</span><button id="rpnew" class="btn ib" type="button" aria-label="Nytt oppsett" title="Nytt oppsett: del opp samme plan på en annen måte, eller bruk andre materialgrupper"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg></button><button id="rpnavx" class="btn ib" type="button" aria-label="Skjul rapportlisten" title="Skjul rapportlisten for å få mer plass"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m12 5-5 5 5 5"/></svg></button></div>
+      <select id="rpset" hidden aria-label="Oppsett" title="Hvilket oppsett (oppdeling og materialgrupper) rapportene bruker"></select>
       <ul id="rplist"></ul>
-      <button id="rpnew" class="btn" type="button"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg><span>Ny massebalanse</span></button>
-      <div class="rph">Fra fila</div>
+      <button type="button" class="rpfh" id="rpffold" aria-expanded="true" aria-controls="rpflist"><svg class="ic tw" viewBox="0 0 20 20" aria-hidden="true"><path d="m6 8 4 4 4-4"/></svg><span class="rph">Fra fila</span><small id="rpfn"></small></button>
       <ul id="rpflist"></ul>
     </nav>
     <div class="rpmain">
       <header class="rphead">
-        <div class="rpht"><h2 id="rptitle">Rapport</h2><div id="rpsub"></div></div>
+        <button id="rpnavo" class="btn ib" type="button" hidden aria-label="Vis rapportlisten" title="Vis rapportlisten"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button><div class="rpht"><h2 id="rptitle">Rapport</h2><div id="rpsub"></div></div>
         <span class="grow"></span>
         <div class="grp" id="rpvsel" role="group" aria-label="Visning" hidden><button type="button" class="btn" data-w="split" title="Oppdeling av prosjektet: områder, splitter og utelatte locations i kartet">Oppdeling</button><button type="button" class="btn" data-w="bal" title="Massebalanse per område, med kart og massekurve om du vil">Massebalanse</button><button type="button" class="btn" data-w="prof" title="Lengdeprofil med terreng, skjæringer, fyllinger, traubunn, tid og massetransport">Masseprofil</button></div><div class="grp" id="rpunit" role="group" aria-label="Enhet for balansen" hidden><button type="button" class="btn" data-u="pfm3" title="Vis balansen i pfm³ (fast masse). Fylling regnes om med hver fyllings faktor.">pfm³</button><button type="button" class="btn" data-u="pam3" title="Vis balansen i pam³. Skjæring ganges med gruppens visningsfaktor.">pam³</button></div><div class="rpvw" id="rpviews" role="group" aria-label="Vis over tabellen" hidden><span class="rplab">Vis</span><button type="button" class="btn" data-v="map" title="Vis eller skjul kartet over områdene">Kart</button><button type="button" class="btn" data-v="chart" title="Vis eller skjul massekurven langs hovedlinja">Massekurve</button></div><button id="rpedit" class="btn" type="button" aria-pressed="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M12.5 4.5l3 3L7 16H4v-3z"/><path d="m11 6 3 3"/></svg><span>Rediger</span></button>
         <button id="rpcols" class="btn" type="button" popovertarget="rpcmenu"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 4.5h13v11h-13zM8 4.5v11M12 4.5v11"/></svg><span>Kolonner</span></button>

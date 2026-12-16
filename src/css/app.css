@@ -106,3 +106,19 @@ table.rpt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;fo
 .ppgeo tbody th{color:var(--ink);max-width:170px;overflow:hidden;text-overflow:ellipsis;padding-left:14px}.ppgeo tbody tr:first-child th{font-weight:600}.ppgeo tbody tr:first-child{border-bottom:1px solid var(--line)}
 .ppgeo td{padding:3px 6px}.ppgeo input{width:64px;text-align:right;font:inherit;font-variant-numeric:tabular-nums;padding:4px 6px;border:1px solid var(--line);border-radius:5px;background:var(--bg);color:var(--ink)}.ppgeo input:focus{outline:2px solid var(--acc);outline-offset:-1px}
 .ppgeof{display:flex;justify-content:space-between;gap:8px;padding:8px 14px 12px;border-top:1px solid var(--line)}
+/* report list: header row with new-setup and hide buttons, foldable «Fra fila», hideable list */
+.rpnh{display:flex;align-items:center;gap:2px;padding-right:2px}.rpnh .rph{flex:1}.rpnh .btn.ib{width:26px;height:26px;margin-top:6px}
+#rpset{margin:2px 4px 4px;height:28px;font-size:12.5px}
+#rplist button:disabled{opacity:.5;cursor:not-allowed}
+.rpfh{display:flex;align-items:center;gap:4px;width:100%;border:0;background:none;padding:10px 4px 0;margin-top:8px;border-top:1px solid var(--line);cursor:pointer;color:var(--mute);text-align:left}
+.rpfh .rph{padding:0;flex:1}.rpfh small{font-size:11.5px;color:var(--mute);font-variant-numeric:tabular-nums;padding-right:6px}.rpfh .tw{width:14px;height:14px;transition:transform .15s}.rpfh[aria-expanded=false] .tw{transform:rotate(-90deg)}
+.rpfh:hover .rph{color:var(--ink)}.rpfh:focus-visible{outline:2px solid var(--acc);outline-offset:2px;border-radius:4px}
+#rpflist{margin-top:4px}#rpflist[hidden]{display:none}
+#rep.navoff{grid-template-columns:minmax(0,1fr)}#rep.navoff .rpnav{display:none}
+#rpnavo{margin-left:-8px}
+@media(prefers-reduced-motion:reduce){.rpfh .tw{transition:none}}
+/* file reports: light grey grid so rows and columns are easy to follow */
+.rpt.fr th,.rpt.fr td{border-right:1px solid color-mix(in srgb,var(--line) 70%,transparent);border-bottom:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.rpt.fr th:first-child,.rpt.fr td:first-child{border-left:1px solid color-mix(in srgb,var(--line) 70%,transparent)}.rpt.fr thead th{border-top:1px solid color-mix(in srgb,var(--line) 70%,transparent)}
+.rpt.fr tbody tr:nth-child(even) td{background:color-mix(in srgb,var(--ink) 1.5%,transparent)}
+.ppr{display:flex;align-items:center;gap:8px;flex-wrap:nowrap;margin-left:auto}

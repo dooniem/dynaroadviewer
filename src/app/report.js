@@ -12,9 +12,14 @@ const IC_X='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5
 function rpNew(base){const r=base?{...JSON.parse(JSON.stringify(base)),id:rpId('r:')}:{id:rpId('r:'),name:'Massebalanse',areas:[],parts:{v:2,splits:[],order:[],ids:[1],free:[],nm:{},nid:2,exclude:[],extra:[]},groups:TP?tpBalSuggest(TP.A):[]};
   const names=new Set(RP.map(x=>x.name));let nm=base?(base.name||'Massebalanse')+' (kopi)':r.name,i=2;const stem=nm;while(names.has(nm))nm=stem+' '+i++;r.name=nm;RP.push(r);saveRP();return r}
 function repKeep(){const f=TP?.fl?.rep;if(!f)return null;try{return tpFilterFn(TP.A,f).fn}catch{return null}}
-function repList(){const L=$('#rplist');L.innerHTML=RP.map(r=>`<li><button type="button" data-id="${esc(r.id)}" aria-current="${r.id===repCur}"><span>${esc(r.name||'Uten navn')}</span><small>${r.parts?((r.parts.splits||[]).length+' splitt'+((r.parts.splits||[]).length===1?'':'er')):(r.areas||[]).length?(r.areas.length+' område'+(r.areas.length===1?'':'r')):'Hele planen'} · ${(r.groups||[]).map(g=>g.name).join(', ')||'ingen grupper'}</small></button></li>`).join('')||'';
+function repList(){const L=$('#rplist'),r=rpGet()||(repCur.startsWith('f:')?null:RP[0]),isB=!!rpGet();
+  // one mass balance setup, three app reports: its area split, the balance and the profile (Magnus); more setups are a niche, chosen above the list
+  const sp=r?.parts?(r.parts.splits||[]).length:0,nA=r?r.parts?sp+1:(r.areas||[]).length:0;
+  const it=[['split','Oppdeling',!r?'Ikke laget ennå':r.parts?(sp?nA+' områder':'Ikke oppdelt ennå'):(nA?nA+' strekninger':'Hele planen')],['bal','Massebalanse',r?((r.groups||[]).map(g=>g.name).join(', ')||'ingen grupper'):'Overskudd og underskudd per område'],['prof','Masseprofil','Lengdeprofil langs hovedlinja']];
+  L.innerHTML=it.map(([w,n,sm])=>`<li><button type="button" data-w="${w}" aria-current="${isB&&rpView===w}"><span>${n}</span><small>${esc(sm)}</small></button></li>`).join('');
+  const S=$('#rpset');S.hidden=RP.length<2;if(RP.length>1){S.innerHTML=RP.map(x=>`<option value="${esc(x.id)}">${esc(x.name||'Uten navn')}</option>`).join('');S.value=r?.id||''}
   const F=TP?(TP.RF||(TP.RF=tpFileReports(TP.A))):[];const K={task:'aktiviteter',haul:'hauls',actual:'faktiske data'};
-  $('#rpflist').innerHTML=F.map(f=>`<li><button type="button" data-id="f:${esc(f.name)}" aria-current="${'f:'+f.name===repCur}"><span>${esc(f.name)}</span><small>${K[f.kind]||''}${f.filterName?' · filter: '+esc(f.filterName):''}</small></button></li>`).join('')||'<li><small style="padding:0 9px;color:var(--mute)">Ingen rapporter i fila</small></li>'}
+  $('#rpflist').innerHTML=F.map(f=>`<li><button type="button" data-id="f:${esc(f.name)}" aria-current="${'f:'+f.name===repCur}"><span>${esc(f.name)}</span><small>${K[f.kind]||''}${f.filterName?' · filter: '+esc(f.filterName):''}</small></button></li>`).join('')||'<li><small style="padding:0 9px;color:var(--mute)">Ingen rapporter i fila</small></li>';$('#rpfn').textContent=F.length?String(F.length):'';rpFold()}
 function repSelect(id){repCur=id;store.set('dv-rcur',id);const fr=rpFile();
   // each report keeps its own filter for the session: file reports start with the filter saved in the file, mass balances with none
   if(TP){TP.repF=TP.repF||new Map();let f=TP.repF.has(id)?TP.repF.get(id):fr?.filter||'';if(f&&![...fsel.options].some(o=>o.value===f))f='';TP.fl.rep=f;fsel.value=f}
@@ -22,7 +27,7 @@ function repSelect(id){repCur=id;store.set('dv-rcur',id);const fr=rpFile();
 function repDraw(ed){if(!TP){$('#rptitle').textContent='Rapport';$('#rpsub').textContent='';$('#rpout').innerHTML='<div class="rpempty"><p>Åpne en .drproj-, .tpp- eller .xml-fil for å se rapporter.</p></div>';return}
   if(!rpGet()&&!rpFile())repCur=RP[0]?.id||'';repList();const r=rpGet(),fr=rpFile();
   $('#rpedit').hidden=!r;$('#rpcsv').hidden=!r;$('#rpshare').hidden=!r&&!RP.length;$('#rpunit').hidden=!r;if(r)$('#rpunit').querySelectorAll('[data-u]').forEach(b=>{const on=b.dataset.u===rpU(r);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});if(!r){$('#rpviews').hidden=true;$('#rpmapw').hidden=true;$('#rpchw').hidden=true;$('#rpprw').hidden=true;$('#rpvsel').hidden=true;$('#rpout').hidden=false;$('.rpright').classList.remove('vsplit','vprof');$('.rphead').classList.remove('vsplit','vprof')}pdfOff(!r,'Lag eller velg en massebalanse først');$('#rpcols').hidden=!fr;$('#rpcopy').hidden=!r&&!fr;$('#rpedit').setAttribute('aria-pressed',!!(r&&repEditOn));$('#rped').hidden=!(r&&repEditOn);
-  if(r){$('#rptitle').textContent=r.name||'Uten navn';if(ed||!$('#rped').children.length)repEditor();repBalance(r)}
+  if(r){if(ed||!$('#rped').children.length)repEditor();repBalance(r)}
   else if(fr){$('#rptitle').textContent=fr.name;repFileOut(fr)}
   else{$('#rptitle').textContent='Rapport';$('#rpsub').textContent='';
     $('#rpout').innerHTML='<div class="rpempty"><h3>Massebalanse per område</h3><p>Se overskudd og underskudd av stein og jord innenfor områder du avgrenser selv, med utvidelsesfaktorene (Coefficient) fra fila. Sideveger som er koblet til et område, regnes med.</p><button class="btn primary" type="button" id="rpstart">'+IC_P+'<span>Lag massebalanse</span></button><p>Rapportene som ligger i fila, finner du til venstre under «Fra fila».</p></div>';
@@ -34,7 +39,7 @@ function rpRef(r,gi){const G=(r.groups||[])[gi];if(G&&+G.ref>0)return +G.ref;con
 const rpConv=(x,k)=>x&&{...x,cut:x.cut*k,need:x.need*k,bal:x.bal*k,mats:x.mats.map(m=>({...m,ref:m.ref*k}))};
 function rpViewB(B,r){if(!B||r.view!=='pam3')return B;return {...B,groups:B.groups.map((g,gi)=>{const k=rpRef(r,gi);return {...g,k,rows:g.rows.map(x=>rpConv(x,k)),other:rpConv(g.other,k),total:rpConv(g.total,k)}})}}
 function repBalance(r){const keep=repKeep(),X=repResolve(r),ra=X.areas,B=tpBalance(TP.A,{...r,areas:ra,skip:X.skip},keep);const exS=new Set(X.skip),EB=exS.size?tpBalance(TP.A,{...r,areas:[]},t=>(!keep||keep(t))&&exS.has(TP.A.by.get(t.location)?.name)):null;const V=rpViewB(B,r),EV=rpViewB(EB,r),U=rpU(r),P3=U==='pam3';repLast={kind:'bal',B,V,EV,r,X};const fn=fsel.selectedOptions[0];
-  $('#rpsub').textContent=(ra.length?(ra.length+' område'+(ra.length===1?'':'r')):'Hele planen, ingen områder ennå')+(TP.fl.rep?' · filter: '+(fn?.textContent||''):'')+(P3?' · Vist i pam3':' · Volumer regnet om til pfm3');
+  $('#rpsub').textContent=(RP.length>1?(r.name||'Uten navn')+' · ':'')+(ra.length?(ra.length+' område'+(ra.length===1?'':'r')):'Hele planen, ingen områder ennå')+(TP.fl.rep?' · filter: '+(fn?.textContent||''):'')+(P3?' · Vist i pam3':' · Volumer regnet om til pfm3');
   const out=$('#rpout');const sc=out.scrollTop;let h='';
   if(keep){const names=new Set((r.groups||[]).flatMap(g=>(g.mats||[]).map(m=>m.name))),get=k=>TP.A.by.get(k),hid=tpLeaves(TP.A).filter(t=>names.has(get(t.material)?.name)&&tpQtyIn(t)&&!keep(t)).length;
     if(hid)h+=`<div class="rpwarn" role="status"><span>Filteret «${esc(fn?.textContent||'')}» er på og holder ${hid} aktivitet${hid===1?'':'er'} med materialer fra gruppene utenfor beregningen.</span><button class="btn" type="button" id="rpnof">Fjern filteret</button></div>`}
@@ -186,7 +191,15 @@ $('#rpcopy').onclick=async()=>{const s=repTSV();if(!s)return;let ok=false;try{aw
   const sp=$('#rpcopy span');sp.textContent=ok?'Kopiert':'Kunne ikke kopiere';setTimeout(()=>sp.textContent='Kopier tabell',2200)};
 $('#rplist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){repSelect(b.dataset.id);$(`#rplist [data-id="${CSS.escape(b.dataset.id)}"]`)?.focus()}});
 $('#rpflist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){repSelect(b.dataset.id);$(`#rpflist [data-id="${CSS.escape(b.dataset.id)}"]`)?.focus()}});
-$('#rpnew').onclick=()=>{if(!TP)return;const n=rpNew();repEditOn=true;repSelect(n.id);$('#rpname')?.focus();$('#rpname')?.select()};
+$('#rpnew').onclick=()=>{if(!TP)return;const n=rpNew();repEditOn=true;rpView='split';store.set('dv-rpview',rpView);repSelect(n.id);$('#rpname')?.focus();$('#rpname')?.select()};
+// app reports in the list: the first click makes the project's setup if there is none
+$('#rplist').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||!TP)return;let r=rpGet()||RP[0];rpView=b.dataset.w;if(!r){r=rpNew();repEditOn=rpView==='split'}store.set('dv-rpview',rpView);if(rpView==='split')repEditOn=true;repSelect(r.id);$(`#rplist [data-w="${rpView}"]`)?.focus();requestAnimationFrame(()=>{rmDraw();rcDraw();ppDraw()})});
+$('#rpset').onchange=e=>repSelect(e.target.value);
+// «Fra fila» folds away, and the whole list can be hidden for more room (remembered)
+let rpFOff=store.get('dv-rpfold')==='1',rpNavOff=store.get('dv-rpnav')==='0';
+function rpFold(){$('#rpffold').setAttribute('aria-expanded',!rpFOff);$('#rpflist').hidden=rpFOff;$('#rep').classList.toggle('navoff',rpNavOff);$('#rpnavo').hidden=!rpNavOff}
+$('#rpffold').onclick=()=>{rpFOff=!rpFOff;store.set('dv-rpfold',rpFOff?'1':'0');rpFold()};
+const rpNavSet=v=>{rpNavOff=v;store.set('dv-rpnav',v?'0':'1');rpFold();requestAnimationFrame(()=>{rmDraw();rcDraw();ppDraw()})};$('#rpnavx').onclick=()=>{rpNavSet(true);$('#rpnavo').focus()};$('#rpnavo').onclick=()=>{rpNavSet(false);$('#rpnavx').focus()};
 $('#rpedit').onclick=()=>{repEditOn=!repEditOn;repDraw(true);if(repEditOn)$('#rpname')?.focus()};
 /* --- «Del hovedlinja»: everything is included; split points on the main line make the areas, side roads follow where they join; map to split/assign/exclude --- */
 const RPC=['#2f6fdf','#e07b24','#2a9d6f','#c2408a','#7a5cd6','#b08a00','#1b9bb0','#d64545'];
