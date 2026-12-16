@@ -4,7 +4,7 @@
    schematic skråstrek of the main line. Hover links the two panels; click = mark, click on a group = zoom in to it,
    double click = show in the Time-location tab. ---------- */
 let schV=null,schTL=store.get('dv-schtl')!=='0',schHov=null,schSel=new Set(),schData=null,schLay=null,schTLH=+store.get('dv-schtlh')||260,
-  schBH=+store.get('dv-schbh')||18,schFitH=store.get('dv-schfit')!=='0',schSK=store.get('dv-schtl')==='0'&&store.get('dv-schsk')==='1',schSKH=+store.get('dv-schskh')||200,schTW=new Map(),schHide=new Set(),schSub=store.get('dv-schsub')==='1',schGrp=store.get('dv-schgrp')||'auto',schSrc=null,schT=null,schTLv=null;
+  schBH=+store.get('dv-schbh')||18,schFitH=store.get('dv-schfit')!=='0',schSK=store.get('dv-schtl')==='0'&&store.get('dv-schsk')==='1',schSKH=+store.get('dv-schskh')||200,schTW=new Map(),schHide=new Set(),schOff=new Set(),schSub=store.get('dv-schsub')==='1',schGrp=store.get('dv-schgrp')||'auto',schSrc=null,schT=null,schTLv=null;
 const SCH_LW=168,SCH_GAP=4;
 function schBuild(){const L=repLast;if(!L?.X||!TP)return null;const key=[L.r?.id,TP.fl?.rep||'',JSON.stringify(L.X.areas.map(a=>a.segs))].join('#');
   if(schData&&schData.src===L&&schData.key===key)return schData;
@@ -83,7 +83,7 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
   // auto grouping goes material → material group with rows ≥ 12 px, then «område og tid» with rows down to 8 px
   const lc=$('#schl'),hits=[],mg=lc.getContext('2d'),avail=Math.max(60,$('#schlw').clientHeight-2),LMIN=30;
   // «Hovedlinje / andre» (Magnus): each area lane split into a main-line sub-lane on top and one for the other locations below
-  const units=[];D.lanes.forEach((l,ai)=>{if(schHide.has(l.name)||!schSub){units.push({l,ai,items:l.items,first:true,last:true});return}
+  const units=[];D.lanes.forEach((l,ai)=>{if(schOff.has(l.name))return;if(schHide.has(l.name)||!schSub){units.push({l,ai,items:l.items,first:true,last:true});return}
     const parts=[['main',l.items.filter(i=>i.main)],['other',l.items.filter(i=>!i.main)]].filter(x=>x[1].length);if(!parts.length)parts.push(['main',[]]);
     parts.forEach(([sub,its],k)=>units.push({l,ai,items:its,sub,first:!k,last:k===parts.length-1}))});
   const LSUB=22,umin=u=>u.first?LMIN:LSUB;
@@ -111,12 +111,12 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
   // hovered time span from the Time-location panel
   if(schHov?.t){g.fillStyle=acc;g.globalAlpha=.08;g.fillRect(sx(schHov.t[0]),0,Math.max(2,sx(schHov.t[1])-sx(schHov.t[0])),H);g.globalAlpha=1}
   lay.forEach(o=>{const y=o.y;if(o.last){g.strokeStyle=line;g.beginPath();g.moveTo(0,y+o.h-.5);g.lineTo(W,y+o.h-.5);g.stroke()}else{g.strokeStyle=o.l.col;g.globalAlpha=.55;g.setLineDash([5,4]);g.beginPath();g.moveTo(SCH_LW-70,y+o.h-.5);g.lineTo(W,y+o.h-.5);g.stroke();g.setLineDash([]);g.globalAlpha=1}
-    if(o.hid){g.fillStyle=o.l.col;g.globalAlpha=.5;g.fillRect(0,y+1,4,o.h-2);g.globalAlpha=1;g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='left';g.textBaseline='middle';let hn='▸ '+o.l.name;while(hn.length>4&&g.measureText(hn).width>SCH_LW-20)hn=hn.slice(0,-2);g.fillText(hn,10,y+o.h/2);
+    if(o.hid){g.fillStyle=o.l.col;g.globalAlpha=.5;g.fillRect(0,y+1,4,o.h-2);g.globalAlpha=1;g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='left';g.textBaseline='middle';schX(g,y+o.h/2,mute);let hn='▸ '+o.l.name;while(hn.length>4&&g.measureText(hn).width>SCH_LW-38)hn=hn.slice(0,-2);g.fillText(hn,10,y+o.h/2);
       g.font='11.5px Inter,sans-serif';g.fillText(`Skjult (${o.l.items.length} aktiviteter) · klikk navnet for å vise`,SCH_LW+10,y+o.h/2);g.strokeStyle=line;g.beginPath();g.moveTo(SCH_LW-.5,y);g.lineTo(SCH_LW-.5,y+o.h);g.stroke();return}
     g.fillStyle=o.l.col;g.globalAlpha=o.sub==='other'?.4:1;g.fillRect(0,y+(o.first?1:0),4,o.h-(o.first?1:0)-(o.last?1:0));g.globalAlpha=1;
     // sub-lane label on the right of the head column; the area name only once, in the first sub-lane
     let sw=0;if(o.sub){const st=o.sub==='main'?'Hovedlinje':'Andre';g.font='500 10.5px Inter,sans-serif';sw=g.measureText(st).width+10;g.fillStyle=o.sub==='main'?o.l.col:mute;g.textAlign='right';g.textBaseline='middle';g.fillText(st,SCH_LW-8,y+Math.min(o.h/2,(o.first?28:o.h/2)));g.textAlign='left'}
-    if(o.first){g.fillStyle=ink;g.font='600 12.5px Inter,sans-serif';g.textAlign='left';g.textBaseline='top';let nm='▾ '+o.l.name;const mw=SCH_LW-22-(o.h<46?sw:0);while(nm.length>3&&g.measureText(nm).width>mw)nm=nm.slice(0,-2);const cmp=o.h<46;if(cmp&&!o.sub){const cn=' · '+o.l.items.length;while(nm.length>3&&g.measureText(nm+cn).width>mw)nm=nm.slice(0,-2)}g.fillText((nm==='▾ '+o.l.name?nm:nm+'…'),12,y+(cmp?Math.max(4,o.h/2-7):8));
+    if(o.first){const iy=o.h<46?Math.max(11,o.h/2):15;schX(g,iy,mute);g.fillStyle=ink;g.font='600 12.5px Inter,sans-serif';g.textAlign='left';g.textBaseline='top';let nm='▾ '+o.l.name;const mw=SCH_LW-40-(o.h<46?sw:0);while(nm.length>3&&g.measureText(nm).width>mw)nm=nm.slice(0,-2);const cmp=o.h<46;if(cmp&&!o.sub){const cn=' · '+o.l.items.length;while(nm.length>3&&g.measureText(nm+cn).width>mw)nm=nm.slice(0,-2)}g.fillText((nm==='▾ '+o.l.name?nm:nm+'…'),12,y+(cmp?Math.max(4,o.h/2-7):8));
       g.fillStyle=mute;g.font='11.5px Inter,sans-serif';if(cmp){if(!o.sub){g.textAlign='right';g.fillText(String(o.l.items.length),SCH_LW-8,y+Math.max(4,o.h/2-7));g.textAlign='left'}}else g.fillText(o.l.items.length+' aktiviteter',12,y+25)}
     g.strokeStyle=line;g.beginPath();g.moveTo(SCH_LW-.5,y);g.lineTo(SCH_LW-.5,y+o.h);g.stroke();
     g.save();g.beginPath();g.rect(SCH_LW,y,pw+8,o.h);g.clip();g.textBaseline='middle';g.font=fs+'px Inter,sans-serif';
@@ -133,7 +133,7 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
       if(p.tw){if(p.inside){g.fillStyle=p.g?ink:lt?'#1b1d22':'#fff';g.textAlign='center';if(p.g)g.font='600 '+fs+'px Inter,sans-serif';g.fillText(p.nm,(p.x0+p.x1)/2,by+(bh-(p.g?Math.max(3,Math.min(5,Math.round(bh*.25))):0))/2+.5);g.font=fs+'px Inter,sans-serif'}
         else{g.fillStyle=ink;g.textAlign='left';g.fillText(p.nm,p.x1+(p.ms?8:4),by+bh/2+.5)}}
       hits.push({x0:p.x0-(p.ms?6:0),x1:Math.max(p.x1+(p.ms?6:0),p.x0+4),y0:by,y1:by+bh,it:p.it,g:p.g})});g.restore()});
-  schLay={hits,sx,pw,W,bh,lanes:lay.map(o=>({name:o.l.name,y:o.y,h:o.h,hid:!!o.hid}))};
+  schLay={hits,sx,pw,W,bh,lanes:lay.map(o=>({name:o.l.name,y:o.y,h:o.h,hid:!!o.hid,first:o.first}))};schLanesBtn();
   if(schTL){const c=$('#schtl');// real Time-location of the chosen layout/location; hovered box → its time span as a band
     const S=schTLModel(),w=Math.floor(c.parentElement.clientWidth),h=tlH;if(!S||w<60)return;c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.width=w+'px';c.style.height=h+'px';
     schWith(c,w,h,()=>{draw();const tt=schHov?.tl;if(tt){ctx.save();ctx.setTransform(d,0,0,d,0,0);ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();ctx.fillStyle=acc;ctx.globalAlpha=.1;const y0=Y(tt[0]),y1=Y(tt[1]);ctx.fillRect(M.l,y0,W,Math.max(2,y1-y0));ctx.globalAlpha=.6;ctx.strokeStyle=acc;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(M.l,y0+.5);ctx.lineTo(W,y0+.5);ctx.moveTo(M.l,y1-.5);ctx.lineTo(W,y1-.5);ctx.stroke();ctx.restore()}});
@@ -148,13 +148,20 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
     g.font='10.5px Inter,sans-serif';g.fillStyle=mute;g.textAlign='left';g.textBaseline='top';if(!bnd)XB.chain.forEach(cc=>{const y=sy(cc.base);if(sy(cc.base+cc.s1-cc.s0)-y>12)g.fillText(cc.name.slice(0,22),8,y+2)});
     grid(g,t,ph);g.strokeStyle=line;g.strokeRect(SCH_LW+.5,t+.5,pw-1,ph-1);
     g.save();g.beginPath();g.rect(SCH_LW,t,pw,ph);g.clip();const tlh=[];
-    const hidIds=new Set();D.lanes.forEach(l=>{if(schHide.has(l.name))l.items.forEach(i=>hidIds.add(i.id))});
+    const hidIds=new Set();D.lanes.forEach(l=>{if(schHide.has(l.name)||schOff.has(l.name))l.items.forEach(i=>hidIds.add(i.id))});
     D.tl.forEach(s=>{const it=s.it,x0=sx(it.t0),x1=sx(it.t1);if(x1<SCH_LW||x0>W||hidIds.has(it.id))return;const on=schSel.has(String(it.id))||hov.has(String(it.id));g.strokeStyle=it.color;g.fillStyle=it.color;
       if(s.blk){const y0=sy(Math.min(s.pa,s.pb)),y1=sy(Math.max(s.pa,s.pb));g.globalAlpha=.35;g.fillRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0));g.globalAlpha=1;g.lineWidth=on?2.5:1;g.strokeRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0))}
       else{g.lineWidth=on?4:2;g.beginPath();g.moveTo(x0,sy(s.pa));g.lineTo(Math.max(x1,x0+1),sy(s.pb));g.stroke()}
       if(on){g.strokeStyle=acc;g.globalAlpha=.35;g.lineWidth=9;g.beginPath();if(s.blk)g.strokeRect(x0,sy(Math.min(s.pa,s.pb)),Math.max(2,x1-x0),Math.max(2,Math.abs(sy(s.pb)-sy(s.pa))));else{g.moveTo(x0,sy(s.pa));g.lineTo(Math.max(x1,x0+1),sy(s.pb));g.stroke()}g.globalAlpha=1}
       tlh.push({s,x0,x1,y0:sy(s.pa),y1:sy(s.pb)})});g.restore();schLay.tl=tlh}}
+function schLanesBtn(){const b=$('#schlanes');if(!b||!schData)return;const n=schData.lanes.filter(l=>schOff.has(l.name)).length,mn=schData.lanes.filter(l=>schHide.has(l.name)&&!schOff.has(l.name)).length;b.textContent=n||mn?`Baner (${[n?n+' skjult':'',mn?mn+' minimert':''].filter(Boolean).join(', ')})`:'Baner';b.classList.toggle('on',!!(n||mn))}
+function schLanesFill(){const m=$('#schlanem');if(!m||!schData)return;m.innerHTML=`<div class="mlh"><b>Baner</b><span>Skjul en bane helt, eller minimer den til én linje. Klikk navnet i banen for å minimere, × for å skjule.</span></div>`+
+  schData.lanes.map(l=>`<div class="schlr"><i style="background:${l.col}"></i><label><input type="checkbox" data-k="on" data-n="${esc(l.name)}" ${schOff.has(l.name)?'':'checked'}><span>${esc(l.name)}</span></label><label class="mn"><input type="checkbox" data-k="min" data-n="${esc(l.name)}" ${schHide.has(l.name)?'checked':''} ${schOff.has(l.name)?'disabled':''}><span>minimert</span></label></div>`).join('')+
+  `<div class="mlf"><button type="button" class="btn" data-all="1">Vis alle</button></div>`}
 function schZoomY(k){schBH=Math.round(Math.max(6,Math.min(48,(schFitH?(schLay?.bh||schBH):schBH)*k))*2)/2;schFitH=false;store.set('dv-schfit','0');store.set('dv-schbh',String(schBH));schDraw()}
+// the × in a lane head: hide the lane completely (it comes back from «Baner»)
+function schX(g,cy,col){const x=SCH_LW-15;g.save();g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(x-3.5,cy-3.5);g.lineTo(x+3.5,cy+3.5);g.moveTo(x+3.5,cy-3.5);g.lineTo(x-3.5,cy+3.5);g.stroke();g.restore()}
+const schXAt=(o,x,y)=>{if(x<SCH_LW-26)return false;const cy=o.hid?o.y+o.h/2:o.h<46?o.y+Math.max(11,o.h/2):o.y+15;return o.first!==false&&Math.abs(y-cy)<=9};
 function schHit(kind,x,y){if(!schLay)return null;if(kind==='l'){const h=schLay.hits.find(h=>x>=h.x0-2&&x<=h.x1+2&&y>=h.y0-2&&y<=h.y1+2);return h?(h.it||{grp:h.g}):null}
   let best=null,bd=7;(schLay.tl||[]).forEach(h=>{let d;if(h.s.blk){const ya=Math.min(h.y0,h.y1),yb=Math.max(h.y0,h.y1);d=x>=h.x0-2&&x<=Math.max(h.x1,h.x0+2)+2&&y>=ya-2&&y<=yb+2?0:99}
     else{const dx=h.x1-h.x0,dy=h.y1-h.y0,L2=dx*dx+dy*dy;let u=L2?((x-h.x0)*dx+(y-h.y0)*dy)/L2:0;u=Math.max(0,Math.min(1,u));d=Math.hypot(h.x0+u*dx-x,h.y0+u*dy-y)}if(d<bd){bd=d;best=h.s.it}});return best}
@@ -169,13 +176,13 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
     c.addEventListener('pointerdown',e=>{if(e.button)return;drag={x:e.clientX,a:schV.a,b:schV.b,moved:false}});
     c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
       if(drag&&(e.buttons&1)){const dx=e.clientX-drag.x;if(Math.abs(dx)>3)drag.moved=true;if(drag.moved){const dt=dx/schLay.pw*(drag.b-drag.a);schV.a=drag.a-dt;schV.b=drag.b-dt;tip().style.display='none';schDraw();return}}
-      const hdr=kind==='l'&&x<SCH_LW?schLay?.lanes?.find(o=>y>=o.y&&y<o.y+o.h):null;if(hdr){c.style.cursor='pointer';c.title=hdr.hid?'Klikk for å vise området':'Klikk for å skjule området';const T=tip();T.style.display='none';if(schHov){schHov=null;schDraw()}return}if(kind==='l')c.title='';
+      const hdr=kind==='l'&&x<SCH_LW?schLay?.lanes?.find(o=>y>=o.y&&y<o.y+o.h):null;if(hdr){c.style.cursor='pointer';c.title=schXAt(hdr,x,y)?'Skjul banen helt (hent den fram igjen under «Baner»)':hdr.hid?'Klikk for å folde ut banen':'Klikk for å minimere banen';const T=tip();T.style.display='none';if(schHov){schHov=null;schDraw()}return}if(kind==='l')c.title='';
       const h=x>SCH_LW?schHit(kind,x,y):null,g=h?.grp,it=g?null:h,key=g?g.id:it?String(it.id):null;
       if(key!==(schHov?.key||null)){schHov=key?{key,ids:g?g.items.map(i=>i.id):[it.id],tl:g?[g.t0,g.t1]:[it.t0,it.t1]}:null;schDraw()}c.style.cursor=h?'pointer':x>SCH_LW?'grab':'';
       const T=tip();if(h){T.innerHTML=g?schGCard(g):schCard(it);schPlace(T,e)}else T.style.display='none'});
     c.addEventListener('pointerleave',()=>{tip().style.display='none';if(schHov){schHov=null;schDraw()}});
     c.addEventListener('pointerup',e=>{const d0=drag;drag=null;if(d0?.moved)return;const r=c.getBoundingClientRect();
-      if(kind==='l'&&e.clientX-r.left<SCH_LW){const o=schLay?.lanes?.find(o=>e.clientY-r.top>=o.y&&e.clientY-r.top<o.y+o.h);if(o){schHide.has(o.name)?schHide.delete(o.name):schHide.add(o.name);schDraw()}return}
+      if(kind==='l'&&e.clientX-r.left<SCH_LW){const o=schLay?.lanes?.find(o=>e.clientY-r.top>=o.y&&e.clientY-r.top<o.y+o.h);if(o){if(schXAt(o,e.clientX-r.left,e.clientY-r.top)){schOff.add(o.name);schHide.delete(o.name);schDraw();return}schHide.has(o.name)?schHide.delete(o.name):schHide.add(o.name);schDraw()}return}
       const h=schHit(kind,e.clientX-r.left,e.clientY-r.top);
       if(h?.grp){const g=h.grp,pad=Math.max(DAY*3,(g.t1-g.t0)*.08);schV.a=g.t0-pad;schV.b=g.t1+pad;schSel=new Set(g.items.map(i=>String(i.id)));tip().style.display='none';schDraw();return}
       schSel=h?new Set([String(h.id)]):new Set();schDraw()});
@@ -198,6 +205,10 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
   $('#schtlb').onclick=()=>{schTL=!schTL;if(schTL)schSK=false;store.set('dv-schtl',schTL?'1':'0');store.set('dv-schsk',schSK?'1':'0');schDraw()};
   $('#schfit').onclick=()=>{schV=null;schFitH=true;store.set('dv-schfit','1');if(schT)schT.view={...schT.ext};schDraw()};
   {const b=$('#schsubb');const sync=()=>{b.classList.toggle('on',schSub);b.setAttribute('aria-pressed',schSub)};sync();b.onclick=()=>{schSub=!schSub;store.set('dv-schsub',schSub?'1':'0');sync();schDraw()}}
+  {const b=$('#schlanes'),m=$('#schlanem');b.onclick=()=>{if(m.matches(':popover-open')){m.hidePopover();return}schLanesFill();m.showPopover();const r=b.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.left))+'px';m.style.top=(r.bottom+6)+'px'};
+    m.onchange=e=>{const t=e.target,n=t.dataset.n;if(n==null)return;if(t.dataset.k==='on'){t.checked?schOff.delete(n):schOff.add(n)}else{t.checked?schHide.add(n):schHide.delete(n)}schDraw();schLanesFill()};
+    m.onclick=e=>{if(e.target.closest('[data-all]')){schOff.clear();schHide.clear();schDraw();schLanesFill()}}}
+  {const b=$('#schhelp'),m=$('#schhelpm');b.onclick=()=>{if(m.matches(':popover-open')){m.hidePopover();return}m.showPopover();const r=b.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.right-m.offsetWidth))+'px';m.style.top=(r.bottom+6)+'px'}}
   $('#schyin').onclick=()=>schZoomY(1.25);$('#schyout').onclick=()=>schZoomY(.8);
   $('#schskb').onclick=()=>{schSK=!schSK;if(schSK)schTL=false;store.set('dv-schtl',schTL?'1':'0');store.set('dv-schsk',schSK?'1':'0');schDraw()};
   $('#schsrc').onchange=e=>{schSrc=e.target.value;schDraw()};
