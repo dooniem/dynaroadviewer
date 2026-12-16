@@ -2884,10 +2884,14 @@ function rmPaint(c,d,L){const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g
   const X=L.X,P=L.r.parts||{},ex=new Set(P.exclude||[]),A=rmAreaOf(),chainIds=new Set(X.chain.map(c=>c.id)),rpCol=rmColFn();
   const path=pts=>{g.beginPath();pts.forEach((p,i)=>{const q=rmS(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
   // main-line polygons stay neutral: the line itself carries the area colours piece by piece (Magnus: blue outline around a piece in område 3)
-  MAP.locs.forEach(l=>{if(l.poly.length<3)return;const ml=chainIds.has(l.id),ai=ml||ex.has(l.name)?-1:A.has(l.id)?A.get(l.id):-1;path(l.poly);g.closePath();g.fillStyle=ml?'#9aa0ab18':rpCol(ai)+(ai<0?'22':'33');g.fill();g.strokeStyle=ml?'#9aa0ab55':rpCol(ai)+'88';g.lineWidth=1;g.stroke()});
+  MAP.locs.forEach(l=>{if(l.poly.length<3)return;const ml=chainIds.has(l.id)||!!X.tw?.has(l.id),ai=ml||ex.has(l.name)?-1:A.has(l.id)?A.get(l.id):-1;path(l.poly);g.closePath();g.fillStyle=ml?'#9aa0ab18':rpCol(ai)+(ai<0?'22':'33');g.fill();g.strokeStyle=ml?'#9aa0ab55':rpCol(ai)+'88';g.lineWidth=1;g.stroke()});
   g.lineCap='round';g.lineJoin='round';
-  MAP.locs.forEach(l=>{if(l.cl.length<2||chainIds.has(l.id))return;const e=ex.has(l.name),ai=e?-1:A.has(l.id)?A.get(l.id):-1;
+  const twI=X.tw||new Map();
+  MAP.locs.forEach(l=>{if(l.cl.length<2||chainIds.has(l.id)||twI.has(l.id))return;const e=ex.has(l.name),ai=e?-1:A.has(l.id)?A.get(l.id):-1;
     path(l.cl.map(p=>[p[1],p[2]]));g.setLineDash(e?[4,4]:[]);g.strokeStyle=ai<0?(e?'#9aa0ab':'#b9bec8'):rpCol(ai);g.lineWidth=ai<0?2:3;g.stroke();g.setLineDash([])});
+  // parallel lanes: piece by piece too, through their station mapping onto the main line
+  twI.forEach(t=>{const e=ex.has(t.name)||ex.has(t.c.name),cl=t.l.cl;for(let i=1;i<cl.length;i++){const p=X.pos(t.c.name,t.f((cl[i-1][0]+cl[i][0])/2));let ai=0;while(p!=null&&ai<X.bounds.length-2&&p>X.bounds[ai+1])ai++;
+      const a=rmS(cl[i-1][1],cl[i-1][2]),b=rmS(cl[i][1],cl[i][2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.setLineDash(e?[5,5]:[]);g.strokeStyle=e?'#9aa0ab':rpCol(ai);g.lineWidth=4;g.stroke()}});g.setLineDash([]);
   // main line: piece by piece in its area's colour
   X.chain.forEach(c=>{const e=ex.has(c.name),cl=c.l.cl;for(let i=1;i<cl.length;i++){const mid=(cl[i-1][0]+cl[i][0])/2,p=X.pos(c.name,mid);let ai=0;while(ai<X.bounds.length-2&&p>X.bounds[ai+1])ai++;
       const a=rmS(cl[i-1][1],cl[i-1][2]),b=rmS(cl[i][1],cl[i][2]);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.setLineDash(e?[5,5]:[]);g.strokeStyle=e?'#9aa0ab':rpCol(ai);g.lineWidth=5;g.stroke()}});g.setLineDash([]);
@@ -2960,7 +2964,7 @@ $('#rmfit').onclick=()=>{rmFit();rmDraw()};
       else{const h=rmNearChain(x,y);if(h){const sg=rmSugg().map(s=>({...s,d:Math.hypot(...[0,1].map(k=>rmS(s.x,s.y)[k]-[x,y][k]))})).filter(s=>s.d<14).sort((a,b)=>a.d-b.d)[0];
         rmHov=sg?{kind:'split',x:sg.x,y:sg.y,snap:true,loc:sg.loc,st:sg.st,label:sg.label+' · pel '+nb(sg.st,1)}:{kind:'split',x:h.x,y:h.y,loc:h.c.name,st:Math.round(h.st),label:'Splitt ved pel '+nb(Math.round(h.st),0)+' · '+h.c.name}}}}
     else{const l=rmNearLoc(x,y);if(l){const P=repLast.r.parts,ex=(P.exclude||[]).includes(l.name),ch=repLast.X.chain.some(c=>c.id===l.id);
-      if(!rmTool){const ai=rmAreaOf().get(l.id),nAll=rmNearAll(x,y).length;rmHov={kind:'loc',id:l.id,label:l.name+(ex?' · utelatt':ch?' · hovedlinje':ai!=null&&ai>=0?' · '+(repLast.X.areas[ai]?.name||''):' · ikke i område')+(nAll>1?` · +${nAll-1} til her`:'')}}else{
+      if(!rmTool){const ai=rmAreaOf().get(l.id),nAll=rmNearAll(x,y).length;rmHov={kind:'loc',id:l.id,label:l.name+(ex?' · utelatt':ch?' · hovedlinje':repLast.X.tw?.has(l.id)?' · parallelt løp, deles med hovedlinja':ai!=null&&ai>=0?' · '+(repLast.X.areas[ai]?.name||''):' · ikke i område')+(nAll>1?` · +${nAll-1} til her`:'')}}else{
       const nAll=rmNearAll(x,y).length;rmHov={kind:'loc',id:l.id,label:l.name+(ex?' · utelatt':'')+(rmTool==='add'&&ch?' · hovedlinje (deles med splitter)':'')+(nAll>1?` · ${nAll} linjer her, klikk for å velge`:'')}}}}
     c.style.cursor=rmHov&&rmTool?'pointer':!rmTool||rmTool==='split'?'grab':'crosshair';rmDraw()});
   c.addEventListener('pointerup',e=>{const d=rmDrag;rmDrag=null;if(!d)return;const r=rpGet();if(!r?.parts){rmDraw();return}
@@ -2991,6 +2995,7 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
     <div class="rpml">${X.chain.length?'Hovedlinje: '+X.chain.map(c=>esc(c.name)+(X.tw&&[...X.tw.values()].some(t=>t.c===c)?' (+ '+[...X.tw.values()].filter(t=>t.c===c).map(t=>esc(t.name)).join(', ')+')':'')).join(' → '):'Fant ingen hovedlinje med senterlinje. Bruk områdene under.'} <button type="button" class="btn rpmlb" id="rpmlb" title="Velg hvilke locations som er hovedlinja. Samme valg som i kartpanelet.">Endre hovedlinje</button></div>
     <div class="rpsplits" id="rpsplits"></div><div class="rpacts">${X.chain.length?`<button class="btn" type="button" id="rpaddS">${IC_P}<span>Splitt</span></button>`:''}<button class="btn" type="button" id="rpaddP">${IC_P}<span>Nytt område</span></button>${seq?'':`<button class="btn" type="button" id="rprenum" title="Gi områdene nummer 1, 2, 3 … i rekkefølgen langs hovedlinja. Navn du har skrevet selv beholdes.">Nummerer langs linja</button>`}</div>
     <div id="rpparts" class="rpsec"></div>`;
+  const twL=[...(X.tw?.values()||[])].filter(t=>!(P.exclude||[]).includes(t.name)),twN=twL.map(t=>t.name),twOf=n=>twL.find(t=>t.name===n);
   const SB=$('#rpsplits'),srt=[...P.splits].map((s,i)=>({s,i,p:X.pos(s.loc,s.st)??Infinity})).sort((a,b)=>a.p-b.p);
   // insert a split halfway between two saved ones (Magnus): position on the chain → location + pel
   const atPos=q=>{for(const c of X.chain){const len=c.s1-c.s0;if(q>=c.base-1e-6&&q<=c.base+len+1e-6){const d=q-c.base;return {loc:c.name,st:Math.round((c.rev?c.s1-d:c.s0+d)*10)/10}}}return null};
@@ -2998,20 +3003,22 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
       b.onclick=()=>{const m=atPos((p+srt[k-1].p)/2);if(!m)return;const ns={id:rpId('s'),...m};P.splits.push(ns);repChanged(true);const inp=$('#rpsplits').querySelectorAll('.rpsplit input')[k];if(inp){inp.focus();inp.select()}};SB.append(b)}
     const row=document.createElement('div');row.className='rpsplit';
     const on=X.pos(s.loc,s.st)!=null&&s.st!=='';
-    row.innerHTML=`<span class="no">${on?k+1:'ny'}</span><select aria-label="Location">${chainN.map(n=>`<option ${n===s.loc?'selected':''}>${esc(n)}</option>`).join('')}</select><input class="num" inputmode="decimal" aria-label="Pel" placeholder="pel" value="${s.st??''}"><button class="btn ib" type="button" aria-label="Fjern splitten" title="Fjern splitten">${IC_X}</button><div class="rpsq" hidden></div>`;
+    row.innerHTML=`<span class="no">${on?k+1:'ny'}</span><select aria-label="Location">${twN.length?'<optgroup label="Hovedlinje">':''}${chainN.map(n=>`<option ${n===s.loc?'selected':''}>${esc(n)}</option>`).join('')}${twN.length?'</optgroup><optgroup label="Parallelle løp (splitten legges på hovedlinja samme sted)">'+twN.map(n=>`<option>${esc(n)}</option>`).join('')+'</optgroup>':''}</select><input class="num" inputmode="decimal" aria-label="Pel" placeholder="pel" value="${s.st??''}"><button class="btn ib" type="button" aria-label="Fjern splitten" title="Fjern splitten">${IC_X}</button><div class="rpsq" hidden></div>`;
     const [,ls,si,rm,sq]=row.children;
     // apply when the value is done (Enter / leaving the field), never per keystroke; check range and order first
-    let tried=null;const apply=()=>{tried=ls.value+'|'+si.value;const c=X.chain.find(c=>c.name===ls.value),v=rpNum(si.value);si.setCustomValidity('');sq.hidden=true;
+    let tried=null;const apply=()=>{tried=ls.value+'|'+si.value;const tw=twOf(ls.value),c=tw?{name:tw.name,s0:Math.min(tw.l.s0,tw.l.s1),s1:Math.max(tw.l.s0,tw.l.s1)}:X.chain.find(c=>c.name===ls.value),v0=rpNum(si.value);let v=v0;si.setCustomValidity('');sq.hidden=true;
       if(v===''){if(si.value.trim()){si.setCustomValidity('Skriv et tall');si.reportValidity()}return}
       if(c&&(v<c.s0-1e-6||v>c.s1+1e-6)){const end=v<c.s0?c.s0:c.s1,alt=X.chain.find(o=>o!==c&&v>=o.s0-1e-6&&v<=o.s1+1e-6);
         sq.hidden=false;sq.innerHTML=`<span>${esc(c.name)} går fra pel ${nb(c.s0,0)} til ${nb(c.s1,0)}, så pel ${nb(v,0)} finnes ikke her.</span>${alt?`<button type="button" class="btn" data-a="alt">Bruk ${esc(alt.name)} pel ${nb(v,0)}</button>`:''}<button type="button" class="btn" data-a="end">Bruk pel ${nb(v<c.s0?Math.ceil(end):Math.floor(end),0)}</button><button type="button" class="btn" data-a="no">Avbryt</button>`;
         sq.querySelector('[data-a=end]').onclick=()=>{si.value=String(v<c.s0?Math.ceil(end*10)/10:Math.floor(end*10)/10);sq.hidden=true;apply()};
         const ab=sq.querySelector('[data-a=alt]');if(ab)ab.onclick=()=>{ls.value=alt.name;sq.hidden=true;apply()};
         sq.querySelector('[data-a=no]').onclick=()=>{ls.value=s.loc;si.value=s.st??'';sq.hidden=true;si.focus()};sq.querySelector('button').focus();return}
-      const p=X.pos(ls.value,v),oth=P.splits.filter(x=>x!==s).map(x=>X.pos(x.loc,x.st)).filter(x=>x!=null);
+      // a split typed on a parallel lane goes onto the main line at the same place (Magnus: split 13200 where the main line is split)
+      let loc=ls.value;if(tw){loc=tw.c.name;v=Math.round(Math.max(tw.c.s0,Math.min(tw.c.s1,tw.f(v0)))*10)/10}
+      const p=X.pos(loc,v),oth=P.splits.filter(x=>x!==s).map(x=>X.pos(x.loc,x.st)).filter(x=>x!=null);
       if(oth.some(q=>Math.abs(q-p)<1e-6)){si.setCustomValidity('Det er allerede en splitt her');si.reportValidity();return}
       const p0=on?X.pos(s.loc,s.st):null,crossed=p0==null?0:oth.filter(q=>(q-p0)*(q-p)<0).length;
-      const go=()=>{s.loc=ls.value;s.st=v;repChanged(true)};
+      const go=()=>{s.loc=loc;s.st=v;if(tw)repNote(`${tw.name} pel ${nb(v0,0)} er samme sted som ${loc} pel ${nb(v,0)}. Splitten deler begge.`);repChanged(true)};
       if(!crossed){go();return}
       sq.hidden=false;sq.innerHTML=`<span>Pel ${nb(v,0)} ligger forbi ${crossed===1?'en annen splitt':crossed+' andre splitter'}, så områdene mellom blir slått sammen og delt på nytt. Skrivefeil?</span><button type="button" class="btn">Flytt likevel</button><button type="button" class="btn">Angre</button>`;
       const [,yes,no]=sq.children;yes.onclick=go;no.onclick=()=>{ls.value=s.loc;si.value=s.st??'';sq.hidden=true};no.focus()};
@@ -3025,7 +3032,7 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
   const PB=$('#rpparts'),side=repLast?.B?.side||[];const loose=new Set(X.loose||[]);
   const chip=(n,ai,kind)=>`<span class="chip${kind==='off'?' off':''}" draggable="true" data-loc="${esc(n)}" title="${kind==='loose'?'Ingen kobling til hovedlinja: lagt her automatisk. Dra for å flytte.':kind==='off'?'Utelatt. Dra til et område eller klikk + for å ta med.':'Lagt her av deg. Dra for å flytte.'}"><span>${esc(n)}</span><button type="button" data-act="${kind==='off'?'in':'ex'}" aria-label="${kind==='off'?'Ta med':'Utelat'} ${esc(n)}">${kind==='off'?IC_P:IC_X}</button></span>`;
   X.areas.forEach((a,i)=>{const c=document.createElement('div');c.className='rpcard rppart';c.dataset.ai=i;
-    const mainSegs=a.segs.filter(s=>chainN.includes(s.loc)||s.twin).map(s=>esc(s.loc)+(s.from===''&&s.to===''?'':' '+(s.from===''?'start':nb(+s.from,0))+'–'+(s.to===''?'slutt':nb(+s.to,0)))),mine=P.extra.filter(e=>X.aidx(e.area)===i).map(e=>e.loc).filter(n=>!P.exclude.includes(n)),lz=i===X.looseIdx?[...loose]:[];
+    const mainSegs=a.segs.filter(s=>chainN.includes(s.loc)||s.twin).map(s=>esc(s.loc)+(s.twin?' (parallelt)':'')+(s.from===''&&s.to===''?'':' '+(s.from===''?'start':nb(+s.from,0))+'–'+(s.to===''?'slutt':nb(+s.to,0)))),mine=P.extra.filter(e=>X.aidx(e.area)===i).map(e=>e.loc).filter(n=>!P.exclude.includes(n)),lz=i===X.looseIdx?[...loose]:[];
     c.innerHTML=`<div class="rpch"><i class="dot" style="background:${rpCol(i)}"></i><input aria-label="Områdenavn" value="${esc(a.name)}">${i>=Math.max(1,nParts)?`<button class="btn ib" type="button" aria-label="Slett området" title="Slett området (locationene går tilbake til Område 1)">${IC_T}</button>`:''}</div>
       ${mainSegs.length?`<div class="rpsub2">Hovedlinje: ${mainSegs.join(', ')}</div>`:''}${(side[i]||[]).length?`<div class="rpsub2">Sideveger: ${side[i].map(esc).join(', ')}</div>`:''}
       <div class="rpchips">${mine.map(n=>chip(n,i,'mine')).join('')}${(rpLooseAll?lz:lz.slice(0,6)).map(n=>chip(n,i,'loose')).join('')}${lz.length>6?`<button type="button" class="btn rpmore">${rpLooseAll?'Vis færre':'Vis alle '+lz.length+' uten kobling'}</button>`:''}${lz.length>1?`<button type="button" class="btn rpexall" title="Flytt alle locations uten kobling til hovedlinja til «Utelatt». Du kan ta dem med igjen derfra.">Utelat alle ${lz.length} uten kobling</button>`:''}</div><input list="rpdl-loc" class="rpadd" placeholder="Legg til location …" aria-label="Legg til location i ${esc(a.name)}">`;
