@@ -4,7 +4,7 @@
    schematic skråstrek of the main line. Hover links the two panels; click = mark, click on a group = zoom in to it,
    double click = show in the Time-location tab. ---------- */
 let schV=null,schTL=store.get('dv-schtl')!=='0',schHov=null,schSel=new Set(),schData=null,schLay=null,schTLH=+store.get('dv-schtlh')||260,
-  schBH=+store.get('dv-schbh')||18,schFitH=store.get('dv-schfit')!=='0',schSK=store.get('dv-schsk')!=='0',schSKH=+store.get('dv-schskh')||200,schTW=new Map(),schHide=new Set(),schSub=store.get('dv-schsub')==='1',schGrp=store.get('dv-schgrp')||'auto',schSrc=null,schT=null,schTLv=null;
+  schBH=+store.get('dv-schbh')||18,schFitH=store.get('dv-schfit')!=='0',schSK=store.get('dv-schtl')==='0'&&store.get('dv-schsk')==='1',schSKH=+store.get('dv-schskh')||200,schTW=new Map(),schHide=new Set(),schSub=store.get('dv-schsub')==='1',schGrp=store.get('dv-schgrp')||'auto',schSrc=null,schT=null,schTLv=null;
 const SCH_LW=168,SCH_GAP=4;
 function schBuild(){const L=repLast;if(!L?.X||!TP)return null;const key=[L.r?.id,TP.fl?.rep||'',JSON.stringify(L.X.areas.map(a=>a.segs))].join('#');
   if(schData&&schData.src===L&&schData.key===key)return schData;
@@ -34,7 +34,7 @@ function schTicks(a,b,w){const span=b-a,days=span/DAY,pxd=w/Math.max(1,days);ret
 // grouping levels: 0 none, 1 same material, 2 same material code (25, 22 …), 3 everything in the lane; touching boxes merge
 const SCH_LVL=['enkeltaktiviteter','gruppert per materiale','gruppert per materialgruppe','gruppert per område og tid'];
 function schTxW(mg,fs,t){const k=fs+'|'+t;let w=schTW.get(k);if(w==null){if(schTW.size>20000)schTW.clear();mg.font=fs+'px Inter,sans-serif';w=mg.measureText(t).width+10;schTW.set(k,w)}return w}
-function schPack(lane,lvl,sx,mg,bh){const its=lane.items,key=it=>lvl===1?it.k1:lvl===2?it.k2:'',out=[];
+function schPack(lane,lvl,sx,mg,bh,noOut){const its=lane.items,key=it=>lvl===1?it.k1:lvl===2?it.k2:'',out=[];
   if(!lvl)its.forEach(it=>out.push({it}));
   else{const by=new Map();its.forEach(it=>{const k=key(it);if(!by.has(k))by.set(k,[]);by.get(k).push(it)});
     by.forEach((arr,k)=>{let cur=null;arr.forEach(it=>{const x0=sx(it.t0),x1=Math.max(sx(it.t1),x0+3);if(cur&&x0<=cur.x1+8){cur.items.push(it);cur.x1=Math.max(cur.x1,x1)}else{cur={k,items:[it],x0,x1};out.push(cur)}})});
@@ -42,8 +42,8 @@ function schPack(lane,lvl,sx,mg,bh){const its=lane.items,key=it=>lvl===1?it.k1:l
       const n=g.items.length,cnt=new Map();g.items.forEach(x=>cnt.set(x.color,(cnt.get(x.color)||0)+1));const col=[...cnt].sort((a,b)=>b[1]-a[1])[0][0];
       const mats=new Set(g.items.map(x=>x.k1));g.label=(lvl===3||!g.k?`${n} aktiviteter`:mats.size===1?`${[...mats][0]} · ${n}`:`${g.k}.x · ${n} (${mats.size} materialer)`);
       g.t0=Math.min(...g.items.map(x=>x.t0));g.t1=Math.max(...g.items.map(x=>x.t1));g.color=col;g.id='g:'+g.items[0].id;out[i]={grp:g}})}
-  const fs=Math.min(12,bh-5),rows=[];mg.font=fs+'px Inter,sans-serif';
-  const P=out.map(o=>{const it=o.it,g=o.grp,nm=it?it.name:g.label,x0=sx(it?it.t0:g.t0),ms=it?.ms,x1=ms?x0:Math.max(sx(it?it.t1:g.t1),x0+3),tw=bh>=11?schTxW(mg,fs,nm):0,inside=!ms&&x1-x0>=tw,e=inside?x1:x1+(ms?8:4)+tw;
+  const fs=Math.max(9,Math.min(12,bh-3)),rows=[];mg.font=fs+'px Inter,sans-serif';
+  const P=out.map(o=>{const it=o.it,g=o.grp,nm=it?it.name:g.label,x0=sx(it?it.t0:g.t0),ms=it?.ms,x1=ms?x0:Math.max(sx(it?it.t1:g.t1),x0+3),tw0=bh>=11?schTxW(mg,fs,nm):0,inside=!ms&&x1-x0>=tw0,e=inside||noOut?x1+(ms?6:0):x1+(ms?8:4)+tw0,tw=noOut&&!inside?0:tw0;
     return {it,g,nm,x0,x1,tw,inside,e,ms}}).sort((a,b)=>a.x0-b.x0);
   P.forEach(p=>{let r=rows.findIndex(end=>end<p.x0-3);if(r<0){r=rows.length;rows.push(p.e)}else rows[r]=p.e;p.r=r});return {P,n:Math.max(1,rows.length)}}
 // the Time-location panel: its own model (layout/location + Rapport filter) and view, drawn by the TL tab's draw() with swapped state
@@ -87,21 +87,24 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
     const parts=[['main',l.items.filter(i=>i.main)],['other',l.items.filter(i=>!i.main)]].filter(x=>x[1].length);if(!parts.length)parts.push(['main',[]]);
     parts.forEach(([sub,its],k)=>units.push({l,ai,items:its,sub,first:!k,last:k===parts.length-1}))});
   const LSUB=22,umin=u=>u.first?LMIN:LSUB;
-  const LHID=26,tryL=(lvl,bh)=>{const LH=k=>k*(bh+SCH_GAP)+SCH_GAP+10,lay=units.map(u=>schHide.has(u.l.name)?{...u,P:[],n:0,hid:true}:({...u,...schPack(u,lvl,sx,mg,bh)})),tot=lay.reduce((s,o)=>s+(o.hid?LHID:Math.max(umin(o),LH(o.n))),0);return {lay,tot,lvl,bh,LH}};
+  const LHID=26,tryL=(lvl,bh,noOut)=>{const LH=k=>k*(bh+SCH_GAP)+SCH_GAP+10,lay=units.map(u=>schHide.has(u.l.name)?{...u,P:[],n:0,hid:true}:({...u,...schPack(u,lvl,sx,mg,bh,noOut)})),tot=lay.reduce((s,o)=>s+(o.hid?LHID:Math.max(umin(o),LH(o.n))),0);return {lay,tot,lvl,bh,LH,noOut}};
   let best=null;const lv=schGrp==='auto'?[0,1,2]:[+schGrp];
-  if(schFitH){const BHS=[18,16,14,12];outer:for(const l of lv)for(const b of BHS){const r=tryL(l,b);if(r.tot<=avail){best=r;break outer}}
+  // with names beside the boxes first; then names only inside boxes (hover shows the rest) before merging whole lanes
+  if(schFitH){const BHS=[18,16,14,12];outer:for(const no of [false,true])for(const l of lv)for(const b of BHS){const r=tryL(l,b,no);if(r.tot<=avail){best=r;break outer}}
     if(!best)for(const b of [18,16,14,12,10,8,6]){const r=tryL(schGrp==='auto'?3:+schGrp,b);best=r;if(r.tot<=avail)break}}
   else{for(const l of lv){best=tryL(l,schBH);if(best.tot<=avail)break}}
-  let {lay,lvl,bh,LH}=best;
-  $('#schlvl').textContent=D.lanes.reduce((s,l)=>s+l.items.length,0)+' aktiviteter, '+SCH_LVL[lvl]+(best.tot>avail?' · rull for resten':'');
+  // fit: taller rows while they still fit (up to 26 px), then the lanes share what is left so the boxes fill the sheet (Magnus)
+  if(schFitH&&best.tot<=avail){for(let b=best.bh+2;b<=26;b+=2){const r=tryL(best.lvl,b,best.noOut);if(r.tot>avail)break;best=r}}
+  let {lay,lvl,bh,LH}=best;const spare=schFitH&&best.tot<avail?(avail-best.tot)/Math.max(1,lay.filter(o=>!o.hid).length):0;
+  $('#schlvl').textContent=D.lanes.reduce((s,l)=>s+l.items.length,0)+' aktiviteter, '+SCH_LVL[lvl]+(best.noOut?', navn i boksene':'')+(best.tot>avail?' · rull for resten':'');
   // time axis: years above, months (or quarters) below
   {const g=f0.g;g.fillStyle=bg;g.fillRect(0,0,W,36);g.font='600 12px Inter,sans-serif';g.textBaseline='middle';const MN=['jan','feb','mar','apr','mai','jun','jul','aug','sep','okt','nov','des'];
     grid(g,0,36,(dt,x,kind)=>{g.fillStyle=ink;g.textAlign='left';if(dt.getMonth()===0){g.font='600 12px Inter,sans-serif';g.fillText(String(dt.getFullYear()),x+4,10)}
       const nx=sx(new Date(dt.getFullYear(),dt.getMonth()+(kind==='q'?3:1),1).getTime())-x;if(kind!=='y'&&nx>22){g.font='11px Inter,sans-serif';g.fillStyle=mute;g.fillText(kind==='q'?'K'+(Math.floor(dt.getMonth()/3)+1):nx>30?MN[dt.getMonth()]:MN[dt.getMonth()][0].toUpperCase(),x+4,27)}});
     const y0=new Date(schV.a).getFullYear();if(sx(new Date(y0+1,0,1).getTime())-SCH_LW>40){g.font='600 12px Inter,sans-serif';g.fillStyle=ink;g.textAlign='left';g.fillText(String(y0),SCH_LW+4,10)}
     g.strokeStyle=line;g.beginPath();g.moveTo(0,35.5);g.lineTo(W,35.5);g.stroke()}
-  let H=0;lay.forEach(o=>{o.y=H;o.h=o.hid?LHID:Math.max(umin(o),LH(o.n));H+=o.h});H=Math.min(H,30000);
-  const f1=fit(lc,Math.max(H,10));if(!f1)return;const g=f1.g,hov=new Set((schHov?.ids||[]).map(String)),fs=Math.min(12,bh-5);
+  let H=0;lay.forEach(o=>{o.y=H;o.h=o.hid?LHID:Math.floor(Math.max(umin(o),LH(o.n))+spare);H+=o.h});H=Math.min(H,30000);
+  const f1=fit(lc,Math.max(H,10));if(!f1)return;const g=f1.g,hov=new Set((schHov?.ids||[]).map(String)),fs=Math.max(9,Math.min(12,bh-3));
   lay.forEach(o=>{const y=o.y,li=o.ai;g.fillStyle=li%2?pan:bg;g.globalAlpha=li%2?.45:1;g.fillRect(0,y,W,o.h);g.globalAlpha=1;
     if(o.sub==='main'){g.fillStyle=o.l.col;g.globalAlpha=.07;g.fillRect(SCH_LW,y,W-SCH_LW,o.h);g.globalAlpha=1}});
   grid(g,0,H);
@@ -189,11 +192,11 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
     c.addEventListener('pointerleave',()=>{if(!real())return;schTip().style.display='none';if(schHov){schHov=null;schDraw()}});
     c.addEventListener('pointerup',e=>{if(!real())return;const p=pd;pd=null;if(p?.moved)return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));schSel=a?new Set([String(a.id)]):new Set();schDraw()});
     c.addEventListener('dblclick',e=>{if(!real())return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));if(a){schTip().style.display='none';ppSelectTasks([a.id],a.name);return}schT.view={...schT.ext};schDraw()})}
-  $('#schtlb').onclick=()=>{schTL=!schTL;store.set('dv-schtl',schTL?'1':'0');schDraw()};
+  $('#schtlb').onclick=()=>{schTL=!schTL;if(schTL)schSK=false;store.set('dv-schtl',schTL?'1':'0');store.set('dv-schsk',schSK?'1':'0');schDraw()};
   $('#schfit').onclick=()=>{schV=null;schFitH=true;store.set('dv-schfit','1');if(schT)schT.view={...schT.ext};schDraw()};
   {const b=$('#schsubb');const sync=()=>{b.classList.toggle('on',schSub);b.setAttribute('aria-pressed',schSub)};sync();b.onclick=()=>{schSub=!schSub;store.set('dv-schsub',schSub?'1':'0');sync();schDraw()}}
   $('#schyin').onclick=()=>schZoomY(1.25);$('#schyout').onclick=()=>schZoomY(.8);
-  $('#schskb').onclick=()=>{schSK=!schSK;store.set('dv-schsk',schSK?'1':'0');schDraw()};
+  $('#schskb').onclick=()=>{schSK=!schSK;if(schSK)schTL=false;store.set('dv-schtl',schTL?'1':'0');store.set('dv-schsk',schSK?'1':'0');schDraw()};
   $('#schsrc').onchange=e=>{schSrc=e.target.value;schDraw()};
   const gs=$('#schgrp');gs.value=schGrp;gs.onchange=()=>{schGrp=gs.value;store.set('dv-schgrp',schGrp);schDraw()};
   const gp=$('#schgrip');gp.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();gp.setPointerCapture(e.pointerId);const y0=e.clientY,h0=schTLH;
