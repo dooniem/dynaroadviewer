@@ -17,7 +17,7 @@ function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];cons
     if(opt.chart)txt('Massekurve: akkumulert skjæring − fyllbehov i pfm³ langs hovedlinja. Stigende = overskudd, synkende = underskudd.',opt.map?mw+gap:0,y+11.5,{size:10,c:MUTE});
     y+=26}
   if((X.split||X.manual)&&opt.prof){const ks=Math.max(1,sc*K);if(ppMapOn&&MAP){const mh=Math.min(H*.16,W*.14);g.drawImage(rpOffscreen('ppmap',W,mh,ks),0,y,W,mh);g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(.5,y+.5,W-1,mh-1);y+=mh+6}const h=Math.min(H*.36,W*.4);g.drawImage(rpOffscreen('prof',W,h,ks),0,y,W,h);g.strokeStyle=LINE;g.lineWidth=1;g.strokeRect(.5,y+.5,W-1,h-1);y+=h+6;
-    const sel=$('#ppsel')?.selectedOptions[0]?.textContent||'Hele hovedlinja';txt('Masseprofil: '+sel+'. Volum per meter delt på bredden, skråning 1:1,5 fylling, 1:2 jord, 10:1 fjell. Svart linje = traubunn, stiplet = anslått. Høyden er overdrevet.',0,y+11.5,{size:10,c:MUTE});y+=24}
+    const sel=$('#ppsel')?.value?$('#ppsel').selectedOptions[0].textContent:$('#rppareas .ppchip.on')?.textContent||'Hele hovedlinja';txt('Masseprofil: '+sel+'. Volum per meter delt på bredden, skråning 1:1,5 fylling, 1:2 jord, 10:1 fjell. Svart linje = traubunn, stiplet = anslått. Høyden er overdrevet.',0,y+11.5,{size:10,c:MUTE});y+=24}
   const cols=[['Område',0,'left'],['Skjæring '+PU,.50,'right'],['Fylling pam³',.62,'right'],['Fyllbehov '+PU,.74,'right'],['Balanse '+PU,.88,'right']],bx=.90;
   const head=()=>{cols.forEach(([t,f,a])=>txt(t,a==='right'?W*f:0,y+11,{c:MUTE,size:9.5,b:1,a}));y+=16;g.fillStyle=LINE;g.fillRect(0,y,W,1);y+=2};
   B.groups.forEach((G,gi)=>{need(90);y+=6;txt(G.name,0,y+14,{b:1,size:13.5});const t=G.total,v=Math.abs(t.bal)<.5?'I balanse':(t.bal>0?'Overskudd ':'Underskudd ')+N0(Math.abs(t.bal))+' '+PU;
