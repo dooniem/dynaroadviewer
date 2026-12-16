@@ -284,7 +284,8 @@ function rmDraw(o){const L=repLast;if(!MAP||!L?.X?.split)return;
 function rmPaint(c,d,L){const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.fillStyle=css('--bg');g.fillRect(0,0,rmW,rmH);
   const X=L.X,P=L.r.parts||{},ex=new Set(P.exclude||[]),A=rmAreaOf(),chainIds=new Set(X.chain.map(c=>c.id)),rpCol=rmColFn();
   const path=pts=>{g.beginPath();pts.forEach((p,i)=>{const q=rmS(p[0],p[1]);i?g.lineTo(q[0],q[1]):g.moveTo(q[0],q[1])})};
-  MAP.locs.forEach(l=>{if(l.poly.length<3)return;const ai=ex.has(l.name)?-1:A.has(l.id)?A.get(l.id):-1;path(l.poly);g.closePath();g.fillStyle=rpCol(ai)+(ai<0?'22':'33');g.fill();g.strokeStyle=rpCol(ai)+'88';g.lineWidth=1;g.stroke()});
+  // main-line polygons stay neutral: the line itself carries the area colours piece by piece (Magnus: blue outline around a piece in område 3)
+  MAP.locs.forEach(l=>{if(l.poly.length<3)return;const ml=chainIds.has(l.id),ai=ml||ex.has(l.name)?-1:A.has(l.id)?A.get(l.id):-1;path(l.poly);g.closePath();g.fillStyle=ml?'#9aa0ab18':rpCol(ai)+(ai<0?'22':'33');g.fill();g.strokeStyle=ml?'#9aa0ab55':rpCol(ai)+'88';g.lineWidth=1;g.stroke()});
   g.lineCap='round';g.lineJoin='round';
   MAP.locs.forEach(l=>{if(l.cl.length<2||chainIds.has(l.id))return;const e=ex.has(l.name),ai=e?-1:A.has(l.id)?A.get(l.id):-1;
     path(l.cl.map(p=>[p[1],p[2]]));g.setLineDash(e?[4,4]:[]);g.strokeStyle=ai<0?(e?'#9aa0ab':'#b9bec8'):rpCol(ai);g.lineWidth=ai<0?2:3;g.stroke();g.setLineDash([])});
@@ -308,6 +309,21 @@ function rmSugg(){const X=repLast?.X;if(!X?.chain)return [];const out=[],by=TP.A
   return out.map(s=>{const c=X.chain.find(c=>c.name===s.loc),[x,y]=clAt(c.l.cl,s.st);return {...s,x,y}})}
 function rmNearChain(sx,sy){const X=repLast?.X;let best=null;for(const c of X.chain){const cl=c.l.cl;for(let i=1;i<cl.length;i++){const a=rmS(cl[i-1][1],cl[i-1][2]),b=rmS(cl[i][1],cl[i][2]),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((sx-a[0])*dx+(sy-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));
     const d=Math.hypot(sx-a[0]-t*dx,sy-a[1]-t*dy);if(d<14&&(!best||d<best.d)){const st=cl[i-1][0]+t*(cl[i][0]-cl[i-1][0]);best={d,c,st,x:cl[i-1][1]+t*(cl[i][1]-cl[i-1][1]),y:cl[i-1][2]+t*(cl[i][2]-cl[i-1][2])}}}}return best}
+// every location under the pointer: centre lines within 9 px first (nearest first); polygons only when no line is that close
+function rmNearAll(sx,sy){const [wx,wy]=rmWld(sx,sy),ln=[],pg=[];for(const l of MAP.locs){let d=Infinity;const cl=l.cl;
+    for(let i=1;i<cl.length;i++){const a=rmS(cl[i-1][1],cl[i-1][2]),b=rmS(cl[i][1],cl[i][2]),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((sx-a[0])*dx+(sy-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));d=Math.min(d,Math.hypot(sx-a[0]-t*dx,sy-a[1]-t*dy))}
+    if(d<=9)ln.push({d,l});else if(l.poly.length>2&&inPoly(wx,wy,l.poly))pg.push({d:9,l})}
+  return (ln.length?ln:pg).sort((a,b)=>a.d-b.d).map(x=>x.l)}
+// several lines on top of each other: let the user pick the one they mean (also lines hidden under wider ones)
+function rmPick(list,cx,cy,done){let m=$('#rmpick');if(!m){m=document.createElement('div');m.id='rmpick';m.className='rmpick';m.setAttribute('popover','');m.setAttribute('role','menu');document.body.append(m)}
+  const P=rpGet()?.parts||{},X=repLast.X,A=rmAreaOf(),chain=new Set(X.chain.map(c=>c.id));
+  m.innerHTML=`<div class="rch"><b>${list.length} linjer her</b><span>Velg den du mener</span></div>`+list.map((l,i)=>{const ex=(P.exclude||[]).includes(l.name),ml=chain.has(l.id),ai=ml||ex?-1:A.get(l.id)??-1;
+      return `<button type="button" role="menuitem" data-i="${i}"><i style="background:${ex?'#9aa0ab':ml?'var(--ink)':rpCol(ai)}"></i><span>${esc(l.name)}</span><small>${ex?'utelatt':ml?'hovedlinje':ai>=0?esc(X.areas[ai]?.name||''):'ikke i område'}</small></button>`}).join('');
+  const hov=i=>{const l=list[i];rmHov=l?{kind:'loc',id:l.id,label:l.name}:null;rmDraw()};
+  m.onpointerover=e=>{const b=e.target.closest('button');if(b)hov(+b.dataset.i)};m.onfocusin=e=>{const b=e.target.closest('button');if(b)hov(+b.dataset.i)};
+  m.ontoggle=e=>{if(e.newState==='closed'){rmHov=null;rmDraw()}};
+  m.onclick=e=>{const b=e.target.closest('button');if(!b)return;m.hidePopover();done(list[+b.dataset.i])};
+  m.showPopover();const w=m.offsetWidth,h=m.offsetHeight;m.style.left=Math.max(8,Math.min(innerWidth-w-8,cx+2))+'px';m.style.top=Math.max(8,Math.min(innerHeight-h-8,cy+2))+'px';m.querySelector('button')?.focus()}
 function rmNearLoc(sx,sy){let best=null;const [wx,wy]=rmWld(sx,sy);for(const l of MAP.locs){let d=Infinity;const cl=l.cl;
     for(let i=1;i<cl.length;i++){const a=rmS(cl[i-1][1],cl[i-1][2]),b=rmS(cl[i][1],cl[i][2]),dx=b[0]-a[0],dy=b[1]-a[1],L2=dx*dx+dy*dy;let t=L2?((sx-a[0])*dx+(sy-a[1])*dy)/L2:0;t=Math.max(0,Math.min(1,t));d=Math.min(d,Math.hypot(sx-a[0]-t*dx,sy-a[1]-t*dy))}
     if(d>9&&l.poly.length>2&&inPoly(wx,wy,l.poly))d=9;if(d<=9&&(!best||d<best.d))best={d,l}}return best?.l||null}
@@ -345,15 +361,15 @@ $('#rmfit').onclick=()=>{rmFit();rmDraw()};
       else{const h=rmNearChain(x,y);if(h){const sg=rmSugg().map(s=>({...s,d:Math.hypot(...[0,1].map(k=>rmS(s.x,s.y)[k]-[x,y][k]))})).filter(s=>s.d<14).sort((a,b)=>a.d-b.d)[0];
         rmHov=sg?{kind:'split',x:sg.x,y:sg.y,snap:true,loc:sg.loc,st:sg.st,label:sg.label+' · pel '+nb(sg.st,1)}:{kind:'split',x:h.x,y:h.y,loc:h.c.name,st:Math.round(h.st),label:'Splitt ved pel '+nb(Math.round(h.st),0)+' · '+h.c.name}}}}
     else if(rmTool){const l=rmNearLoc(x,y);if(l){const P=repLast.r.parts,ex=(P.exclude||[]).includes(l.name),ch=repLast.X.chain.some(c=>c.id===l.id);
-      rmHov={kind:'loc',id:l.id,label:l.name+(ex?' · utelatt':'')+(rmTool==='add'&&ch?' · hovedlinje (deles med splitter)':'')}}}
+      const nAll=rmNearAll(x,y).length;rmHov={kind:'loc',id:l.id,label:l.name+(ex?' · utelatt':'')+(rmTool==='add'&&ch?' · hovedlinje (deles med splitter)':'')+(nAll>1?` · ${nAll} linjer her, klikk for å velge`:'')}}}
     c.style.cursor=rmHov?'pointer':!rmTool||rmTool==='split'?'grab':'crosshair';rmDraw()});
   c.addEventListener('pointerup',e=>{const d=rmDrag;rmDrag=null;if(!d)return;const r=rpGet();if(!r?.parts){rmDraw();return}
     if(d.box){rmApply(rmInBox(d.x0,d.y0,d.x1,d.y1));return}if(d.moved||d.mid||e.shiftKey){rmDraw();return}
     if(rmTool==='split'&&rmHov?.kind==='split'){const P=r.parts;P.splits=P.splits||[];if(rmHov.del)P.splits.splice(rmHov.i,1);else P.splits.push({loc:rmHov.loc,st:Math.round(rmHov.st*10)/10});rmHov=null;repChanged(true);return}
-    if(rmTool&&rmTool!=='split'){const l=rmNearLoc(...pt(e));if(l)rmApply([l])}});
+    if(rmTool&&rmTool!=='split'){const [x,y]=pt(e),all=rmNearAll(x,y);if(all.length>1){const cx=e.clientX,cy=e.clientY;setTimeout(()=>rmPick(all,cx,cy,l=>rmApply([l])))}else{const l=rmNearLoc(x,y);if(l)rmApply([l])}}});
   c.addEventListener('pointerleave',()=>{if(!rmDrag){rmHov=null;rmDraw()}});
   c.addEventListener('dblclick',()=>{rmFit();rmDraw()});
-  c.addEventListener('contextmenu',e=>{e.preventDefault();if(!rmv||!repLast?.X?.split)return;const l=rmNearLoc(...pt(e));if(l)rmCtx(l,e.clientX,e.clientY)});
+  c.addEventListener('contextmenu',e=>{e.preventDefault();if(!rmv||!repLast?.X?.split)return;const [x,y]=pt(e),all=rmNearAll(x,y);if(all.length>1){rmPick(all,e.clientX,e.clientY,l=>rmCtx(l,e.clientX,e.clientY));return}const l=rmNearLoc(x,y);if(l)rmCtx(l,e.clientX,e.clientY)});
   new ResizeObserver(()=>rmDraw()).observe(c)}
 /* right-click a location in the report map: pick its area (then left clicks keep adding to that area, like a format painter) */
 function rmCtx(l,cx,cy){const r=rpGet(),P=r?.parts,X=repLast?.X;if(!P||!X)return;let m=$('#rmctx');if(!m){m=document.createElement('div');m.id='rmctx';m.setAttribute('popover','');m.setAttribute('role','menu');document.body.append(m)}
