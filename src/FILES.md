@@ -43,9 +43,9 @@ Functions: parseCSV, showLayout
 «Egne filtre» dialog and filter dropdown
 Functions: fillFilters, ufNew, ufList, ufValue, ufRules, ufResult, ufChanged, ufShow, ufOpen, ufApply, ufDisarm, ufImport
 
-## src/app/open-file.js (29 lines)
+## src/app/open-file.js (31 lines)
 Opening files (plan, planoppsett, filters, reports), demo, openArchive
-Functions: openFile, placeHint, setDemo, openArchive
+Functions: openFile, placeHint, setDemo, resetOnOpen, openArchive
 
 ## src/app/open.js (125 lines)
 Open by link (?url, SharePoint), Planmappe folder

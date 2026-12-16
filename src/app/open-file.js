@@ -18,7 +18,9 @@ $('#ohint .x').onclick=()=>{hintOff=true;placeHint()};addEventListener('resize',
 let demoX=false;$('#demox').onclick=()=>{demoX=true;$('#demo').hidden=true};
 function setDemo(on){DEMO=on;$('#demo').hidden=!on||demoX;$('#demotag').hidden=!on;placeHint()}
 $('#demoopen').onclick=()=>$('#f').click();
-function openArchive(A,file){setDemo(A.app==='fiktiv eksempelplan');
+// choices that start fresh every time a plan is opened, so nobody forgets the feature is there (Magnus); kept while the plan is open
+function resetOnOpen(){if(typeof ppKon!=='undefined'){ppKon=true;store.set('dv-ppk','1')}}
+function openArchive(A,file){resetOnOpen();setDemo(A.app==='fiktiv eksempelplan');
       TP={A,file};const L=tpLayouts(A);
       if(!L.list.length&&!L.locs.length)throw new Error('Fant verken location layouts eller locations i filen');
       const opt=l=>`<option value="${esc(l.id)}">${esc(l.name)}</option>`;lsel.innerHTML=(L.list.length?`<optgroup label="Location layouts">${L.list.map(opt).join('')}</optgroup>`:'')+(L.locs.length?`<optgroup label="Locations">${L.locs.map(opt).join('')}</optgroup>`:'');
