@@ -112,7 +112,7 @@ const PPDES=[[30,300,250,.08],[40,400,400,.08],[50,800,600,.08],[60,1200,1300,.0
 function ppDes(v){const r=PPDES.reduce((m,x)=>Math.abs(x[0]-v)<Math.abs(m[0]-v)?x:m,PPDES[0]);return {rc:r[1],rs:r[2],g:r[3]}}
 // Whittaker smoother (weighted least squares + λ·Σ curvature²) on the bins in pel order; λ grows until curvature and grade are within limits
 function ppRoadFit(bins){const B=bins.map((b,i)=>i).sort((i,j)=>bins[i].p-bins[j].p).map(i=>bins[i]);const n=B.length;if(n<3)return;
-  const y0=B.map(b=>b.tb),w=B.map(b=>(b.bru?1e3:b.hs&&b.tbh!=null?.6:b.est&&!b.ramp?.05:1)*(b.len||1)),D=B.map(b=>ppDes(b.spd||90));
+  const y0=B.map(b=>b.tb),w=B.map(b=>(b.bru||b.zd?1e3:b.hs&&b.tbh!=null?.6:b.est&&!b.ramp?.05:1)*(b.len||1)),D=B.map(b=>ppDes(b.spd||90));
   // second-difference rows for uneven spacing: k_i = a·y[i-1] + b·y[i] + c·y[i+1]
   const rows=[];for(let i=1;i<n-1;i++){const h1=Math.max(.5,B[i].p-B[i-1].p),h2=Math.max(.5,B[i+1].p-B[i].p),s=2/(h1+h2);rows.push([s/h1,-s/h1-s/h2,s/h2])}
   const solve=lam=>{// banded symmetric matrix, bandwidth 2: M[i][i+k] in m[k][i]
@@ -159,7 +159,7 @@ function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.
   // traubunn where unknown (no masses, or halvskjæring): straight line between the nearest known bins
   const known=bins.map((b,i)=>b.tb!=null?i:-1).filter(i=>i>=0);bins.forEach((b,i)=>{b.est=b.tb==null;if(!b.est)return;const L=known.filter(k=>k<i).at(-1),R=known.find(k=>k>i);
     if(L!=null&&R!=null){const f=(b.p-bins[L].p)/((bins[R].p-bins[L].p)||1);b.tb=bins[L].tb+(bins[R].tb-bins[L].tb)*f}else if(L!=null)b.tb=bins[L].tb;else if(R!=null)b.tb=bins[R].tb;else b.tb=b.z});
-  bins.forEach(b=>{if(b.hs&&b.tbh!=null)b.tb=b.tbh});
+  bins.forEach(b=>{if(b.hs&&b.tbh!=null)b.tb=b.tbh;if(b.zd)b.tb=0});// without terrain the road is flat on 0 (Magnus): no humps guessed from the masses
   // the road line: fitted to the traubunn the masses suggest, but as smooth as a real road must be (Magnus): crest and sag radii and the
   // max grade for the location's speed limit (Innstillinger ▸ Bredde og skråninger). Bins whose traubunn the masses give weigh most.
   ppRoadFit(bins);
