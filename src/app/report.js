@@ -17,15 +17,20 @@ const rpNum=v=>{const x=String(v??'').replace(/\s/g,'').replace(',','.');return 
 const rpN0=v=>Math.round(v).toLocaleString('nb-NO');
 const rpF2=v=>(+v).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:3});
 const IC_X='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>',IC_P='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg>',IC_T='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6"/></svg>',IC_TW='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
+const rpKey=n=>String(n||'').trim().toLocaleLowerCase('nb');
+// a name not used by another setup of this project: «Navn», «Navn (2)», «Navn (3)» …
+function rpUniq(name,exceptId){const used=new Set(RPP().filter(x=>x.id!==exceptId).map(x=>rpKey(x.name)));let nm=String(name||'').trim()||'Massebalanse';if(!used.has(rpKey(nm)))return nm;const stem=nm.replace(/\s*\(\d+\)$/,'');for(let i=2;;i++){const c=`${stem} (${i})`;if(!used.has(rpKey(c)))return c}}
+// setups saved before names had to be unique: rename the later ones once, so lists and choices stay clear
+function rpDedupe(){const seen=new Set();let n=0;RPP().forEach(x=>{const k=rpKey(x.name||'Uten navn');if(seen.has(k)){x.name=rpUniq(x.name||'Uten navn',x.id);n++}seen.add(rpKey(x.name))});if(n){saveRP();repNote(`${n} oppsett hadde samme navn som et annet og har fått nytt navn`)}}
 function rpNew(base){const r0=base?{...JSON.parse(JSON.stringify(base)),id:rpId('r:')}:{id:rpId('r:'),name:'Massebalanse',areas:[],parts:{v:2,splits:[],order:[],ids:[1],free:[],nm:{},nid:2,exclude:[],extra:[]},groups:TP?tpBalSuggest(TP.A):[]},r=r0;r.proj=rpProj();
-  const names=new Set(RPP().map(x=>x.name));let nm=base?(base.name||'Massebalanse')+' (kopi)':r.name,i=2;const stem=nm;while(names.has(nm))nm=stem+' '+i++;r.name=nm;RP.push(r);saveRP();return r}
+  r.name=rpUniq(base?(base.name||'Massebalanse')+' (kopi)':r.name);RP.push(r);saveRP();return r}
 function repKeep(){const f=TP?.fl?.rep;if(!f)return null;try{return tpFilterFn(TP.A,f).fn}catch{return null}}
 function repList(){const L=$('#rplist'),r=rpGet()||(repCur.startsWith('f:')?null:RPP()[0]),isB=!!rpGet();
   // one mass balance setup, three app reports: its area split, the balance and the profile (Magnus); more setups are a niche, chosen above the list
   const sp=r?.parts?(r.parts.splits||[]).length:0,nA=r?r.parts?sp+1:(r.areas||[]).length:0;
   const it=[['split','Oppdeling',!r?'Ikke laget ennå':r.parts?(sp?nA+' områder':'Ikke oppdelt ennå'):(nA?nA+' strekninger':'Hele planen')],['bal','Massebalanse',r?((r.groups||[]).map(g=>g.name).join(', ')||'ingen grupper'):'Overskudd og underskudd per område'],['prof','Masseprofil','Lengdeprofil langs hovedlinja'],['sch','Skjematisk','Aktiviteter per område over tid']];
   L.innerHTML=it.map(([w,n,sm])=>`<li><button type="button" data-w="${w}" aria-current="${isB&&rpView===w}"><span>${n}</span><small>${esc(sm)}</small></button></li>`).join('');
-  const S=$('#rpset'),RL=RPP();S.hidden=RL.length<2;if(RL.length>1){S.innerHTML=RL.map(x=>`<option value="${esc(x.id)}">${esc(x.name||'Uten navn')}</option>`).join('');S.value=r?.id||''}
+  rpDedupe();const S=$('#rpset'),RL=RPP();$('#rpsetrow').hidden=RL.length<2;if(RL.length>1){S.innerHTML=RL.map(x=>`<option value="${esc(x.id)}">${esc(x.name||'Uten navn')}</option>`).join('');S.value=r?.id||''}
   const F=TP?(TP.RF||(TP.RF=tpFileReports(TP.A))):[];const K={task:'aktiviteter',haul:'hauls',actual:'faktiske data'};
   $('#rpflist').innerHTML=F.map(f=>`<li><button type="button" data-id="f:${esc(f.name)}" aria-current="${'f:'+f.name===repCur}"><span>${esc(f.name)}</span><small>${K[f.kind]||''}${f.filterName?' · filter: '+esc(f.filterName):''}</small></button></li>`).join('')||'<li><small style="padding:0 9px;color:var(--mute)">Ingen rapporter i fila</small></li>';$('#rpfn').textContent=F.length?String(F.length):'';rpFold()}
 function repSelect(id){repCur=id;store.set('dv-rcur:'+rpProj(),id);const fr=rpFile();
@@ -94,7 +99,7 @@ function repEditor(){const r=rpGet(),E=$('#rped');if(!r){E.innerHTML='';return}c
   <div class="rpsec"><h4>Massegrupper</h4><p>Rapporten regner i pfm³ (fast masse). Faktoren er utvidelsen fra pfm³ til pam³ (Coefficient i fila): 1 pfm³ fjell blir 1,40 pam³ fylling. Fylling i pam³ deles derfor på faktoren. Skjæring er alt i pfm³ og har faktor 1, med mindre den er målt i en annen enhet.</p><div id="rpgroups" class="rpsec"></div><div class="rpacts"><button class="btn" type="button" id="rpaddG">${IC_P}<span>Ny gruppe</span></button><button class="btn" type="button" id="rpfac" title="Sett faktoren for hver fylling til Coefficient fra fila, mot den største skjæringen som kan levere til den">Hent faktorer fra fila</button><button class="btn" type="button" id="rpsugg" title="Bytt ut gruppene med et nytt forslag laget fra materialnavn og Coefficient i fila">Foreslå grupper på nytt</button></div></div>
   <div class="rpfoot"><button class="btn" type="button" id="rpdup">Dupliser</button><button class="btn" type="button" id="rpdel">Slett</button><span class="grow"></span><button class="btn" type="button" id="rpexp" title="Lagre alle massebalanser som en .json-fil som kan deles">Eksporter</button><button class="btn" type="button" id="rpimp" title="Hent massebalanser fra en .json-fil">Importer</button><input type="file" id="rpfile" accept=".json,application/json" hidden><span id="rpnote" role="status"></span></div>
   <datalist id="rpdl-loc">${cat.location.map(n=>`<option value="${esc(n)}">`).join('')}</datalist>`;
-  const nm=$('#rpname');nm.value=r.name||'';nm.oninput=()=>{r.name=nm.value;repChanged()};
+  const nm=$('#rpname');nm.value=r.name||'';nm.oninput=()=>{r.name=nm.value;repChanged()};nm.onchange=()=>{const u=rpUniq(nm.value,r.id);if(u!==nm.value.trim()){repNote(`«${nm.value.trim()}» er allerede brukt, så oppsettet heter «${u}»`)}r.name=u;nm.value=u;repChanged()};
   // areas
   document.querySelectorAll('#rped [data-pm]').forEach(b=>{const on=(b.dataset.pm==='split')===!!r.parts;b.classList.toggle('on',on);b.setAttribute('aria-pressed',on);
     b.onclick=()=>{if(on)return;if(b.dataset.pm==='manual'){const X=repResolve(r);r._parts=r.parts;r.areas=X.areas.map(a=>({id:rpId('a'),name:a.name,segs:a.segs.map(x=>({...x,from:x.from===''?'':Math.round(x.from*10)/10,to:x.to===''?'':Math.round(x.to*10)/10})),side:true,exclude:a.exclude}));delete r.parts}
@@ -146,9 +151,25 @@ function repSideChips(B){const r=rpGet();if(!r||!repEditOn)return;document.query
   box.innerHTML=[...B.side[ai].map(n=>`<span class="chip${B.geo.has(n)?' geo':''}" title="${B.geo.has(n)?'Koblet etter avstand: fila har ingen Intersection for denne, så den er gjettet fra senterlinjene':'Sideveg som telles med i dette området'}"><span>${esc(n)}</span><button type="button" data-x="${esc(n)}" aria-label="Ikke ta med ${esc(n)}">${IC_X}</button></span>`),...ex.map(n=>`<span class="chip off" title="Tatt ut av området"><span>${esc(n)}</span><button type="button" data-in="${esc(n)}" aria-label="Ta med ${esc(n)} igjen">${IC_P}</button></span>`)].join('');
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x)a.exclude=[...ex,b.dataset.x];else a.exclude=ex.filter(x=>x!==b.dataset.in);repChanged()}})}
 const repNote=t=>{const n=$('#rpnote');if(n){n.textContent=t;clearTimeout(n._t);n._t=setTimeout(()=>n.textContent='',6000)}$('#msg').textContent=t};
-function repImport(o,src){const arr=Array.isArray(o?.reports)?o.reports:null;if(!arr)throw new Error('Fila inneholder ingen massebalanser');let n=0;
-  arr.forEach(r=>{if(!r||typeof r.id!=='string'||!r.id.startsWith('r:'))return;r.proj=rpProj();const i=RP.findIndex(x=>x.id===r.id);if(i>=0)RP[i]=r;else RP.push(r);n++});saveRP();
-  if(mode==='rep')repDraw(true);repNote(`${n} massebalanse${n===1?'':'r'} hentet${src?' fra '+src:''}`);return n}
+// import: setups that already exist here (same id or same name) → ask once: replace mine, keep both (the imported get a free name), or cancel
+function repImport(o,src,done){const arr=(Array.isArray(o?.reports)?o.reports:null)?.filter(r=>r&&typeof r.id==='string'&&r.id.startsWith('r:'));if(!arr)throw new Error('Fila inneholder ingen massebalanser');
+  const mine=RPP(),hit=r=>mine.find(x=>x.id===r.id)||mine.find(x=>rpKey(x.name)===rpKey(r.name)),cf=arr.filter(hit);
+  const run=how=>{let n=0,first=null;const seen=new Set();arr.forEach(r0=>{const r=JSON.parse(JSON.stringify(r0));r.proj=rpProj();const h=hit(r0);
+      if(h&&how==='replace'){RP.splice(RP.indexOf(h),1)}
+      else if(h&&how==='keep'){r.id=rpId('r:')}
+      if(RP.some(x=>x.id===r.id))r.id=rpId('r:');r.name=rpUniq(r.name||'Massebalanse',r.id);if(seen.has(rpKey(r.name)))r.name=rpUniq(r.name+' (2)',r.id);seen.add(rpKey(r.name));RP.push(r);n++;first=first||r.id});
+    saveRP();if(mode==='rep')repDraw(true);repNote(`${n} oppsett hentet${src?' fra '+src:''}${cf.length?how==='replace'?`, ${cf.length} erstattet`:`, ${cf.length} lagt til ved siden av dine`:''}`);done?.(n,first);return n};
+  if(!cf.length)return run('');
+  let d=$('#rpimpdlg');if(!d){d=document.createElement('dialog');d.id='rpimpdlg';d.setAttribute('aria-labelledby','rpimph');document.body.append(d)}
+  d.innerHTML=`<h2 id="rpimph">${cf.length===1?'Et oppsett finnes fra før':cf.length+' oppsett finnes fra før'}</h2><p>Fila${src?' «'+esc(src)+'»':''} har ${arr.length} oppsett. Disse har samme navn eller er samme oppsett som et du allerede har i dette prosjektet:</p>
+    <ul id="rpimpl">${cf.map(r=>{const h=hit(r);return `<li>«${esc(r.name||'Uten navn')}»${h.name!==r.name?` <small>(ditt heter «${esc(h.name)}»)</small>`:''}</li>`}).join('')}</ul>
+    <p><b>Erstatt mine</b>: dine blir byttet ut med dem fra fila. <b>Behold begge</b>: de fra fila legges til med et nytt navn, for eksempel «${esc(rpUniq(cf[0].name||'Massebalanse'))}». ${arr.length-cf.length===1?'Det siste oppsettet i fila er nytt og hentes uansett.':arr.length>cf.length?`De ${arr.length-cf.length} andre er nye og hentes uansett.`:''}</p>
+    <div class="rpresb"><button type="button" class="btn" data-h="cancel">Avbryt</button><span class="grow"></span><button type="button" class="btn" data-h="keep">Behold begge</button><button type="button" class="btn primary" data-h="replace">Erstatt mine</button></div>`;
+  d.onclick=e=>{const b=e.target.closest('[data-h]');if(!b)return;d.close();if(b.dataset.h!=='cancel')run(b.dataset.h);else repNote('Importen er avbrutt')};
+  d.showModal();d.querySelector('[data-h=keep]').focus();return 0}
+// delete a setup (asks by arming the button first)
+function rpDelArm(btn,label,after){const r=rpGet();if(!r)return;if(!btn.classList.contains('armed')){btn.classList.add('armed');const t0=label.textContent;label.textContent=`Klikk igjen for å slette «${r.name||'Uten navn'}»`;btn.setAttribute('aria-label',label.textContent);clearTimeout(btn._t);btn._t=setTimeout(()=>{btn.classList.remove('armed');label.textContent=t0;btn.setAttribute('aria-label',t0)},4000);return false}
+  btn.classList.remove('armed');RP.splice(RP.indexOf(r),1);saveRP();repNote(`«${r.name||'Uten navn'}» er slettet`);const RL=RPP();repEditOn=!!RL.length&&repEditOn;repSelect(RL[0]?.id||'');after?.();return true}
 async function repExport(one){if(!RPP().length)return;const sel=one?[one]:RPP(),pn=projName(),name=((pn&&!/^unnamed project$/i.test(pn)?pn+' - ':'')+(one?(one.name||'Massebalanse')+' - oppsett':'massebalanser')).replace(/[\\/:*?"<>|]+/g,'_').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[åÅ]/g,'a')+'.json';
   const blob=new Blob([JSON.stringify({type:'planviewer-rapporter',version:1,saved:new Date().toISOString(),reports:sel},null,1)],{type:'application/json'});
   try{if(window.showSaveFilePicker&&!window.claude){const h=await showSaveFilePicker({suggestedName:name,id:'dv-plans',types:[{description:'Massebalanser',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close()}
@@ -191,10 +212,11 @@ function repTSV(){const n=v=>(Math.round(v)).toLocaleString('nb-NO',{useGrouping
     R.rows.forEach((x,i)=>{if(hide>=0&&x.lvl>hide)return;hide=-1;if(x.kind==='grp'&&!x.leaf&&repShut.has(String(i)))hide=x.lvl;L.push(x.cells.map((c,ci)=>(ci===0?'    '.repeat(x.lvl):'')+t(c)).join('\t')+(R.unit?'':'\t'+(x.unit||'')))});
     if(R.foot)L.push(R.foot.cells.map(t).join('\t'));return L.join('\r\n')}return ''}
 $('#rpcsv').onclick=repSaveCSV;
-{const m=$('#rpshmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;const r=rpGet(),b=$('#rpshare').getBoundingClientRect();$('#rpx1').disabled=!r;$('#rpx1n').textContent=r?`«${r.name||'Uten navn'}» som .json`:'Velg en massebalanse først';$('#rpxa').disabled=!RPP().length;$('#rpxan').textContent=`${RPP().length} massebalanse${RPP().length===1?'':'r'} i én .json-fil`;m.style.top=(b.bottom+6)+'px';m.style.left=Math.max(8,Math.min(innerWidth-328,b.right-320))+'px'});
+{const m=$('#rpshmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;const r=rpGet(),b=$('#rpshare').getBoundingClientRect();$('#rpx1').disabled=!r;$('#rpxd').disabled=!r;$('#rpxd').classList.remove('armed');$('#rpxdt').textContent='Slett dette oppsettet';$('#rpxdn').textContent=r?`«${r.name||'Uten navn'}» fjernes fra denne nettleseren`:'Velg en massebalanse først';$('#rpx1n').textContent=r?`«${r.name||'Uten navn'}» som .json`:'Velg en massebalanse først';$('#rpxa').disabled=!RPP().length;$('#rpxan').textContent=`${RPP().length} massebalanse${RPP().length===1?'':'r'} i én .json-fil`;m.style.top=(b.bottom+6)+'px';m.style.left=Math.max(8,Math.min(innerWidth-328,b.right-320))+'px'});
   const go=f=>()=>{m.hidePopover();f()};$('#rpx1').onclick=go(()=>repExport(rpGet()));$('#rpxa').onclick=go(()=>repExport());$('#rpxi').onclick=go(()=>$('#rpfile2').click());
   const fi=document.createElement('input');fi.type='file';fi.id='rpfile2';fi.accept='.json,application/json';fi.hidden=true;m.append(fi);
-  fi.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text()),n=repImport(o,f.name);if(n===1&&o.reports?.[0]?.id)repSelect(o.reports[0].id)}catch(err){repNote('Kunne ikke lese fila: '+err.message)}}}
+  fi.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text());repImport(o,f.name,(n,id)=>{if(n===1&&id)repSelect(id)})}catch(err){repNote('Kunne ikke lese fila: '+err.message)}}
+  $('#rpxd').onclick=()=>{if(rpDelArm($('#rpxd'),$('#rpxdt')))m.hidePopover()}}
 /* resize grips for map / massekurve */
 {const K={map:['#rpmapw','dv-rmaph'],chart:['#rpchw','dv-rchh'],prof:['#rpprw','dv-rprh']};
   const set=(k,h)=>{const el=$(K[k][0]);if(h==null){el.style.height='';localStorage.removeItem(K[k][1])}else{h=Math.round(Math.max(140,Math.min(innerHeight-220,h)));el.style.height=h+'px';localStorage.setItem(K[k][1],h)}};
@@ -214,6 +236,7 @@ $('#rpnew').onclick=()=>{if(!TP)return;const n=rpNew();repEditOn=true;rpView='sp
 // app reports in the list: the first click makes the project's setup if there is none
 $('#rplist').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||!TP)return;let r=rpGet()||RPP()[0];rpView=b.dataset.w;if(!r){r=rpNew();repEditOn=rpView==='split'}store.set('dv-rpview',rpView);if(rpView==='split')repEditOn=true;else if(rpView==='sch'||rpView==='prof')repEditOn=false;repSelect(r.id);$(`#rplist [data-w="${rpView}"]`)?.focus();requestAnimationFrame(()=>{rmDraw();rcDraw();ppDraw()})});
 $('#rpset').onchange=e=>repSelect(e.target.value);
+{const b=$('#rpsetdel'),lab={get textContent(){return b.title},set textContent(v){b.title=v}};b.onclick=()=>rpDelArm(b,lab)}
 // «Fra fila» folds away, and the whole list can be hidden for more room (remembered)
 let rpFOff=store.get('dv-rpfold')==='1',rpNavOff=store.get('dv-rpnav')==='0';
 function rpFold(){$('#rpffold').setAttribute('aria-expanded',!rpFOff);$('#rpflist').hidden=rpFOff;$('#rep').classList.toggle('navoff',rpNavOff);$('#rpnavo').hidden=!rpNavOff}
