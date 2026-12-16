@@ -206,7 +206,7 @@ $('#rpedit').onclick=()=>{repEditOn=!repEditOn;repDraw(true);if(repEditOn)$('#rp
 const RPC=['#2f6fdf','#e07b24','#2a9d6f','#c2408a','#7a5cd6','#b08a00','#1b9bb0','#d64545'];
 const rpCol=i=>i<0?'#9aa0ab':RPC[i%RPC.length];
 function repChain(){if(!TP)return [];if(!MAP||MAP.src!==TP)mapBuild();const m=MAP;if(!m)return [];const ml=m.main||mainLine(m);
-  const ch=(ml.ids||[]).map(id=>{const l=m.locById.get(id);if(!l||l.cl.length<2)return null;return {id,name:l.name,l,rev:!!ml.rev?.get(id),s0:Math.min(l.s0,l.s1),s1:Math.max(l.s0,l.s1)}}).filter(Boolean);
+  const ch=(ml.ids||[]).map(id=>{const l=m.locById.get(id);if(!l||l.cl.length<2)return null;const g=ml.rng?.get(id);return {id,name:l.name,l,rev:!!ml.rev?.get(id),s0:g?g[0]:Math.min(l.s0,l.s1),s1:g?g[1]:Math.max(l.s0,l.s1)}}).filter(Boolean);
   // twins (parallel lanes) ride on their main-line location: tw = id → {c, l, name, f: twin station → main station, b: back}
   ch.tw=new Map();(ml.tw||new Map()).forEach((t,id)=>{const c=ch.find(c=>c.id===t.ref),l=m.locById.get(id);if(c&&l)ch.tw.set(id,{c,l,id,name:l.name,f:s=>twMap(t.map,s),b:s=>twMap(t.map,s,true)})});return ch}
 // main-line location (or twin) of a location id: {c, f} with f mapping its stations onto c; null when not on the main line
@@ -352,7 +352,7 @@ let rpLooseAll=false;
 function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(TP.A),chainN=X.chain.map(c=>c.name);P.splits=P.splits||[];P.extra=P.extra||[];P.exclude=P.exclude||[];P.nm=P.nm||{};P.free=P.free||[];
   const nParts=X.bounds.length-1,seq=X.areas.every((a,i)=>a.aid===i+1);
   box.innerHTML=`<p>Alt i planen er med. Del hovedlinja med splitter, i kartet eller med pel her. Sideveger følger området der de kobler seg på. Dra en location til et annet område for å flytte den.</p>
-    <div class="rpml">${X.chain.length?'Hovedlinje: '+X.chain.map(c=>esc(c.name)).join(' → '):'Fant ingen hovedlinje med senterlinje. Bruk områdene under.'}</div>
+    <div class="rpml">${X.chain.length?'Hovedlinje: '+X.chain.map(c=>esc(c.name)+(X.tw&&[...X.tw.values()].some(t=>t.c===c)?' (+ '+[...X.tw.values()].filter(t=>t.c===c).map(t=>esc(t.name)).join(', ')+')':'')).join(' → '):'Fant ingen hovedlinje med senterlinje. Bruk områdene under.'} <button type="button" class="btn rpmlb" id="rpmlb" title="Velg hvilke locations som er hovedlinja. Samme valg som i kartpanelet.">Endre hovedlinje</button></div>
     <div class="rpsplits" id="rpsplits"></div><div class="rpacts">${X.chain.length?`<button class="btn" type="button" id="rpaddS">${IC_P}<span>Splitt</span></button>`:''}<button class="btn" type="button" id="rpaddP">${IC_P}<span>Nytt område</span></button>${seq?'':`<button class="btn" type="button" id="rprenum" title="Gi områdene nummer 1, 2, 3 … i rekkefølgen langs hovedlinja. Navn du har skrevet selv beholdes.">Nummerer langs linja</button>`}</div>
     <div id="rpparts" class="rpsec"></div>`;
   const SB=$('#rpsplits');[...P.splits].map((s,i)=>({s,i,p:X.pos(s.loc,s.st)??Infinity})).sort((a,b)=>a.p-b.p).forEach(({s,i},k)=>{const row=document.createElement('div');row.className='rpsplit';
@@ -372,6 +372,7 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
       const [,yes,no]=sq.children;yes.onclick=go;no.onclick=()=>{ls.value=s.loc;si.value=s.st??'';sq.hidden=true};no.focus()};
     ls.onchange=()=>{if(si.value.trim())apply()};si.onchange=apply;si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}};si.oninput=()=>si.setCustomValidity('');
     rm.onclick=()=>{P.splits.splice(i,1);repChanged(true)};SB.append(row)});
+  $('#rpmlb').onclick=e=>mlOpen(e.currentTarget);
   const aS=$('#rpaddS');if(aS)aS.onclick=()=>{const c=X.chain[0];P.splits.push({id:rpId('s'),loc:c.name,st:''});repChanged(true);[...$('#rpsplits').querySelectorAll('input')].at(-1)?.focus()};
   $('#rpaddP').onclick=()=>{P.free.push(P.nid++);repChanged(true)};
   const rn=$('#rprenum');if(rn)rn.onclick=()=>{const map=new Map(X.areas.map((a,i)=>[a.aid,i+1])),nm={};Object.entries(P.nm).forEach(([k,v])=>{if(map.has(+k))nm[map.get(+k)]=v});

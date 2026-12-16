@@ -414,6 +414,8 @@ table.rpt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;fo
 .pphs{margin:8px 0 4px}.pphsb{display:flex;height:10px;border-radius:3px;overflow:hidden;background:var(--line)}.pphsb i{display:block;height:100%}.pphs small{display:flex;justify-content:space-between;color:var(--mute);font-size:11.5px;margin-top:3px}
 
 .rpreset{height:28px;font-size:12.5px;margin-left:8px;justify-self:start;width:auto}#rpresdlg{max-width:480px}#rpresdlg h2{margin:0 0 8px;font-size:17px}#rpresdlg p{margin:0 0 10px;line-height:1.45}.rpresb{display:flex;gap:8px;align-items:center;padding-top:6px}.rpresb .grow{flex:1}.rpchips .rpexall,.rpchips .rpinall{height:26px;font-size:12px}
+.ppkon td:nth-child(2){white-space:nowrap;color:var(--mute);font-variant-numeric:tabular-nums}.ppkon select{font:inherit;font-size:12.5px;height:26px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}.ppkon tr.off th,.ppkon tr.off td:nth-child(2){color:var(--mute);text-decoration:line-through}.ppkon0{padding:10px 14px;margin:0;color:var(--mute)}.ppkt{display:flex;gap:8px;align-items:center}.ppkt select{font:inherit;height:28px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}.ppkt small{color:var(--mute)}
+.rpmlb{height:24px;font-size:12px;margin-left:6px;padding:0 8px}
 </style>
 <div id="ppvmenu" popover aria-label="Vis i masseprofilet"></div><div id="ppgeomenu" popover aria-label="Bredde og skråninger"></div><div id="rpshmenu" popover aria-label="Del oppsett"><div class="mlh"><b>Del oppsett for massebalanse</b><span>Fila tar med grupper, materialer, faktorer, områder, splitter og utelatte locations. Navn brukes, så den virker også på nye versjoner av planen.</span></div><div class="shl"><button type="button" class="mi" id="rpx1"><span class="ml"><span>Eksporter denne</span><small id="rpx1n"></small></span></button><button type="button" class="mi" id="rpxa"><span class="ml"><span>Eksporter alle</span><small id="rpxan"></small></span></button><button type="button" class="mi" id="rpxi"><span class="ml"><span>Importer fra fil …</span><small>En massebalanse med samme id blir erstattet. Du kan også dra fila inn i vinduet.</small></span></button></div></div><div id="rpcmenu" popover aria-label="Kolonner"><div class="mlh"><b>Kolonner</b><span>Velg og sorter kolonnene. Huskes for denne rapporten.</span></div><div id="rpclist"></div><div class="mlf"><button id="rpcreset" class="btn" type="button">Som i fila</button><button class="btn" type="button" popovertarget="rpcmenu" popovertargetaction="hide">Ferdig</button></div></div>
 <dialog id="ufdlg" aria-labelledby="uftitle">
@@ -2789,7 +2791,7 @@ $('#rpedit').onclick=()=>{repEditOn=!repEditOn;repDraw(true);if(repEditOn)$('#rp
 const RPC=['#2f6fdf','#e07b24','#2a9d6f','#c2408a','#7a5cd6','#b08a00','#1b9bb0','#d64545'];
 const rpCol=i=>i<0?'#9aa0ab':RPC[i%RPC.length];
 function repChain(){if(!TP)return [];if(!MAP||MAP.src!==TP)mapBuild();const m=MAP;if(!m)return [];const ml=m.main||mainLine(m);
-  const ch=(ml.ids||[]).map(id=>{const l=m.locById.get(id);if(!l||l.cl.length<2)return null;return {id,name:l.name,l,rev:!!ml.rev?.get(id),s0:Math.min(l.s0,l.s1),s1:Math.max(l.s0,l.s1)}}).filter(Boolean);
+  const ch=(ml.ids||[]).map(id=>{const l=m.locById.get(id);if(!l||l.cl.length<2)return null;const g=ml.rng?.get(id);return {id,name:l.name,l,rev:!!ml.rev?.get(id),s0:g?g[0]:Math.min(l.s0,l.s1),s1:g?g[1]:Math.max(l.s0,l.s1)}}).filter(Boolean);
   // twins (parallel lanes) ride on their main-line location: tw = id → {c, l, name, f: twin station → main station, b: back}
   ch.tw=new Map();(ml.tw||new Map()).forEach((t,id)=>{const c=ch.find(c=>c.id===t.ref),l=m.locById.get(id);if(c&&l)ch.tw.set(id,{c,l,id,name:l.name,f:s=>twMap(t.map,s),b:s=>twMap(t.map,s,true)})});return ch}
 // main-line location (or twin) of a location id: {c, f} with f mapping its stations onto c; null when not on the main line
@@ -2935,7 +2937,7 @@ let rpLooseAll=false;
 function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(TP.A),chainN=X.chain.map(c=>c.name);P.splits=P.splits||[];P.extra=P.extra||[];P.exclude=P.exclude||[];P.nm=P.nm||{};P.free=P.free||[];
   const nParts=X.bounds.length-1,seq=X.areas.every((a,i)=>a.aid===i+1);
   box.innerHTML=`<p>Alt i planen er med. Del hovedlinja med splitter, i kartet eller med pel her. Sideveger følger området der de kobler seg på. Dra en location til et annet område for å flytte den.</p>
-    <div class="rpml">${X.chain.length?'Hovedlinje: '+X.chain.map(c=>esc(c.name)).join(' → '):'Fant ingen hovedlinje med senterlinje. Bruk områdene under.'}</div>
+    <div class="rpml">${X.chain.length?'Hovedlinje: '+X.chain.map(c=>esc(c.name)+(X.tw&&[...X.tw.values()].some(t=>t.c===c)?' (+ '+[...X.tw.values()].filter(t=>t.c===c).map(t=>esc(t.name)).join(', ')+')':'')).join(' → '):'Fant ingen hovedlinje med senterlinje. Bruk områdene under.'} <button type="button" class="btn rpmlb" id="rpmlb" title="Velg hvilke locations som er hovedlinja. Samme valg som i kartpanelet.">Endre hovedlinje</button></div>
     <div class="rpsplits" id="rpsplits"></div><div class="rpacts">${X.chain.length?`<button class="btn" type="button" id="rpaddS">${IC_P}<span>Splitt</span></button>`:''}<button class="btn" type="button" id="rpaddP">${IC_P}<span>Nytt område</span></button>${seq?'':`<button class="btn" type="button" id="rprenum" title="Gi områdene nummer 1, 2, 3 … i rekkefølgen langs hovedlinja. Navn du har skrevet selv beholdes.">Nummerer langs linja</button>`}</div>
     <div id="rpparts" class="rpsec"></div>`;
   const SB=$('#rpsplits');[...P.splits].map((s,i)=>({s,i,p:X.pos(s.loc,s.st)??Infinity})).sort((a,b)=>a.p-b.p).forEach(({s,i},k)=>{const row=document.createElement('div');row.className='rpsplit';
@@ -2955,6 +2957,7 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
       const [,yes,no]=sq.children;yes.onclick=go;no.onclick=()=>{ls.value=s.loc;si.value=s.st??'';sq.hidden=true};no.focus()};
     ls.onchange=()=>{if(si.value.trim())apply()};si.onchange=apply;si.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();apply()}};si.oninput=()=>si.setCustomValidity('');
     rm.onclick=()=>{P.splits.splice(i,1);repChanged(true)};SB.append(row)});
+  $('#rpmlb').onclick=e=>mlOpen(e.currentTarget);
   const aS=$('#rpaddS');if(aS)aS.onclick=()=>{const c=X.chain[0];P.splits.push({id:rpId('s'),loc:c.name,st:''});repChanged(true);[...$('#rpsplits').querySelectorAll('input')].at(-1)?.focus()};
   $('#rpaddP').onclick=()=>{P.free.push(P.nid++);repChanged(true)};
   const rn=$('#rprenum');if(rn)rn.onclick=()=>{const map=new Map(X.areas.map((a,i)=>[a.aid,i+1])),nm={};Object.entries(P.nm).forEach(([k,v])=>{if(map.has(+k))nm[map.get(+k)]=v});
@@ -3173,9 +3176,9 @@ async function ppFetch(chain,onProg,force){const todo=chain.filter(c=>{const T=p
       try{res=await fetch(`${TERR_API}?koordsys=${b.ks}&geojson=false&punkter=${q}`,{signal:ac.signal})}catch(e){res=null;last=e.name==='AbortError'?'svarte ikke innen 20 s':'';if(!last&&!k)throw new Error('Fikk ikke kontakt med Kartverkets høydedata. Forhåndsvisningen i Claude stenger for eksterne tjenester; åpne vieweren fra GitHub Pages eller som lokal fil.');continue}finally{clearTimeout(to)}
       if(res.ok)break;last='svarte '+res.status+(res.status===429?' (for mange forespørsler)':'');if(res.status!==429&&res.status<500)break}
     if(!res||!res.ok)throw new Error('Kartverket '+(last||'svarte ikke')+'. Prøv igjen om litt.');const js=await res.json(),P=js.punkter||js.points||[];
-    P.forEach((p,k)=>{const z=p.z??p.hoyde??null;b.j.z[b.i+k]=z==null||!isFinite(+z)?null:+z;if(p.datakilde)b.j.src.add(p.datakilde)});done+=b.pts.length;onProg&&onProg(done,total)};
+    P.forEach((p,k)=>{const z=p.z??p.hoyde??null,wt=/hav|sjø|vann|innsjø|elv/i.test(String(p.terreng||''));b.j.z[b.i+k]=z==null||!isFinite(+z)?(wt?0:null):+z;(b.j.w=b.j.w||[])[b.i+k]=wt;if(p.datakilde)b.j.src.add(p.datakilde)});done+=b.pts.length;onProg&&onProg(done,total)};
   for(let k=0;k<batches.length;k+=2){if(k)await wait(150);await Promise.all(batches.slice(k,k+2).map(run))}
-  jobs.forEach(j=>{const pts=j.S.map((p,i)=>[p.st,j.z[i]]).filter(p=>p[1]!=null);localStorage.setItem(ppKey(j.c.name),JSON.stringify({t:Date.now(),src:[...j.src],step:ppStep(j.c.s1-j.c.s0),pts}))});
+  jobs.forEach(j=>{const pts=j.S.map((p,i)=>j.w?.[i]?[p.st,j.z[i],1]:[p.st,j.z[i]]).filter(p=>p[1]!=null);localStorage.setItem(ppKey(j.c.name),JSON.stringify({t:Date.now(),src:[...j.src],step:ppStep(j.c.s1-j.c.s0),pts}))});
   return jobs.length}
 // the profile's own «X»: the main line (repLast.X), or one side road / other location on its own, along its own stations
 // «Egne strekninger» (manual areas) has no split main line, but the profile still runs along the main line; each area is shown as the
@@ -3225,14 +3228,22 @@ function ppBar(){const X0=ppBase(),bar=$('#rppbar');if(!X0?.chain?.length){bar.i
   ppCapSig=''}
 {const m=$('#ppvmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;const X=ppX();const b=$('#ppvis')?.getBoundingClientRect();if(b){m.style.top=(b.bottom+6)+'px';m.style.left=Math.max(8,Math.min(innerWidth-288,b.right-280))+'px'}
   m.innerHTML=`<div class="mlh"><b>Innstillinger for masseprofilet</b></div><div class="shl">${X?.single?'':`<label class="mi"><input type="checkbox" id="ppsv" ${ppSv?'checked':''}><span class="ml"><span>Sideveger</span><small>Prikk der de krysser, strek under traubunn der de går langs</small></span></label><label class="mi" ${ppSv?'':'hidden'}><input type="checkbox" id="ppsvn" ${ppSvN?'checked':''}><span class="ml"><span>Navn på sideveger</span></span></label>`}
-    <label class="mi"><input type="checkbox" id="ppk" ${ppKon?'checked':''}><span class="ml"><span>Konstruksjoner</span><small>K-nummer, bru, viltovergang, kulvert, portal</small></span></label><label class="mi" ${ppKon?'':'hidden'}><span class="ml"><span>Kulvert</span><select id="ppkv" aria-label="Plassering av kulverter"><option value="bunn">Standard: i bunn av fyllingen</option><option value="topp">Standard: i flukt med traubunn</option></select></span></label>
-    <label class="mi"><input type="checkbox" id="ppov" ${ppOver?'checked':''}><span class="ml"><span>Lag over traubunn</span><small>Forsterkningslag, bærelag og dekke</small></span></label><button type="button" class="mi" id="ppgeob"><span class="ml"><span>Bredde og skråninger …</span><small>Per location, brukes til å regne volum om til høyde</small></span></button>${X&&X.chain.every(c=>ppCached(c.name))?`<button type="button" class="mi" id="ppget2"><span class="ml"><span>Hent terreng på nytt</span><small>Terrenget er lagret i nettleseren fra Kartverket</small></span></button>`:''}</div>`;
+    <label class="mi"><input type="checkbox" id="ppk" ${ppKon?'checked':''}><span class="ml"><span>Konstruksjoner</span><small>K-nummer, bru, viltovergang, kulvert, portal</small></span></label><label class="mi" ${ppKon?'':'hidden'}><span class="ml"><span>Kulvert</span><select id="ppkv" aria-label="Plassering av kulverter"><option value="bunn">Standard: i bunn av fyllingen</option><option value="topp">Standard: i flukt med traubunn</option></select></span></label><button type="button" class="mi" id="ppkonb"><span class="ml"><span>Konstruksjoner …</span><small>Se hva appen har funnet, endre type eller ta bort</small></span></button>
+    <label class="mi"><input type="checkbox" id="ppov" ${ppOver?'checked':''}><span class="ml"><span>Lag over traubunn</span><small>Forsterkningslag, bærelag og dekke</small></span></label><button type="button" class="mi" id="ppmlb"><span class="ml"><span>Hovedlinje …</span><small>${X&&!X.single?esc(X.chain.map(c=>c.name).join(' → ')):'Velg locations som utgjør hovedlinja'}</small></span></button><button type="button" class="mi" id="ppgeob"><span class="ml"><span>Bredde og skråninger …</span><small>Per location, brukes til å regne volum om til høyde</small></span></button>${X&&X.chain.every(c=>ppCached(c.name))?`<button type="button" class="mi" id="ppget2"><span class="ml"><span>Hent terreng på nytt</span><small>Terrenget er lagret i nettleseren fra Kartverket</small></span></button>`:''}</div>`;
   const g2=$('#ppget2');if(g2)g2.onclick=()=>{m.hidePopover();ppGetTerrain(true)};
-  $('#ppgeob').onclick=()=>{m.hidePopover();ppGeoOpen()};
+  $('#ppgeob').onclick=()=>{m.hidePopover();ppGeoOpen()};$('#ppkonb').onclick=()=>{m.hidePopover();ppKonOpen()};$('#ppmlb').onclick=()=>{m.hidePopover();mlOpen($('#ppvis'))};
   const sv=$('#ppsv');if(sv){sv.onchange=e=>{ppSv=e.target.checked;store.set('dv-ppsv',ppSv?'1':'0');$('#ppsvn').closest('label').hidden=!ppSv;ppBar();ppDraw()};$('#ppsvn').onchange=e=>{ppSvN=e.target.checked;store.set('dv-ppsvn',ppSvN?'1':'0');ppDraw()}}
   $('#ppk').onchange=e=>{ppKon=e.target.checked;store.set('dv-ppk',ppKon?'1':'0');$('#ppkv').closest('label').hidden=!ppKon;ppDraw()};const kv=$('#ppkv');kv.value=ppKulv;kv.onchange=()=>{ppKulv=kv.value;store.set('dv-ppkv',ppKulv);ppDraw()};
   $('#ppov').onchange=e=>{ppOver=e.target.checked;store.set('dv-ppov',ppOver?'1':'0');ppBar();ppDraw()}})}
 
+// «Konstruksjoner»: everything the app took for a construction, with the type it guessed; change the type or set «Ikke en konstruksjon»
+function ppKonOpen(){const m=$('#ppgeomenu'),X=ppX();if(!X)return;const Mo=ppModel(X),K=(Mo.konsAll||[]).slice().sort((a,b)=>a.p0-b.p0),b=$('#ppvis')?.getBoundingClientRect();
+  m.innerHTML=`<div class="mlh"><b>Konstruksjoner</b><span>Funnet fra K-nummer eller navn (bru, kulvert, viltovergang, portal) på aktiviteter tegnet som rektangler. «(antatt)» er appens gjetning. Velg «Ikke en konstruksjon» for å ta den bort fra profilet.</span></div>
+    ${K.length?`<table class="ppgeo ppkon"><thead><tr><th>Navn</th><th>Pel</th><th>Type</th></tr></thead><tbody>${K.map(k=>`<tr${k.type==='none'?' class="off"':''}><th scope="row" title="${esc(k.name)}">${esc((k.kno&&!k.name.includes(k.kno)?k.kno+' ':'')+k.name)}</th><td>${ppN(k.s0)}–${ppN(k.s1)}</td><td>${ppKtSel(k)}</td></tr>`).join('')}</tbody></table>`:'<p class="ppkon0">Ingen konstruksjoner funnet langs denne linja.</p>'}
+    <div class="ppgeof"><button type="button" class="btn" id="ppgeor">Bruk appens forslag for alle</button><button type="button" class="btn primary" id="ppgeoc">Lukk</button></div>`;
+  m.querySelectorAll('select[data-kk]').forEach(sl=>sl.onchange=()=>{const k=K.find(k=>k.key===sl.dataset.kk);ppKtSet(k.key,sl.value,k.auto);ppDraw();ppKonOpen();m.querySelector(`select[data-kk="${CSS.escape(k.key)}"]`)?.focus()});
+  $('#ppgeor').onclick=()=>{pset('ppktype','');PPM=null;ppSideSig='';ppDraw();ppKonOpen()};$('#ppgeoc').onclick=()=>m.hidePopover();
+  if(!m.matches(':popover-open')){if(b){m.style.top=(b.bottom+6)+'px';m.style.left=Math.max(8,Math.min(innerWidth-608,b.right-600))+'px'}m.showPopover()}}
 // «Bredde og skråninger»: a small table, one row for the standard and one per location in the profile; empty cells use the standard
 function ppGeoOpen(){const m=$('#ppgeomenu'),X=ppX();if(!X)return;const G=ppGeo(),b=$('#ppvis')?.getBoundingClientRect();
   const locs=[...new Map(X.chain.map(c=>[c.name,c.l])).values()],f=v=>v>0?String(+v).replace('.',','):'',rk=v=>v>0?String(Math.round(1/v*10)/10).replace('.',','):'';
@@ -3251,9 +3262,14 @@ function ppGeoOpen(){const m=$('#ppgeomenu'),X=ppX();if(!X)return;const G=ppGeo(
 let ppCapSig='';
 function ppCap(X,F){const sig=JSON.stringify(F);if(sig===ppCapSig)return;ppCapSig=sig;const sw=(st,t)=>`<span><i style="${st}"></i>${t}</span>`;
   const info=`Volum per meter er delt på bredden til locationen, med skråning 1:1,5 i fylling, 1:2 i jord og 10:1 i fjell som standard (endres under Innstillinger ▸ Bredde og skråninger). Vegetasjon er et 20 cm topplag. Høyden er overdrevet.${F.est?' Uten høydedata ligger traubunn flatt på 0, og terrenget (stiplet) er utledet fra massene: skjæring over linja, fylling under.':''}${F.cl.includes('tun')?' Tunnelen er et hull med såle på traubunn og høyde lik tverrsnittet delt på bredden.':''} Rull for å zoome langs linja, dra for å flytte, dobbeltklikk for hele.`;
-  $('#rppcap').innerHTML=`<span class="pplg">${F.cl.map(k=>{const [n,c]=PPC[k];return sw(`background:${c}${k==='tun'?';outline:1px solid var(--mute)':''}${k==='hs'?';background-image:repeating-linear-gradient(135deg,#fff8 0 1px,transparent 1px 4px),linear-gradient('+PPC.fj[1]+' 50%,'+PPC.fst[1]+' 50%);outline:1.5px solid '+c+';outline-offset:-1.5px':''}`,n)}).join('')}${F.tm?sw('background:'+PPACC,'Pågår i perioden')+sw('background:'+PPDONE,'Fylling ferdig')+sw('background:repeating-linear-gradient(135deg,'+PPDONE+' 0 1.2px,'+PPDONE+'38 1.2px 4px);outline:1px solid '+PPDONE+';outline-offset:-1px','Skjæring ferdig (gravd ut)')+sw('background:transparent;outline:1px dashed var(--mute);outline-offset:-1px','Fylling gjenstår'):''}${F.arr?sw('height:3px;background:'+PPHC,'Massetransport'):''}<span><i class="tb"></i>Traubunn</span>${F.est?'<span><i class="tb est"></i>Anslått</span>':''}${F.sv?sw('width:7px;height:7px;border-radius:50%;background:#2f6fdf','Sideveg som krysser')+sw('height:3px;background:#2f6fdf','Sideveg langs linja'):''}</span><span class="ppinfo" tabindex="0" title="${esc(info)}">Om beregningen</span>`}
+  $('#rppcap').innerHTML=`<span class="pplg">${F.cl.map(k=>{const [n,c]=PPC[k];return sw(`background:${c}${k==='tun'?';outline:1px solid var(--mute)':''}${k==='hs'?';background-image:repeating-linear-gradient(135deg,#fff8 0 1px,transparent 1px 4px),linear-gradient('+PPC.fj[1]+' 50%,'+PPC.fst[1]+' 50%);outline:1.5px solid '+c+';outline-offset:-1.5px':''}`,n)}).join('')}${F.tm?sw('background:'+PPACC,'Pågår i perioden')+sw('background:'+PPDONE,'Fylling ferdig')+sw('background:repeating-linear-gradient(135deg,'+PPDONE+' 0 1.2px,'+PPDONE+'38 1.2px 4px);outline:1px solid '+PPDONE+';outline-offset:-1px','Skjæring ferdig (gravd ut)')+sw('background:transparent;outline:1px dashed var(--mute);outline-offset:-1px','Fylling gjenstår'):''}${F.arr?sw('height:3px;background:'+PPHC,'Massetransport'):''}${F.wat?sw('background:linear-gradient(#3b8fd9a6,#3b8fd91a);border-top:1.5px solid #1f6fb8','Sjø / vann (overflate)'):''}<span><i class="tb"></i>Traubunn</span>${F.est?'<span><i class="tb est"></i>Anslått</span>':''}${F.sv?sw('width:7px;height:7px;border-radius:50%;background:#2f6fdf','Sideveg som krysser')+sw('height:3px;background:#2f6fdf','Sideveg langs linja'):''}</span><span class="ppinfo" tabindex="0" title="${esc(info)}">Om beregningen</span>`}
+// water along the line (Magnus: sea and lakes, not brooks): the height model gives the water SURFACE, flattened to one height,
+// so a run of ≥50 m at the very same height (±5 cm) is water, as is anything the API marks as water. Depth is unknown.
+function ppWater(T){const W=[];T.forEach(sg=>{if(sg.est)return;const P=sg.pts;let i=0;while(i<P.length){let j=i;const wt=!!P[i][2];
+    if(wt)while(j+1<P.length&&P[j+1][2])j++;else while(j+1<P.length&&Math.abs(P[j+1][1]-P[i][1])<=.05)j++;
+    const L=P[j][0]-P[i][0];if(j>i&&L>=(wt?20:50))W.push({a:P[i][0],b:P[j][0],z:P.slice(i,j+1).reduce((s,q)=>s+q[1],0)/(j-i+1),sea:P[i][1]<=1.5});i=j+1}});return W}
 // terrain as [[pos,z]] along the main line, between a and b (positions)
-function ppTerrain(X,a,b,bins){const out=[];X.chain.forEach(c=>{const T=ppCached(c.name);if(!T){const pts=(bins||[]).filter(x=>x.c===c&&x.p>=a-1e-6&&x.p<=b+1e-6).map(x=>[x.p,x.z]);if(pts.length)out.push({c,pts,est:true});return}const seg=[];T.pts.forEach(([st,z])=>{const p=X.pos(c.name,st);if(p!=null&&p>=a-1e-6&&p<=b+1e-6)seg.push([p,z])});seg.sort((u,v)=>u[0]-v[0]);if(seg.length)out.push({c,pts:seg})});return out}
+function ppTerrain(X,a,b,bins){const out=[];X.chain.forEach(c=>{const T=ppCached(c.name);if(!T){const pts=(bins||[]).filter(x=>x.c===c&&x.p>=a-1e-6&&x.p<=b+1e-6).map(x=>[x.p,x.z]);if(pts.length)out.push({c,pts,est:true});return}const seg=[];T.pts.forEach(([st,z,w])=>{const p=X.pos(c.name,st);if(p!=null&&p>=a-1e-6&&p<=b+1e-6)seg.push(w?[p,z,1]:[p,z])});seg.sort((u,v)=>u[0]-v[0]);if(seg.length)out.push({c,pts:seg})});return out}
 /* --- the mass model: volumes per metre in short bins along the main line, stacked into layers, and a traubunn line ---
    Classes come from material names (Statens vegvesen process codes) and mass usage. Depth from area per metre with the
    location width as bottom width and fixed side slopes (horizontal per vertical): fill 1:1,5, soil 1:2, rock 10:1. */
@@ -3290,7 +3306,7 @@ function ppClass(name,usage){const n=String(name||'').toLowerCase().trim();if(us
   if(usage==='Cut'){if(/vegetasjon|matjord|^21\./.test(n))return 'veg';if(/myr|masseutskift/.test(n))return 'myr';if(/fjell|berg|alunskifer|^22(\.|\s|$)/.test(n))return 'fj';return 'jo'}
   if(/forsterk|bærelag|bindlag|slitelag|asfalt|frostsikr|^[567]\d(\.|\s|$)/.test(n))return 'ov';if(/jord|løsmass|matjord/.test(n))return 'fjo';return 'fst'}
 const ppH=(A,w,s)=>A<=0?0:s<1e-6?A/w:(-w+Math.sqrt(w*w+4*s*A))/(2*s);
-function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),JSON.stringify(GEO),X.chain.map(c=>c.name+(ppCached(c.name)?.t||0)).join('|'),[...(X.chain.tw?.keys()||[])].join('|'),X.skip.join('|')].join('#');if(PPM?.key===key&&PPM.src===repLast)return PPM;
+function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),JSON.stringify(GEO),X.chain.map(c=>c.name+(ppCached(c.name)?.t||0)+':'+c.s0+'-'+c.s1).join('|'),[...(X.chain.tw?.keys()||[])].join('|'),pget('ppktype')||'',X.skip.join('|')].join('#');if(PPM?.key===key&&PPM.src===repLast)return PPM;
   const A=TP.A,get=k=>A.by.get(k),M=tpMatInfo(A),keep=repKeep(),ex=new Set(X.skip),bins=[],tun={v:0,u:''},used=new Set();
   X.chain.forEach(c=>{if(ex.has(c.name))return;const len=c.s1-c.s0,dx=Math.max(1,len/Math.max(50,Math.min(1200,len/2))),n=Math.max(1,Math.ceil(len/dx)),T=ppCached(c.name)?.pts||[];
     const zAt=st=>{if(!T.length)return null;if(st<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(st<=T[i][0]){const f=(st-T[i-1][0])/((T[i][0]-T[i-1][0])||1);return T[i-1][1]+(T[i][1]-T[i-1][1])*f}return T.at(-1)[1]};
@@ -3328,19 +3344,21 @@ function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.
     // tunnel: a hole in the rock, floor on traubunn, height = cross-section / width
     if(a.tun)b.L.tun=[b.tb+a.tun/b.w,b.tb]});
   // constructions: blocks named with a K-number, or bridges, culverts, wildlife crossings and portals (by task or material name)
-  const K=new Map(),kRe=/\bK\s?-?(\d{3})\b/i,tRe=t=>/vilt|fauna/.test(t)?'vilt':/kulvert|culvert|stikkrenne|rørgjennomf/.test(t)?'kulv':/\bbru\b|\bbro\b|bridge|\bbru[a-zæøå]/.test(t)?'bru':/portal/.test(t)?'port':null;
+  const K=new Map(),kRe=/\bK\s?-?(\d{3})\b/i,tRe=t=>/vilt|fauna/.test(t)?'vilt':/kulvert|culvert|stikkrenne|rørgjennomf/.test(t)?'kulv':/\bbru\b|\bbro\b|bridge|\bbru(?!k)[a-zæøå]/.test(t)?'bru':/portal/.test(t)?'port':null;
   tpLeaves(A).forEach(t=>{if(keep&&!keep(t))return;const on=chOn(X,t.location),c=on?.c;if(!c||ex.has(c.name)||ex.has(on.name))return;const nm=tpTaskName(t,get)||'',mn=get(t.material)?.name||'',n=nm.toLowerCase();
     const st=(t.intervals||[]).flatMap(v=>[+v[0],+v[1]]).filter(isFinite).map(on.f);if(!st.length)return;const span=Math.max(...st)-Math.min(...st);
     // by material only for short blocks (a «Bru» material on a task over the whole tunnel is not a bridge)
     const kn=nm.match(kRe),tyN=tRe(n),ty=tyN||(!/montasje|arbeid|rigg|sikring|komplett|mobil|slakk/.test(n)&&span<=Math.min(500,(c.s1-c.s0)*.3)&&tRe(mn.toLowerCase()));if(!kn&&!ty)return;
     // constructions are drawn as rectangles (blocks) in the plan; a line task (a tunnel drive, an excavation) is not one, even with a K-number
     const blk=t.order===2||t.mustHaul===false;if(!blk||ppClass(mn,M.get(mn)?.usage)==='tun')return;const key=kn?'K'+kn[1]:c.name+'|'+nm;
-    const k=K.get(key)||{key,name:nm,kno:kn?'K'+kn[1]:'',type:ty||'konstr',byName:!!tyN,c,s0:Infinity,s1:-Infinity,tasks:new Set()};if(tyN)k.byName=true;k.s0=Math.min(k.s0,...st);k.s1=Math.max(k.s1,...st);k.tasks.add(t._id);if(!k.type||k.type==='konstr')k.type=ty||'konstr';K.set(key,k)});
+    const k=K.get(key)||{key,name:nm,kno:kn?'K'+kn[1]:'',type:ty||'konstr',byName:!!tyN,c,s0:Infinity,s1:-Infinity,tasks:new Set()};if(tyN)k.byName=true;k.s0=Math.min(k.s0,...st);k.s1=Math.max(k.s1,...st);k.tasks.add(t._id);if(!k.type||k.type==='konstr')k.type=ty||'konstr';if(/dokumentasjon|brukstillatelse|behandlingstid|søknad|godkjenning|prosjektering|byggesak/.test(n))k.admin=true;K.set(key,k)});
   const kons=[...K.values()].map(k=>{const p0=X.pos(k.c.name,k.s0),p1=X.pos(k.c.name,k.s1);return p0==null||p1==null?null:{...k,p0:Math.min(p0,p1),p1:Math.max(p0,p1)}}).filter(Boolean);
   // a construction whose span lies mostly over ground with no masses in the plan goes over the ground: treat it as a bridge (Magnus).
   // A «bru» found only from the material name, over a span full of masses, is not trusted as a bridge.
   kons.forEach(k=>{const inS=bins.filter(x=>x.p>k.p0&&x.p<k.p1);if(!inS.length)return;const L=inS.reduce((s,x)=>s+x.len,0),E=inS.filter(x=>!Object.keys(x.a).some(c=>c!=='ov'&&x.a[c]>0)).reduce((s,x)=>s+x.len,0);k.gap=L?E/L:0;
     if(k.type==='konstr'&&k.p1-k.p0>=15&&k.gap>=.5){k.type='bru';k.byGap=true}else if(k.type==='bru'&&!k.byName&&k.gap<.3)k.type='konstr'});
+  // paperwork with a K-number (documentation, permits) is no construction; the user can set the type of any of them (Magnus), «none» hides it
+  const KT=ppKtMap();kons.forEach(k=>{if(k.admin||k.p1-k.p0>1000&&!(k.type==='bru'&&k.byName)){k.type='none';k.byGap=false}k.auto=k.type;const u=KT[k.key];if(u&&u!==k.auto){k.type=u;k.user=true;if(u!=='bru')k.byGap=false}});const konsAll=kons.slice();for(let i=kons.length-1;i>=0;i--)if(kons[i].type==='none')kons.splice(i,1);
   // bridges: the deck runs from the top of the fill at one end to the top of the fill at the other (it may rise or fall);
   // with no fill within 80 m of an end, the deck sits on traubunn there (e.g. a crossing inside a tunnel). The road line (traubunn) follows the deck over the whole bridge, also where the plan has fill under it (Magnus).
   // Deck ends: where the fitted road line is just outside each end (Magnus: the low end of a bridge can sit lower than the top of the
@@ -3378,7 +3396,7 @@ function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.
     const sr=!c?sroads.find(r=>r.id===t.location):null;return {id,loc:ln,on:!!c,p,jp:sr?sr.p:null}};
   [...A.by.values()].forEach(o=>{if(o._cls!=='domain__Haul')return;const q=+o.quantity||0;if(q<=0)return;const st=get(o.parent),dt=get(o.destination);if(!st||!dt)return;if(keep&&!keep(st)&&!keep(dt))return;
     const s=ep(o.parent,o.sourceCenterStation),d=ep(o.destination,o.destinationCenterStation);if(!s||!d)return;if(!s.on&&!d.on)return;const sm=get(o.sourceMaterial??st.material);hauls.push({s,d,q,dist:+o.distance||0,u:sm?(M.get(sm.name)?.unit||''):''})});
-  PPM={key,src:repLast,bins,tun,kons,sroads,tmin,tmax,hauls};return PPM}
+  PPM={key,src:repLast,bins,tun,kons,konsAll,sroads,tmin,tmax,hauls};return PPM}
 /* --- Masseprofil i tid: periods to step through, progress per bin from each task's own time-location line --- */
 let ppTm=store.get('dv-pptm')==='1',ppPer=store.get('dv-ppper')||'m',ppPi=null,ppPlay=null,ppHaul=store.get('dv-pphaul2')||'sel',ppSide=store.get('dv-ppside')!=='0',ppSel=null,ppHl=null,ppArcs=[],PPACT=null,ppSideSig='';
 const PPACC='#e8590c',PPDONE='#37b24d',PPHC='#c2185b',PPCUT=new Set(['veg','myr','jo','fj','tun','hs']),PPPER={w:'1 uke','2w':'2 uker',m:'1 måned',q:'1 kvartal'};
@@ -3450,6 +3468,10 @@ function ppArrows(g,pairs,geo,o){const out=[];if(!pairs.length)return out;const 
 /* --- side panel: table data for the selected body, or the transports in view --- */
 let ppSelK=null;
 // culvert placement per culvert (saved per project), the setting in «Vis» is the default
+const PPKT={bru:'Bru',kulv:'Kulvert',vilt:'Viltovergang',port:'Portal',konstr:'Annen konstruksjon',none:'Ikke en konstruksjon'};
+function ppKtMap(){try{return JSON.parse(pget('ppktype')||'{}')}catch{return {}}}
+function ppKtSet(key,v,auto){const m=ppKtMap();if(!v||v===auto)delete m[key];else m[key]=v;pset('ppktype',JSON.stringify(m));PPM=null;ppSideSig=''}
+const ppKtSel=(k,id)=>`<select ${id?`id="${id}"`:''} data-kk="${esc(k.key)}" aria-label="Type for ${esc(k.name)}">${Object.entries(PPKT).map(([v,t])=>`<option value="${v}"${k.type===v?' selected':''}>${t}${k.auto===v?' (antatt)':''}</option>`).join('')}</select>`;
 function ppKvMap(){try{return JSON.parse(pget('ppkv')||'{}')}catch{return {}}}
 const ppKvOf=k=>ppKvMap()[k.key]||ppKulv;
 let ppCtx=null,ppCtx_stats=null,ppZoom=null,ppView=null,ppDrag=null;
@@ -3464,10 +3486,11 @@ function ppBodyTasks(B,W){const ks=B.cl==='hs'?['fj','fst','fjo']:[B.cl],m=new M
     return {id,name:ppTaskName(id),q,u:mt?(M.get(mt.name)?.unit||''):'',s0:iv.length?Math.min(...iv):null,s1:iv.length?Math.max(...iv):null,t0:tpTime(t?.startTime),t1:tpTime(t?.finishTime),done}}).sort((u,v)=>(u.t0||0)-(v.t0||0))}
 const ppD=t=>isFinite(t)?fmtD(t).replace(/\.(\d\d)(\d\d)$/,'.$2'):'–';
 function ppSideRender(){const el=$('#rppside');if(!el)return;el.hidden=!ppSide;if(!ppSide||!ppCtx)return;const {X,W,bodies,pairs,stats}=ppCtx,selB=ppSelBody(bodies),selK=ppSelK&&(ppCtx.Mo?.kons||[]).find(k=>k.key===ppSelK);
-  if(selK){const sig='K'+selK.key+ppKvOf(selK);if(sig===ppSideSig)return;ppSideSig=sig;const ty={bru:'Bru',vilt:'Viltovergang',kulv:'Kulvert',port:'Portal',konstr:'Konstruksjon'}[selK.type]+(selK.byGap?` (tolket som bru: ${Math.round(selK.gap*100)} % av spennet har ingen masser)`:''),ids=[...selK.tasks],nm=(selK.kno&&!selK.name.includes(selK.kno)?selK.kno+' ':'')+selK.name;
-    el.innerHTML=`<div class="pph"><div><b>${esc(nm)}</b><small>${ty} · ${esc(selK.c.name)} · pel ${ppN(selK.s0)}–${ppN(selK.s1)}</small></div><button type="button" class="btn ib" id="ppsx" aria-label="Lukk valget" title="Lukk valget (Esc)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div>${selK.type==='kulv'?`<h5>Tegnes</h5><div class="grp" role="group" aria-label="Plassering av denne kulverten"><button type="button" class="btn${ppKvOf(selK)==='bunn'?' on':''}" data-kv="bunn" aria-pressed="${ppKvOf(selK)==='bunn'}">I bunn av fyllingen</button><button type="button" class="btn${ppKvOf(selK)==='topp'?' on':''}" data-kv="topp" aria-pressed="${ppKvOf(selK)==='topp'}">I flukt med traubunn</button></div>`:''}<div class="ppact" style="margin-top:8px"><button type="button" class="btn" id="ppselall">Velg aktivitetene i Time-location</button></div><h5>Aktiviteter</h5><table class="ppt"><tbody>${ids.map(id=>`<tr data-id="${esc(id)}"><td>${esc(ppTaskName(id))}</td></tr>`).join('')}</tbody></table>`;
+  if(selK){const sig='K'+selK.key+ppKvOf(selK)+selK.type;if(sig===ppSideSig)return;ppSideSig=sig;const ty={bru:'Bru',vilt:'Viltovergang',kulv:'Kulvert',port:'Portal',konstr:'Konstruksjon'}[selK.type]+(selK.byGap?` (tolket som bru: ${Math.round(selK.gap*100)} % av spennet har ingen masser)`:''),ids=[...selK.tasks],nm=(selK.kno&&!selK.name.includes(selK.kno)?selK.kno+' ':'')+selK.name;
+    el.innerHTML=`<div class="pph"><div><b>${esc(nm)}</b><small>${ty} · ${esc(selK.c.name)} · pel ${ppN(selK.s0)}–${ppN(selK.s1)}</small></div><button type="button" class="btn ib" id="ppsx" aria-label="Lukk valget" title="Lukk valget (Esc)"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M5 5l10 10M15 5 5 15"/></svg></button></div><h5>Type</h5><div class="ppkt">${ppKtSel(selK,'ppktsel')}${selK.user?'<small>Endret av deg</small>':''}</div>${selK.type==='kulv'?`<h5>Tegnes</h5><div class="grp" role="group" aria-label="Plassering av denne kulverten"><button type="button" class="btn${ppKvOf(selK)==='bunn'?' on':''}" data-kv="bunn" aria-pressed="${ppKvOf(selK)==='bunn'}">I bunn av fyllingen</button><button type="button" class="btn${ppKvOf(selK)==='topp'?' on':''}" data-kv="topp" aria-pressed="${ppKvOf(selK)==='topp'}">I flukt med traubunn</button></div>`:''}<div class="ppact" style="margin-top:8px"><button type="button" class="btn" id="ppselall">Velg aktivitetene i Time-location</button></div><h5>Aktiviteter</h5><table class="ppt"><tbody>${ids.map(id=>`<tr data-id="${esc(id)}"><td>${esc(ppTaskName(id))}</td></tr>`).join('')}</tbody></table>`;
     $('#ppsx').onclick=()=>{ppSelK=null;ppSideSig='';ppDraw()};$('#ppselall').onclick=()=>ppSelectTasks(ids,nm);el.querySelectorAll('tr[data-id]').forEach(tr=>tr.onclick=()=>ppSelectTasks([tr.dataset.id],ppTaskName(tr.dataset.id)));
-    el.querySelectorAll('[data-kv]').forEach(b=>b.onclick=()=>{const m=ppKvMap();m[selK.key]=b.dataset.kv;pset('ppkv',JSON.stringify(m));ppSideSig='';ppDraw()});return}
+    el.querySelectorAll('[data-kv]').forEach(b=>b.onclick=()=>{const m=ppKvMap();m[selK.key]=b.dataset.kv;pset('ppkv',JSON.stringify(m));ppSideSig='';ppDraw()});
+    $('#ppktsel').onchange=e=>{ppKtSet(selK.key,e.target.value,selK.auto);if(e.target.value==='none'){ppSelK=null;repNote('«'+selK.name+'» vises ikke lenger som konstruksjon. Angre under Innstillinger → Konstruksjoner')}ppDraw()};return}
   const sig=JSON.stringify([selB?ppBodyLabel(selB):null,W?.D0,ppArea,bodies.length,bodies[0]?.p0,ppOver,pairs.length,pairs.slice(0,40).map(p=>Math.round(p.q)),ppHl,ppTm]);if(sig===ppSideSig)return;ppSideSig=sig;
   const tr=(rows,cols)=>rows.length?`<table class="ppt"><colgroup>${cols.map(c=>`<col${c[2]?` class="${c[2]}"`:''}>`).join('')}</colgroup><thead><tr>${cols.map(c=>`<th${c[1]?' class="n"':''}>${c[0]}</th>`).join('')}</tr></thead><tbody>${rows.join('')}</tbody></table>`:'';
   const per=W?ppPerLabel(W.D0,W.D1):'';
@@ -3555,6 +3578,11 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
   g.save();g.beginPath();g.rect(l,t,pw,ph);g.clip();
   // terrain ground
   T.forEach(s=>{g.beginPath();g.moveTo(sx(s.pts[0][0]),t+ph);s.pts.forEach(p=>g.lineTo(sx(p[0]),sy(p[1])));g.lineTo(sx(s.pts.at(-1)[0]),t+ph);g.closePath();g.fillStyle=css('--panel');g.fill()});
+  // water: a blue body under the surface, fading out downwards (the depth is not in the data); tunnels and bridges draw over it
+  const WAT=ppWater(T);WAT.forEach(w=>{const x0=sx(w.a),x1=sx(w.b),y=sy(w.z),yb=Math.min(t+ph,y+Math.max(24,Math.min(90,sy(w.z-12)-y)));const L=Math.min(x0,x1),R=Math.max(x0,x1);
+    const gr=g.createLinearGradient(0,y,0,yb);gr.addColorStop(0,'#3b8fd9a6');gr.addColorStop(1,'#3b8fd900');g.fillStyle=gr;g.fillRect(L,y,R-L,yb-y);
+    g.strokeStyle='#1f6fb8';g.lineWidth=1.5;g.beginPath();g.moveTo(L,y);g.lineTo(R,y);g.stroke();
+    if(R-L>46){g.font='11px Inter,sans-serif';g.fillStyle='#1f6fb8';g.textAlign='center';g.textBaseline='bottom';g.fillText((w.sea?'Sjø':'Vann')+' '+String(Math.round(w.z*10)/10).replace('.',','),(L+R)/2,y-3)}});
   // bodies
   // fills first, soil cuts on top: where vegetation, bog and soil are dug out before a fill is built, the soil layers lie over the fill
   // half see-through with a sharp edge, so both show (Magnus)
@@ -3636,7 +3664,7 @@ function ppDraw(o){const X=ppX();const c=o?.c||$('#rpprof');if(!c||!X?.chain?.le
     g.fillStyle=ink;g.fillRect(Math.round(hx),t,1,ph);lines=[x.c.name+' · pel '+Math.round(st).toLocaleString('nb-NO'),(x.z!=null?(x.zd?'Terreng (utledet) ':'Terreng ')+x.z.toFixed(1).replace('.',',')+' · ':'')+'Traubunn '+x.tb.toFixed(1).replace('.',',')+(x.est?' (anslått)':'')+(x.gr!=null?' · stigning '+(x.gr*100).toFixed(1).replace('.',',')+' %'+(x.steep?' (over '+Math.round(ppDes(x.spd||90).g*100)+' % i normalen)':''):'')]}}
   if(lines){g.font='500 11.5px Inter,sans-serif';const w=Math.max(...lines.map(s=>g.measureText(s).width))+16,h=lines.length*16+8;let bx=hx+12;if(bx+w>W-4)bx=hx-12-w;const by=t+6;
     g.fillStyle=css('--bg');g.strokeStyle=line;g.lineWidth=1;g.beginPath();g.roundRect(bx,by,w,h,6);g.fill();g.stroke();g.textAlign='left';g.textBaseline='top';lines.forEach((s,i)=>{g.fillStyle=i===lines.length-1&&(hb||hk||ha)?mute:ink;g.font=(i?'':'600 ')+'11.5px Inter,sans-serif';g.fillText(s,bx+8,by+5+i*16)})}
-  ppCap(X,{cl:Object.keys(PPC).filter(k=>ppBodies.some(B=>B.cl===k)),tm:!!ppCtx?.W,arr:ppArcs.length>0,est:bins.some(x=>x.est)||T.some(s=>s.est),sv:ppSv&&!X.single&&(Mo.sroads||[]).some(r=>r.hi>=a&&r.lo<=b)});ppSideRender();ppMapDraw()}
+  ppCap(X,{wat:WAT.length>0,cl:Object.keys(PPC).filter(k=>ppBodies.some(B=>B.cl===k)),tm:!!ppCtx?.W,arr:ppArcs.length>0,est:bins.some(x=>x.est)||T.some(s=>s.est),sv:ppSv&&!X.single&&(Mo.sroads||[]).some(r=>r.hi>=a&&r.lo<=b)});ppSideRender();ppMapDraw()}
 function ppBodyDone(B){let v=0,d=0;B.bins.forEach(x=>{const k=B.cl,a=(x.a[k]||0)*x.len||x.len;v+=a;d+=a*(x.fd?.[k]||0)});return v?d/v:0}
 function ppPick(x,y){const inP=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++){const [xi,yi]=P[i],[xj,yj]=P[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/((yj-yi)||1e-9)+xi)c=!c}return c};
   for(const A_ of ppArcs)if(A_.pts.some((p,i)=>i&&(()=>{const q=A_.pts[i-1],dx=p[0]-q[0],dy=p[1]-q[1],L2=dx*dx+dy*dy,t=Math.max(0,Math.min(1,L2?((x-q[0])*dx+(y-q[1])*dy)/L2:0));return Math.hypot(x-q[0]-t*dx,y-q[1]-t*dy)<6})()))return {arc:A_.r};
@@ -3704,7 +3732,23 @@ function mlTwins(m,ml){let x;try{x=new Set(JSON.parse(pget('mainx')||'[]'))}catc
   ml.ids.forEach(id=>{const l=m.locById.get(id);for(const r of ids){const mp=twinOf(m.locById.get(r),l);if(mp){tw.set(id,{ref:r,map:mp});return}}ids.push(id)});
   m.locs.forEach(l=>{if(l.cl.length<2||ids.includes(l.id)||tw.has(l.id)||x.has(l.id))return;for(const r of ids){const mp=twinOf(m.locById.get(r),l);if(mp){tw.set(l.id,{ref:r,map:mp});break}}});
   ml.ids=ids;ml.tw=tw;return ml}
-function mainLine(m){return mlTwins(m,mainLine0(m))}
+function mainLine(m){const ml=mlTwins(m,mainLine0(m));if(ml.manual)mlOrder(m,ml);mlTrim(m,ml);return ml}
+// manual main line: put the chosen locations in order along the ground (nearest ends), whatever order they were ticked in,
+// and turn each one so the line runs on (Magnus: 15000 and 17000 ticked last drew a diagonal back across the map)
+function mlOrder(m,ml){const L=ml.ids.map(id=>m.locById.get(id)).filter(l=>l?.cl.length>1);if(L.length<2){ml.rev=new Map(L.map(l=>[l.id,false]));return}
+  const E=(l,t)=>{const p=t?l.cl.at(-1):l.cl[0];return [p[1],p[2]]},D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const seed=L.reduce((b,l)=>Math.abs(l.s1-l.s0)>Math.abs(b.s1-b.s0)?l:b),ch=[{l:seed,rev:false}],used=new Set([seed.id]);
+  while(used.size<L.length){let best=null;const tl=ch.at(-1),hd=ch[0],T=E(tl.l,!tl.rev),H=E(hd.l,hd.rev);
+    L.forEach(l=>{if(used.has(l.id))return;[false,true].forEach(t=>{const q=E(l,t),dt=D(q,T),dh=D(q,H);if(!best||dt<best.d)best={l,d:dt,tail:true,rev:t};if(dh<best.d)best={l,d:dh,tail:false,rev:!t}})});
+    used.add(best.l.id);best.tail?ch.push({l:best.l,rev:best.rev}):ch.unshift({l:best.l,rev:best.rev})}
+  if(ch.filter(c=>c.rev).length>ch.length/2){ch.reverse();ch.forEach(c=>c.rev=!c.rev)}
+  ml.ids=ch.map(c=>c.l.id);ml.rev=new Map(ch.map(c=>[c.l.id,c.rev]))}
+// consecutive main-line locations often overlap a little (the next one starts before the last one ends, with the stations running on);
+// cut the overlap off the next one so the profile neither doubles nor leaves a gap: rng = id → [s0, s1] actually used
+function mlTrim(m,ml){ml.rng=new Map();const E=(l,t)=>{const p=t?l.cl.at(-1):l.cl[0];return [p[1],p[2]]};
+  for(let i=1;i<ml.ids.length;i++){const a=m.locById.get(ml.ids[i-1]),b=m.locById.get(ml.ids[i]);if(!a||!b)continue;const ra=!!ml.rev?.get(a.id),rb=!!ml.rev?.get(b.id);
+    const P=E(a,!ra),q=clProj(b.cl,P[0],P[1]);if(!q||q.d>25)continue;const s0=Math.min(b.s0,b.s1),s1=Math.max(b.s0,b.s1),cur=ml.rng.get(b.id)||[s0,s1];
+    if(!rb&&q.s-cur[0]>20&&q.s<cur[1]-1)ml.rng.set(b.id,[q.s,cur[1]]);else if(rb&&cur[1]-q.s>20&&q.s>cur[0]+1)ml.rng.set(b.id,[cur[0],q.s])}}
 function mainLine0(m){
   try{const saved=JSON.parse(pget('main')||'null');if(Array.isArray(saved)){const ok=saved.filter(id=>m.locById.get(id)?.cl.length>1);if(ok.length)return {ids:ok,manual:true}}}catch{}
   const L_=m.locs.filter(l=>l.cl.length>1);if(!L_.length)return {ids:[],manual:false};
@@ -3715,7 +3759,11 @@ function mainLine0(m){
   const chain=[{l:seed,rev:false}];
   const grow=fwd=>{for(let guard=0;guard<50;guard++){const e=fwd?chain.at(-1):chain[0];const atTail=fwd!==e.rev;const P_=end(e.l,atTail),d=tan(e.l,atTail);
       let best=null;for(const l of L_){if(used.has(l.id)||!(l.ntask>0||len(l)>300))continue;
-        for(const t of [false,true]){const q=end(l,t);const gap=Math.hypot(q[0]-P_[0],q[1]-P_[1]);if(gap>Math.max(30,len(e.l)*.01))continue;
+        for(const t of [false,true]){const q=end(l,t);let gap=Math.hypot(q[0]-P_[0],q[1]-P_[1]);
+          // or it starts a little before this one ends, right on top of it (overlapping profile ranges)
+          if(gap>Math.max(30,len(e.l)*.01)){const pr=clProj(e.l.cl,q[0],q[1]),al=pr?Math.abs((atTail?e.l.cl.at(-1)[0]:e.l.cl[0][0])-pr.s):Infinity;const f=end(l,!t),pf=clProj(e.l.cl,f[0],f[1]),fa=pf?Math.abs((atTail?e.l.cl.at(-1)[0]:e.l.cl[0][0])-pf.s):0;
+            // and runs on past the end (a short piece lying on top of the line, e.g. a ramp, is not the next part)
+            if(pr&&pr.d<=20&&al<=300&&fa<1&&Math.hypot(f[0]-P_[0],f[1]-P_[1])>50)gap=pr.d;else continue}
           const o=tan(l,!t);const cos=-(o[0]*d[0]+o[1]*d[1])*-1;if(o[0]*d[0]+o[1]*d[1]<Math.cos(60*Math.PI/180))continue;
           const sc=score(l)-gap;if(!best||sc>best.sc)best={l,rev:fwd?t:!t,sc}}}
       if(!best)return;used.add(best.l.id);const it={l:best.l,rev:best.rev};fwd?chain.push(it):chain.unshift(it)}};
@@ -3786,9 +3834,12 @@ $('#mllist').addEventListener('change',()=>{const ids=[...$('#mllist').querySele
   // keep the chain order for locations already in it, add new ones at the end
   const tw=MAP.main?.tw||new Map();let x;try{x=new Set(JSON.parse(pget('mainx')||'[]'))}catch{x=new Set()}tw.forEach((t,id)=>{if(!ids.includes(id))x.add(id)});ids.forEach(id=>x.delete(id));pset('mainx',JSON.stringify([...x]));
   const old=MAP.main?.ids||[];const ord=[...old.filter(id=>ids.includes(id)),...ids.filter(id=>!old.includes(id)&&!tw.has(id))];
-  pset('main',JSON.stringify(ord));const rv=MAP.main?.rev;MAP.main=mainLine(MAP);MAP.main.rev=MAP.main.rev||rv;mlRender();pipFocus(false);mdraw();$('#mlauto').disabled=false});
-$('#mlauto').onclick=()=>{pset('main','');pset('mainx','');MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw()};
-{const m=$('#mlmenu'),b=$('#pipmain');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;mlRender();const r=b.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6)+'px'})}
+  pset('main',JSON.stringify(ord));MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw();$('#mlauto').disabled=false;mlChanged()});
+$('#mlauto').onclick=()=>{pset('main','');pset('mainx','');MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw();mlChanged()};
+{const m=$('#mlmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;mlRender();const b=m._at&&document.body.contains(m._at)&&m._at.offsetParent?m._at:$('#pipmain'),r=b.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.left))+'px';m.style.top=(r.bottom+6)+'px'});m.addEventListener('toggle',e=>{if(e.newState!=='open')return;const h=m.offsetHeight,t=parseFloat(m.style.top)||0;if(t+h>innerHeight-8)m.style.top=Math.max(8,innerHeight-h-8)+'px'})}
+// open the main-line list from anywhere (Rapport: Oppdeling and Masseprofil, Magnus); the change redraws the reports too
+function mlOpen(btn){const m=$('#mlmenu');m._at=btn;if(m.matches(':popover-open'))m.hidePopover();m.showPopover()}
+function mlChanged(){if(typeof PPM!=='undefined')PPM=null;if(mode==='rep'&&typeof repDraw==='function'){repDraw(true)}}
 window.__flip={toggleFlip,flipSet,get P(){return P},select:a=>select(a,false)};window.__pip={pipFocus,get MAP(){return MAP},get mv(){return mv},mainLine};window.__gantt={get G(){return G},get gv(){return gv},set gv(v){gv=v;gdraw()},gdraw,gShut};
 window.__map={setMode,get MAP(){return MAP},setDate:d=>{mDate=d;mdraw()},get mv(){return mv},set mv(v){mv=v;mdraw()}};
 

@@ -44,7 +44,23 @@ function mlTwins(m,ml){let x;try{x=new Set(JSON.parse(pget('mainx')||'[]'))}catc
   ml.ids.forEach(id=>{const l=m.locById.get(id);for(const r of ids){const mp=twinOf(m.locById.get(r),l);if(mp){tw.set(id,{ref:r,map:mp});return}}ids.push(id)});
   m.locs.forEach(l=>{if(l.cl.length<2||ids.includes(l.id)||tw.has(l.id)||x.has(l.id))return;for(const r of ids){const mp=twinOf(m.locById.get(r),l);if(mp){tw.set(l.id,{ref:r,map:mp});break}}});
   ml.ids=ids;ml.tw=tw;return ml}
-function mainLine(m){return mlTwins(m,mainLine0(m))}
+function mainLine(m){const ml=mlTwins(m,mainLine0(m));if(ml.manual)mlOrder(m,ml);mlTrim(m,ml);return ml}
+// manual main line: put the chosen locations in order along the ground (nearest ends), whatever order they were ticked in,
+// and turn each one so the line runs on (Magnus: 15000 and 17000 ticked last drew a diagonal back across the map)
+function mlOrder(m,ml){const L=ml.ids.map(id=>m.locById.get(id)).filter(l=>l?.cl.length>1);if(L.length<2){ml.rev=new Map(L.map(l=>[l.id,false]));return}
+  const E=(l,t)=>{const p=t?l.cl.at(-1):l.cl[0];return [p[1],p[2]]},D=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  const seed=L.reduce((b,l)=>Math.abs(l.s1-l.s0)>Math.abs(b.s1-b.s0)?l:b),ch=[{l:seed,rev:false}],used=new Set([seed.id]);
+  while(used.size<L.length){let best=null;const tl=ch.at(-1),hd=ch[0],T=E(tl.l,!tl.rev),H=E(hd.l,hd.rev);
+    L.forEach(l=>{if(used.has(l.id))return;[false,true].forEach(t=>{const q=E(l,t),dt=D(q,T),dh=D(q,H);if(!best||dt<best.d)best={l,d:dt,tail:true,rev:t};if(dh<best.d)best={l,d:dh,tail:false,rev:!t}})});
+    used.add(best.l.id);best.tail?ch.push({l:best.l,rev:best.rev}):ch.unshift({l:best.l,rev:best.rev})}
+  if(ch.filter(c=>c.rev).length>ch.length/2){ch.reverse();ch.forEach(c=>c.rev=!c.rev)}
+  ml.ids=ch.map(c=>c.l.id);ml.rev=new Map(ch.map(c=>[c.l.id,c.rev]))}
+// consecutive main-line locations often overlap a little (the next one starts before the last one ends, with the stations running on);
+// cut the overlap off the next one so the profile neither doubles nor leaves a gap: rng = id → [s0, s1] actually used
+function mlTrim(m,ml){ml.rng=new Map();const E=(l,t)=>{const p=t?l.cl.at(-1):l.cl[0];return [p[1],p[2]]};
+  for(let i=1;i<ml.ids.length;i++){const a=m.locById.get(ml.ids[i-1]),b=m.locById.get(ml.ids[i]);if(!a||!b)continue;const ra=!!ml.rev?.get(a.id),rb=!!ml.rev?.get(b.id);
+    const P=E(a,!ra),q=clProj(b.cl,P[0],P[1]);if(!q||q.d>25)continue;const s0=Math.min(b.s0,b.s1),s1=Math.max(b.s0,b.s1),cur=ml.rng.get(b.id)||[s0,s1];
+    if(!rb&&q.s-cur[0]>20&&q.s<cur[1]-1)ml.rng.set(b.id,[q.s,cur[1]]);else if(rb&&cur[1]-q.s>20&&q.s>cur[0]+1)ml.rng.set(b.id,[cur[0],q.s])}}
 function mainLine0(m){
   try{const saved=JSON.parse(pget('main')||'null');if(Array.isArray(saved)){const ok=saved.filter(id=>m.locById.get(id)?.cl.length>1);if(ok.length)return {ids:ok,manual:true}}}catch{}
   const L_=m.locs.filter(l=>l.cl.length>1);if(!L_.length)return {ids:[],manual:false};
@@ -55,7 +71,11 @@ function mainLine0(m){
   const chain=[{l:seed,rev:false}];
   const grow=fwd=>{for(let guard=0;guard<50;guard++){const e=fwd?chain.at(-1):chain[0];const atTail=fwd!==e.rev;const P_=end(e.l,atTail),d=tan(e.l,atTail);
       let best=null;for(const l of L_){if(used.has(l.id)||!(l.ntask>0||len(l)>300))continue;
-        for(const t of [false,true]){const q=end(l,t);const gap=Math.hypot(q[0]-P_[0],q[1]-P_[1]);if(gap>Math.max(30,len(e.l)*.01))continue;
+        for(const t of [false,true]){const q=end(l,t);let gap=Math.hypot(q[0]-P_[0],q[1]-P_[1]);
+          // or it starts a little before this one ends, right on top of it (overlapping profile ranges)
+          if(gap>Math.max(30,len(e.l)*.01)){const pr=clProj(e.l.cl,q[0],q[1]),al=pr?Math.abs((atTail?e.l.cl.at(-1)[0]:e.l.cl[0][0])-pr.s):Infinity;const f=end(l,!t),pf=clProj(e.l.cl,f[0],f[1]),fa=pf?Math.abs((atTail?e.l.cl.at(-1)[0]:e.l.cl[0][0])-pf.s):0;
+            // and runs on past the end (a short piece lying on top of the line, e.g. a ramp, is not the next part)
+            if(pr&&pr.d<=20&&al<=300&&fa<1&&Math.hypot(f[0]-P_[0],f[1]-P_[1])>50)gap=pr.d;else continue}
           const o=tan(l,!t);const cos=-(o[0]*d[0]+o[1]*d[1])*-1;if(o[0]*d[0]+o[1]*d[1]<Math.cos(60*Math.PI/180))continue;
           const sc=score(l)-gap;if(!best||sc>best.sc)best={l,rev:fwd?t:!t,sc}}}
       if(!best)return;used.add(best.l.id);const it={l:best.l,rev:best.rev};fwd?chain.push(it):chain.unshift(it)}};
@@ -126,9 +146,12 @@ $('#mllist').addEventListener('change',()=>{const ids=[...$('#mllist').querySele
   // keep the chain order for locations already in it, add new ones at the end
   const tw=MAP.main?.tw||new Map();let x;try{x=new Set(JSON.parse(pget('mainx')||'[]'))}catch{x=new Set()}tw.forEach((t,id)=>{if(!ids.includes(id))x.add(id)});ids.forEach(id=>x.delete(id));pset('mainx',JSON.stringify([...x]));
   const old=MAP.main?.ids||[];const ord=[...old.filter(id=>ids.includes(id)),...ids.filter(id=>!old.includes(id)&&!tw.has(id))];
-  pset('main',JSON.stringify(ord));const rv=MAP.main?.rev;MAP.main=mainLine(MAP);MAP.main.rev=MAP.main.rev||rv;mlRender();pipFocus(false);mdraw();$('#mlauto').disabled=false});
-$('#mlauto').onclick=()=>{pset('main','');pset('mainx','');MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw()};
-{const m=$('#mlmenu'),b=$('#pipmain');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;mlRender();const r=b.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6)+'px'})}
+  pset('main',JSON.stringify(ord));MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw();$('#mlauto').disabled=false;mlChanged()});
+$('#mlauto').onclick=()=>{pset('main','');pset('mainx','');MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw();mlChanged()};
+{const m=$('#mlmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;mlRender();const b=m._at&&document.body.contains(m._at)&&m._at.offsetParent?m._at:$('#pipmain'),r=b.getBoundingClientRect();m.style.left=Math.max(8,Math.min(innerWidth-m.offsetWidth-8,r.left))+'px';m.style.top=(r.bottom+6)+'px'});m.addEventListener('toggle',e=>{if(e.newState!=='open')return;const h=m.offsetHeight,t=parseFloat(m.style.top)||0;if(t+h>innerHeight-8)m.style.top=Math.max(8,innerHeight-h-8)+'px'})}
+// open the main-line list from anywhere (Rapport: Oppdeling and Masseprofil, Magnus); the change redraws the reports too
+function mlOpen(btn){const m=$('#mlmenu');m._at=btn;if(m.matches(':popover-open'))m.hidePopover();m.showPopover()}
+function mlChanged(){if(typeof PPM!=='undefined')PPM=null;if(mode==='rep'&&typeof repDraw==='function'){repDraw(true)}}
 window.__flip={toggleFlip,flipSet,get P(){return P},select:a=>select(a,false)};window.__pip={pipFocus,get MAP(){return MAP},get mv(){return mv},mainLine};window.__gantt={get G(){return G},get gv(){return gv},set gv(v){gv=v;gdraw()},gdraw,gShut};
 window.__map={setMode,get MAP(){return MAP},setDate:d=>{mDate=d;mdraw()},get mv(){return mv},set mv(v){mv=v;mdraw()}};
 
