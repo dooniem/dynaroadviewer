@@ -29,7 +29,23 @@ $('#ofile').addEventListener('change',async e=>{const f=e.target.files[0];e.targ
 function toggleFlip(id){const f=flipSet();f.has(id)?f.delete(id):f.add(id);pset('flip',JSON.stringify([...f]));showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw()}
 const mainKey=()=>pkey('main');
 // main line: start at the location with most tasks and follow locations whose ends meet and keep the direction
-function mainLine(m){
+// parallel lanes / twin tubes: a location that runs beside a main-line location with about the same profile numbers is the same road in
+// another lane (Magnus: 12000 + 12500), so it joins the main line as a twin instead of being a road of its own
+function clProj(cl,x,y){let best=null;for(let i=1;i<cl.length;i++){const ax=cl[i-1][1],ay=cl[i-1][2],dx=cl[i][1]-ax,dy=cl[i][2]-ay,L2=dx*dx+dy*dy;let t=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));const d=Math.hypot(ax+t*dx-x,ay+t*dy-y);if(!best||d<best.d)best={d,s:cl[i-1][0]+t*(cl[i][0]-cl[i-1][0])}}return best}
+function twinOf(ref,l){if(!ref||!l||ref===l||l.cl.length<2||ref.cl.length<2)return null;const len=Math.abs(l.s1-l.s0);if(len<50)return null;
+  const near=l.cl.map(p=>{const q=clProj(ref.cl,p[1],p[2]);return q&&q.d<=60?[p[0],q.s]:null}).filter(Boolean);if(near.length<Math.max(3,l.cl.length*.6))return null;
+  const rs=near.map(q=>q[1]),ov=Math.max(...rs)-Math.min(...rs);if(ov<Math.max(80,len*.5))return null;
+  // same station system: lanes of one road share the profile numbering, a service road beside it has its own
+  const df=near.map(q=>Math.abs(q[0]-q[1])).sort((a,b)=>a-b);if(df[df.length>>1]>Math.max(100,len*.15))return null;
+  near.sort((a,b)=>a[0]-b[0]);for(let i=1;i<near.length;i++)if(near[i][1]<near[i-1][1]-5)return null;return near}
+// station on the twin → station on its main-line location (and back); constant offset past the ends
+function twMap(map,s,inv){const a=inv?1:0,b=inv?0:1,M=inv?[...map].sort((u,v)=>u[1]-v[1]):map;if(s<=M[0][a])return s-M[0][a]+M[0][b];for(let i=1;i<M.length;i++)if(s<=M[i][a]){const f=(s-M[i-1][a])/((M[i][a]-M[i-1][a])||1);return M[i-1][b]+(M[i][b]-M[i-1][b])*f}return s-M.at(-1)[a]+M.at(-1)[b]}
+function mlTwins(m,ml){let x;try{x=new Set(JSON.parse(pget('mainx')||'[]'))}catch{x=new Set()}const tw=new Map(),ids=[];
+  ml.ids.forEach(id=>{const l=m.locById.get(id);for(const r of ids){const mp=twinOf(m.locById.get(r),l);if(mp){tw.set(id,{ref:r,map:mp});return}}ids.push(id)});
+  m.locs.forEach(l=>{if(l.cl.length<2||ids.includes(l.id)||tw.has(l.id)||x.has(l.id))return;for(const r of ids){const mp=twinOf(m.locById.get(r),l);if(mp){tw.set(l.id,{ref:r,map:mp});break}}});
+  ml.ids=ids;ml.tw=tw;return ml}
+function mainLine(m){return mlTwins(m,mainLine0(m))}
+function mainLine0(m){
   try{const saved=JSON.parse(pget('main')||'null');if(Array.isArray(saved)){const ok=saved.filter(id=>m.locById.get(id)?.cl.length>1);if(ok.length)return {ids:ok,manual:true}}}catch{}
   const L_=m.locs.filter(l=>l.cl.length>1);if(!L_.length)return {ids:[],manual:false};
   const len=l=>Math.abs(l.s1-l.s0),score=l=>l.ntask*1000+len(l);
@@ -54,7 +70,7 @@ function fitWorld(pts,dir,k=1){if(!pts.length||!MW)return;
 // force: 'btn' = user asked for a refit (button/dblclick, overrides Frys); true = refit even if the target is unchanged
 function pipFocus(force){if(!MAP||!MW)return;if(pipFreeze&&mv&&force!=='btn'){pipFocused=true;return}pipFocused=true;
   // selected tasks on the main line keep the main-line view; tasks elsewhere (side roads) get their own view
-  const main=new Set(MAP.main?.ids||[]);
+  const main=new Set([...(MAP.main?.ids||[]),...(MAP.main?.tw?.keys()||[])]);
   const ids=new Set((selSet.size?[...selSet.keys()]:sel&&!sel._loc?[sel.id]:[]).filter(id=>{const m=MAP.acts.find(x=>x.id===id);return m&&!main.has(m.loc)}));
   const tgt=ids.size?[...ids].sort().join('|'):'main:'+[...main].join('|')+':'+[...flipSet()].join('|');
   if(force!==true&&force!=='btn'&&tgt===pipTarget&&mv)return;pipTarget=tgt;
@@ -101,16 +117,17 @@ function drawNorth(c,r){const x=MW-30,y=32;c.save();c.translate(x,y);c.beginPath
  const end=()=>{if(!d)return;d=null;g.classList.remove('drag');pipH=MH;store.set('dv-piph',String(Math.round(pipH)));pipFocus(true);mdraw()};
  g.addEventListener('pointerup',end);g.addEventListener('pointercancel',end);
  g.addEventListener('dblclick',()=>{pipH=260;resize();end()})}
-function mlRender(){const box=$('#mllist');if(!MAP){box.innerHTML='';return}const on=new Set(MAP.main?.ids||[]);
-  const L_=MAP.locs.filter(l=>l.cl.length>1);const a=(MAP.main?.ids||[]).map(id=>MAP.locById.get(id)),b=L_.filter(l=>!on.has(l.id)).sort((p,q)=>q.ntask-p.ntask||String(p.name).localeCompare(String(q.name),'nb',{numeric:true}));
-  const row=l=>`<label><input type="checkbox" data-id="${esc(l.id)}"${on.has(l.id)?' checked':''}><span>${esc(l.name||'(uten navn)')}</span><small>${l.ntask} oppg.</small></label>`;
+function mlRender(){const box=$('#mllist');if(!MAP){box.innerHTML='';return}const tw=MAP.main?.tw||new Map(),on=new Set([...(MAP.main?.ids||[]),...tw.keys()]);
+  const L_=MAP.locs.filter(l=>l.cl.length>1);const a=(MAP.main?.ids||[]).flatMap(id=>[MAP.locById.get(id),...[...tw].filter(([,t])=>t.ref===id).map(([k])=>MAP.locById.get(k))]),b=L_.filter(l=>!on.has(l.id)).sort((p,q)=>q.ntask-p.ntask||String(p.name).localeCompare(String(q.name),'nb',{numeric:true}));
+  const row=l=>`<label><input type="checkbox" data-id="${esc(l.id)}"${on.has(l.id)?' checked':''}><span>${esc(l.name||'(uten navn)')}</span><small>${tw.has(l.id)?'parallelt løp · ':''}${l.ntask} oppg.</small></label>`;
   box.innerHTML=a.map(row).join('')+(a.length&&b.length?'<div class="mlsep"></div>':'')+b.map(row).join('');
   $('#mlauto').disabled=!MAP.main?.manual}
 $('#mllist').addEventListener('change',()=>{const ids=[...$('#mllist').querySelectorAll('input:checked')].map(i=>i.dataset.id);
   // keep the chain order for locations already in it, add new ones at the end
-  const old=MAP.main?.ids||[];const ord=[...old.filter(id=>ids.includes(id)),...ids.filter(id=>!old.includes(id))];
-  pset('main',JSON.stringify(ord));MAP.main={ids:ord,manual:true,rev:MAP.main?.rev};pipFocus(false);mdraw();$('#mlauto').disabled=false});
-$('#mlauto').onclick=()=>{pset('main','');MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw()};
+  const tw=MAP.main?.tw||new Map();let x;try{x=new Set(JSON.parse(pget('mainx')||'[]'))}catch{x=new Set()}tw.forEach((t,id)=>{if(!ids.includes(id))x.add(id)});ids.forEach(id=>x.delete(id));pset('mainx',JSON.stringify([...x]));
+  const old=MAP.main?.ids||[];const ord=[...old.filter(id=>ids.includes(id)),...ids.filter(id=>!old.includes(id)&&!tw.has(id))];
+  pset('main',JSON.stringify(ord));const rv=MAP.main?.rev;MAP.main=mainLine(MAP);MAP.main.rev=MAP.main.rev||rv;mlRender();pipFocus(false);mdraw();$('#mlauto').disabled=false});
+$('#mlauto').onclick=()=>{pset('main','');pset('mainx','');MAP.main=mainLine(MAP);mlRender();pipFocus(false);mdraw()};
 {const m=$('#mlmenu'),b=$('#pipmain');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;mlRender();const r=b.getBoundingClientRect();m.style.left=r.left+'px';m.style.top=(r.bottom+6)+'px'})}
 window.__flip={toggleFlip,flipSet,get P(){return P},select:a=>select(a,false)};window.__pip={pipFocus,get MAP(){return MAP},get mv(){return mv},mainLine};window.__gantt={get G(){return G},get gv(){return gv},set gv(v){gv=v;gdraw()},gdraw,gShut};
 window.__map={setMode,get MAP(){return MAP},setDate:d=>{mDate=d;mdraw()},get mv(){return mv},set mv(v){mv=v;mdraw()}};

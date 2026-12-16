@@ -78,7 +78,7 @@ function repXlsx(){const L=repLast;if(!L||L.kind!=='bal')return null;const {V,EV
   const R=[],M=[],c=(v,s)=>({v,s});const pn=projName();
   R.push([c(r.name||'Massebalanse',1)]);R.push([c([pn&&!/^unnamed project$/i.test(pn)?pn:'',TP.file,'Utskrevet '+fmtD(Date.now()),fn?'Filter: '+fn:'',P3?'Vist i pam3':'Volumer i pfm3 (fast masse)'].filter(Boolean).join('   ·   '),2)]);R.push([]);
   const head=['Område','Skjæring ['+U+']','Fylling [pam3]','Fyllbehov ['+U+']','Balanse ['+U+']','Resultat','Aktiviteter','Innhold'];
-  const cn=new Set((X.chain||[]).map(x=>x.name)),what=i=>{if(i<0)return '';const a=ra[i];if(!a)return '';const m=a.segs.filter(s=>X.split&&cn.has(s.loc)).map(s=>s.loc),ad=a.segs.filter(s=>!(X.split&&cn.has(s.loc))).map(s=>s.loc),sd=B.side[i]||[];
+  const cn=new Set([...(X.chain||[]).map(x=>x.name),...[...(X.tw?.values()||[])].map(t=>t.name)]),what=i=>{if(i<0)return '';const a=ra[i];if(!a)return '';const m=a.segs.filter(s=>X.split&&cn.has(s.loc)).map(s=>s.loc),ad=a.segs.filter(s=>!(X.split&&cn.has(s.loc))).map(s=>s.loc),sd=B.side[i]||[];
       return [m.length?'Hovedlinje: '+m.join(', '):'',sd.length?'Sideveger: '+sd.join(', '):'',ad.length?(X.split?'Lagt til: ':'Strekninger: ')+ad.join(', '):''].filter(Boolean).join(' | ')};
   V.groups.forEach((g,gi)=>{const t=g.total;R.push([c(g.name,3),'','',c(Math.abs(t.bal)<.5?'I balanse':(t.bal>0?'Overskudd ':'Underskudd ')+Math.round(Math.abs(t.bal)).toLocaleString('nb-NO')+' '+U,15)]);
     R.push(head.map((h,i)=>c(h,i&&i<head.length-3?12:4)));

@@ -52,9 +52,9 @@ async function ppGetTerrain(again,auto){const X=ppX();ppBusy='Henter terreng …
   try{const n=await ppFetch(X.chain,(d,t,tr)=>{ppBusy=`Henter terreng … ${t?Math.round(d/t*100):0} %`+(tr?` · Kartverket svarer tregt, prøver igjen (${tr}/4)`:'');const sp=$('#rppbar .ppst');if(sp)sp.textContent=ppBusy},again);if(n&&!auto)repNote('Terrenghøyder hentet fra Kartverket')}
   catch(e){if(!auto)repNote(e.message);else ppFail=e.message}finally{ppBusy=null;ppBar();ppDraw()}}
 function ppBar(){const X0=ppBase(),bar=$('#rppbar');if(!X0?.chain?.length){bar.innerHTML='';$('#rppareas').innerHTML='';return}
-  const mainN=new Set(X0.chain.map(c=>c.name)),side=[...new Set((repLast?.B?.side||[]).flat())],others=(MAP?.locs||[]).filter(l=>l.cl.length>1&&l.name&&!mainN.has(l.name)&&!X0.skip.includes(l.name)).map(l=>l.name);
+  const twN=[...(X0.chain.tw?.values()||[])].map(t=>t.name),mainN=new Set([...X0.chain.map(c=>c.name),...twN]),side=[...new Set((repLast?.B?.side||[]).flat())],others=(MAP?.locs||[]).filter(l=>l.cl.length>1&&l.name&&!mainN.has(l.name)&&!X0.skip.includes(l.name)).map(l=>l.name);
   const sideL=side.filter(n=>others.includes(n)).sort((a,b)=>a.localeCompare(b,'nb',{numeric:true})),restL=others.filter(n=>!side.includes(n)).sort((a,b)=>a.localeCompare(b,'nb',{numeric:true}));
-  const mainL=X0.chain.map(c=>c.name),nA=X0.manual?X0.areas.length:X0.bounds.length-1;if(String(ppArea).startsWith('loc:')?!others.includes(ppArea.slice(4))&&!mainL.includes(ppArea.slice(4)):ppArea!=='all'&&!(+ppArea<nA&&(!X0.manual||X0.rng[+ppArea])))ppArea='all';
+  const mainL=[...X0.chain.map(c=>c.name),...twN],nA=X0.manual?X0.areas.length:X0.bounds.length-1;if(String(ppArea).startsWith('loc:')?!others.includes(ppArea.slice(4))&&!mainL.includes(ppArea.slice(4)):ppArea!=='all'&&!(+ppArea<nA&&(!X0.manual||X0.rng[+ppArea])))ppArea='all';
   const X=ppX(),have=X.chain.filter(c=>ppCached(c.name)).length,all=X.chain.length;
   // area chips like the legend of the area map: click to show that area; side roads and other locations in a select at the end
   const isLoc=String(ppArea).startsWith('loc:');
@@ -145,14 +145,14 @@ function ppClass(name,usage){const n=String(name||'').toLowerCase().trim();if(us
   if(usage==='Cut'){if(/vegetasjon|matjord|^21\./.test(n))return 'veg';if(/myr|masseutskift/.test(n))return 'myr';if(/fjell|berg|alunskifer|^22(\.|\s|$)/.test(n))return 'fj';return 'jo'}
   if(/forsterk|bærelag|bindlag|slitelag|asfalt|frostsikr|^[567]\d(\.|\s|$)/.test(n))return 'ov';if(/jord|løsmass|matjord/.test(n))return 'fjo';return 'fst'}
 const ppH=(A,w,s)=>A<=0?0:s<1e-6?A/w:(-w+Math.sqrt(w*w+4*s*A))/(2*s);
-function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),JSON.stringify(GEO),X.chain.map(c=>c.name+(ppCached(c.name)?.t||0)).join('|'),X.skip.join('|')].join('#');if(PPM?.key===key&&PPM.src===repLast)return PPM;
+function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.rep||''),JSON.stringify(GEO),X.chain.map(c=>c.name+(ppCached(c.name)?.t||0)).join('|'),[...(X.chain.tw?.keys()||[])].join('|'),X.skip.join('|')].join('#');if(PPM?.key===key&&PPM.src===repLast)return PPM;
   const A=TP.A,get=k=>A.by.get(k),M=tpMatInfo(A),keep=repKeep(),ex=new Set(X.skip),bins=[],tun={v:0,u:''},used=new Set();
   X.chain.forEach(c=>{if(ex.has(c.name))return;const len=c.s1-c.s0,dx=Math.max(1,len/Math.max(50,Math.min(1200,len/2))),n=Math.max(1,Math.ceil(len/dx)),T=ppCached(c.name)?.pts||[];
     const zAt=st=>{if(!T.length)return null;if(st<=T[0][0])return T[0][1];for(let i=1;i<T.length;i++)if(st<=T[i][0]){const f=(st-T[i-1][0])/((T[i][0]-T[i-1][0])||1);return T[i-1][1]+(T[i][1]-T[i-1][1])*f}return T.at(-1)[1]};
     for(let k=0;k<n;k++){const s0=c.s0+k*len/n,s1=c.s0+(k+1)*len/n,m=(s0+s1)/2;bins.push({c,s0,s1,len:s1-s0,p:X.pos(c.name,m),z:zAt(m),...ppGeoOf(GEO,c.l,!!X.single&&!X.main),a:{},t:{}})}});
   const byLoc=new Map();bins.forEach((b,i)=>{if(!byLoc.has(b.c.id))byLoc.set(b.c.id,[]);byLoc.get(b.c.id).push(b)});
-  tpLeaves(A).forEach(t=>{if(keep&&!keep(t))return;const L=byLoc.get(t.location);if(!L)return;const m=get(t.material),info=m&&M.get(m.name),cl=info&&ppClass(m.name,info.usage);if(!cl)return;
-    (t.intervals||[]).forEach(v=>{const lo=Math.min(v[0],v[1]),hi=Math.max(v[0],v[1]),q=+v[2]||0;if(hi<=lo||!q)return;if(cl==='tun'){tun.v+=q*(hi-lo);tun.u=info.unit}
+  tpLeaves(A).forEach(t=>{if(keep&&!keep(t))return;const on=chOn(X,t.location);if(!on||ex.has(on.name))return;const L=byLoc.get(on.c.id);if(!L)return;const m=get(t.material),info=m&&M.get(m.name),cl=info&&ppClass(m.name,info.usage);if(!cl)return;
+    (t.intervals||[]).forEach(v=>{const w0=on.f(+v[0]),w1=on.f(+v[1]),lo=Math.min(w0,w1),hi=Math.max(w0,w1),q=(+v[2]||0)*(Math.abs(v[1]-v[0])/((hi-lo)||1));if(hi<=lo||!q)return;if(cl==='tun'){tun.v+=q*(hi-lo);tun.u=info.unit}
       L.forEach(b=>{const o=Math.min(hi,b.s1)-Math.max(lo,b.s0);if(o<=0)return;b.a[cl]=(b.a[cl]||0)+q*o/b.len;(b.t[cl]=b.t[cl]||new Set()).add(t._id);b.ta=b.ta||{};(b.ta[cl]=b.ta[cl]||{})[t._id]=((b.ta[cl]||{})[t._id]||0)+q*o/b.len;b.u=b.u||{};b.u[cl]=info.unit;used.add(t._id)})})});
   bins.sort((u,v)=>u.p-v.p);
   // layers and traubunn per bin
@@ -184,8 +184,8 @@ function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.
     if(a.tun)b.L.tun=[b.tb+a.tun/b.w,b.tb]});
   // constructions: blocks named with a K-number, or bridges, culverts, wildlife crossings and portals (by task or material name)
   const K=new Map(),kRe=/\bK\s?-?(\d{3})\b/i,tRe=t=>/vilt|fauna/.test(t)?'vilt':/kulvert|culvert|stikkrenne|rørgjennomf/.test(t)?'kulv':/\bbru\b|\bbro\b|bridge|\bbru[a-zæøå]/.test(t)?'bru':/portal/.test(t)?'port':null;
-  tpLeaves(A).forEach(t=>{if(keep&&!keep(t))return;const c=X.chain.find(c=>c.id===t.location);if(!c||ex.has(c.name))return;const nm=tpTaskName(t,get)||'',mn=get(t.material)?.name||'',n=nm.toLowerCase();
-    const st=(t.intervals||[]).flatMap(v=>[+v[0],+v[1]]).filter(isFinite);if(!st.length)return;const span=Math.max(...st)-Math.min(...st);
+  tpLeaves(A).forEach(t=>{if(keep&&!keep(t))return;const on=chOn(X,t.location),c=on?.c;if(!c||ex.has(c.name)||ex.has(on.name))return;const nm=tpTaskName(t,get)||'',mn=get(t.material)?.name||'',n=nm.toLowerCase();
+    const st=(t.intervals||[]).flatMap(v=>[+v[0],+v[1]]).filter(isFinite).map(on.f);if(!st.length)return;const span=Math.max(...st)-Math.min(...st);
     // by material only for short blocks (a «Bru» material on a task over the whole tunnel is not a bridge)
     const kn=nm.match(kRe),tyN=tRe(n),ty=tyN||(!/montasje|arbeid|rigg|sikring|komplett|mobil|slakk/.test(n)&&span<=Math.min(500,(c.s1-c.s0)*.3)&&tRe(mn.toLowerCase()));if(!kn&&!ty)return;
     // constructions are drawn as rectangles (blocks) in the plan; a line task (a tunnel drive, an excavation) is not one, even with a K-number
@@ -221,15 +221,15 @@ function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.
   // side roads joining the main line (Intersection in the file): crossing ones as a point at the junction, ones that run along the main line as a line under traubunn
   const sroads=[];if(!X.single){const near=(x,y)=>{let best=null;X.chain.forEach(c=>{const cl=c.l.cl;for(let i=1;i<cl.length;i++){const ax=cl[i-1][1],ay=cl[i-1][2],dx=cl[i][1]-ax,dy=cl[i][2]-ay,L2=dx*dx+dy*dy;let t=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
       const d=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(!best||d<best.d)best={d,c,st:cl[i-1][0]+(cl[i][0]-cl[i-1][0])*t,dir:Math.atan2(dy,dx)}}});return best};
-    [...A.by.values()].forEach(o=>{if(o._cls!=='domain__Intersection')return;const c=X.chain.find(c=>c.id===o.locationTo);const sl=MAP?.locById?.get(o.parent);if(!c||!sl||ex.has(sl.name)||X.chain.some(q=>q.id===sl.id)||sroads.some(q=>q.id===sl.id))return;
-      const p=X.pos(c.name,+o.stationTo);if(p==null)return;const w=Math.max(15,(+c.l.width||10)/2+10);let lo=Infinity,hi=-Infinity,along=0;
+    [...A.by.values()].forEach(o=>{if(o._cls!=='domain__Intersection')return;const on=chOn(X,o.locationTo),c=on?.c;const sl=MAP?.locById?.get(o.parent);if(!c||!sl||ex.has(sl.name)||chOn(X,sl.id)||sroads.some(q=>q.id===sl.id))return;
+      const p=X.pos(c.name,on.f(+o.stationTo));if(p==null)return;const w=Math.max(15,(+c.l.width||10)/2+10);let lo=Infinity,hi=-Infinity,along=0;
       if(sl.cl.length>1){const hits=sl.cl.map(q=>near(q[1],q[2])).filter(h=>h&&h.d<w);hits.forEach(h=>{const hp=X.pos(h.c.name,h.st);if(hp!=null){lo=Math.min(lo,hp);hi=Math.max(hi,hp)}});along=isFinite(lo)?hi-lo:0}
       sroads.push({name:sl.name,id:sl.id,p,lo:along>40?lo:p,hi:along>40?hi:p,along:along>40})})}
   // time span of the tasks in the profile (for the «I tid» slider)
   let tmin=Infinity,tmax=-Infinity;used.forEach(id=>{const t=get(id),t0=tpTime(t?.startTime),t1=tpTime(t?.finishTime);if(isFinite(t0))tmin=Math.min(tmin,t0);if(isFinite(t1))tmax=Math.max(tmax,t1)});
   // hauls (domain__Haul: parent = source task, destination = receiving task) with both ends placed on the line where possible
-  const hauls=[],ep=(id,st)=>{const t=get(id);if(!t)return null;const c=X.chain.find(c=>c.id===t.location),ln=c?c.name:get(t.location)?.name||'?';let p=null;
-    if(c&&!ex.has(c.name)){const s=isFinite(+st)&&st!==null&&st!==''?+st:(()=>{const v=(t.intervals||[]).flatMap(v=>[+v[0],+v[1]]).filter(isFinite);return v.length?(Math.min(...v)+Math.max(...v))/2:null})();p=s==null?null:X.pos(c.name,s)}
+  const hauls=[],ep=(id,st)=>{const t=get(id);if(!t)return null;const on=chOn(X,t.location),c=on?.c,ln=on?.tw?on.name:c?c.name:get(t.location)?.name||'?';let p=null;
+    if(c&&!ex.has(c.name)){const s=isFinite(+st)&&st!==null&&st!==''?+st:(()=>{const v=(t.intervals||[]).flatMap(v=>[+v[0],+v[1]]).filter(isFinite);return v.length?(Math.min(...v)+Math.max(...v))/2:null})();p=s==null?null:X.pos(c.name,on.f(s))}
     const sr=!c?sroads.find(r=>r.id===t.location):null;return {id,loc:ln,on:!!c,p,jp:sr?sr.p:null}};
   [...A.by.values()].forEach(o=>{if(o._cls!=='domain__Haul')return;const q=+o.quantity||0;if(q<=0)return;const st=get(o.parent),dt=get(o.destination);if(!st||!dt)return;if(keep&&!keep(st)&&!keep(dt))return;
     const s=ep(o.parent,o.sourceCenterStation),d=ep(o.destination,o.destinationCenterStation);if(!s||!d)return;if(!s.on&&!d.on)return;const sm=get(o.sourceMaterial??st.material);hauls.push({s,d,q,dist:+o.distance||0,u:sm?(M.get(sm.name)?.unit||''):''})});
@@ -364,8 +364,8 @@ function ppMapDraw(o){let c,d,W_,H_;if(o){if(!ppCtx||!MAP)return;({c,w:W_,h:H_,s
     try{drawTiles(g)}catch(e){}
     const line=(pts,col,lw,dash)=>{if(pts.length<2)return;g.beginPath();pts.forEach((p,i)=>i?g.lineTo(MX(p[0]),MY(p[1])):g.moveTo(MX(p[0]),MY(p[1])));g.setLineDash(dash||[]);g.strokeStyle=col;g.lineWidth=lw;g.stroke();g.setLineDash([])};
     g.lineCap='round';g.lineJoin='round';MAP.locs.forEach(l=>{if(l.poly.length>2){g.beginPath();l.poly.forEach((p,i)=>i?g.lineTo(MX(p[0]),MY(p[1])):g.moveTo(MX(p[0]),MY(p[1])));g.closePath();g.fillStyle='#8890a022';g.fill()}});
-    const chainIds=new Set(X.chain.map(c=>c.id));MAP.locs.forEach(l=>{if(l.cl.length>1&&!chainIds.has(l.id)){line(l.cl.map(p=>[p[1],p[2]]),'#ffffffcc',3.5);line(l.cl.map(p=>[p[1],p[2]]),'#7d8494',1.6)}});
-    X.chain.forEach(cc=>{line(cc.l.cl.map(p=>[p[1],p[2]]),'#ffffffcc',5);line(cc.l.cl.map(p=>[p[1],p[2]]),'#9aa0ab',3)});line(inV,'#ffffff',6.5);line(inV,'#14110f',3.5);
+    const chainIds=new Set([...X.chain.map(c=>c.id),...(X.chain.tw?.keys()||[])]);MAP.locs.forEach(l=>{if(l.cl.length>1&&!chainIds.has(l.id)){line(l.cl.map(p=>[p[1],p[2]]),'#ffffffcc',3.5);line(l.cl.map(p=>[p[1],p[2]]),'#7d8494',1.6)}});
+    [...X.chain.map(c=>c.l),...[...(X.chain.tw?.values()||[])].map(t=>t.l)].forEach(l=>{line(l.cl.map(p=>[p[1],p[2]]),'#ffffffcc',5);line(l.cl.map(p=>[p[1],p[2]]),'#9aa0ab',3)});line(inV,'#ffffff',6.5);line(inV,'#14110f',3.5);
     if(W)bins.forEach(x=>{const f=Object.values(x.fw||{}).some(v=>v>.01);if(f&&x.c.l.cl.length>1)line([at(x,x.p-x.len/2),at(x,x.p+x.len/2)],PPACC,6)});
     const selB=ppSelBody(bodies);if(selB)line(selB.bins.map(x=>at(x,x.p)),acc,7);
     // constructions (bridges, culverts, …) as short blocks on the line, so the kartblad shows where they are (Magnus)

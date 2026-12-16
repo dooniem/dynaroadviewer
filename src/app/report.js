@@ -50,10 +50,10 @@ function repBalance(r){const keep=repKeep(),X=repResolve(r),ra=X.areas,B=tpBalan
     const rows=[...g.rows,...(ra.length?[g.other]:[])],mx=Math.max(1,...rows.map(x=>Math.abs(x.bal)));
     const bar=b=>{const w=Math.min(50,Math.abs(b)/mx*50);return `<div class="dbar" aria-hidden="true">${w>.2?`<i class="${b>0?'pos':'neg'}" style="${b>0?'left:50%':'right:50%'};width:${w}%"></i>`:''}</div>`};
     const bal=b=>Math.abs(b)<.5?'<td class="n bal">0</td>':`<td class="n bal ${b>0?'pos':'neg'}">${b>0?'+':'−'}${rpN0(Math.abs(b))}<small>${b>0?'overskudd':'underskudd'}</small></td>`;
-    const line=(x,i,cls)=>{const k=gi+':'+i,open=repOpen.has(k),side=i>=0&&i<B.side.length?B.side[i]:[];const ex=x.mats.length>0;const addN=X.split&&i>=0&&ra[i]?new Set(ra[i].segs.filter(sg=>!(X.chain||[]).some(c=>c.name===sg.loc)).map(sg=>sg.loc)).size:0;
+    const line=(x,i,cls)=>{const k=gi+':'+i,open=repOpen.has(k),side=i>=0&&i<B.side.length?B.side[i]:[];const ex=x.mats.length>0;const addN=X.split&&i>=0&&ra[i]?new Set(ra[i].segs.filter(sg=>!sg.twin&&!(X.chain||[]).some(c=>c.name===sg.loc)).map(sg=>sg.loc)).size:0;
       let s=`<tr class="ar ${cls||''}" data-k="${k}" aria-expanded="${open}" ${ex?'tabindex="0"':''}><td class="nm"><span class="nmi">${ex?`<button class="tw" type="button" tabindex="-1" aria-hidden="true">${IC_TW}</button>`:'<span class="tw"></span>'}<span>${esc(x.name)}</span><small>${x.n} akt.${side.length?' · '+side.length+' sideveg'+(side.length===1?'':'er'):''}${addN?' · '+addN+' lagt til':''}</small></span></td><td class="n">${rpN0(x.cut)}</td><td class="n">${rpN0(x.fill)}</td><td class="n">${rpN0(x.need)}</td>${bal(x.bal)}<td>${bar(x.bal)}</td></tr>`;
       if(open){x.mats.forEach(m=>{s+=`<tr class="md"><td>${esc(m.name)}<span class="role">${m.role==='cut'?'skjæring':'fylling'} · faktor ${rpF2(m.f)}${m.unit&&m.unit!==(m.role==='cut'?'pfm3':fU)?' · '+esc(m.unit):''}</span></td><td class="n">${m.role==='cut'?rpN0(m.ref):''}</td><td class="n">${m.role==='fill'?rpN0(m.qty):''}</td><td class="n">${m.role==='fill'?rpN0(m.ref):''}</td><td class="n"></td><td></td></tr>`});
-        {const ar=i>=0?ra[i]:null,cn=new Set((X.chain||[]).map(c=>c.name)),segTxt=sg=>esc(sg.loc)+(sg.from===''&&sg.to===''?'':' '+(sg.from===''?'start':nb(+sg.from,0))+'–'+(sg.to===''?'slutt':nb(+sg.to,0)));
+        {const ar=i>=0?ra[i]:null,cn=new Set([...(X.chain||[]).map(c=>c.name),...[...(X.tw?.values()||[])].map(t=>t.name)]),segTxt=sg=>esc(sg.loc)+(sg.from===''&&sg.to===''?'':' '+(sg.from===''?'start':nb(+sg.from,0))+'–'+(sg.to===''?'slutt':nb(+sg.to,0)));
         const main=ar?ar.segs.filter(sg=>X.split&&cn.has(sg.loc)):[],added=ar?ar.segs.filter(sg=>!(X.split&&cn.has(sg.loc))):[];const ln=(t,v)=>`<tr class="md side"><td colspan="6"><b>${t}:</b> ${v}</td></tr>`;
         if(main.length)s+=ln('Hovedlinje',main.map(segTxt).join(', '));if(side.length)s+=ln('Sideveger',side.map(esc).join(', '));if(added.length)s+=ln(X.split?'Lagt til i området':'Strekninger',added.map(segTxt).join(', '))}if((i===-1||i===-3)&&x.locs?.length)s+=`<tr class="md side"><td colspan="6">Locations: ${x.locs.map(esc).join(', ')}</td></tr>`}
       return s};
@@ -206,7 +206,11 @@ $('#rpedit').onclick=()=>{repEditOn=!repEditOn;repDraw(true);if(repEditOn)$('#rp
 const RPC=['#2f6fdf','#e07b24','#2a9d6f','#c2408a','#7a5cd6','#b08a00','#1b9bb0','#d64545'];
 const rpCol=i=>i<0?'#9aa0ab':RPC[i%RPC.length];
 function repChain(){if(!TP)return [];if(!MAP||MAP.src!==TP)mapBuild();const m=MAP;if(!m)return [];const ml=m.main||mainLine(m);
-  return (ml.ids||[]).map(id=>{const l=m.locById.get(id);if(!l||l.cl.length<2)return null;return {id,name:l.name,l,rev:!!ml.rev?.get(id),s0:Math.min(l.s0,l.s1),s1:Math.max(l.s0,l.s1)}}).filter(Boolean)}
+  const ch=(ml.ids||[]).map(id=>{const l=m.locById.get(id);if(!l||l.cl.length<2)return null;return {id,name:l.name,l,rev:!!ml.rev?.get(id),s0:Math.min(l.s0,l.s1),s1:Math.max(l.s0,l.s1)}}).filter(Boolean);
+  // twins (parallel lanes) ride on their main-line location: tw = id → {c, l, name, f: twin station → main station, b: back}
+  ch.tw=new Map();(ml.tw||new Map()).forEach((t,id)=>{const c=ch.find(c=>c.id===t.ref),l=m.locById.get(id);if(c&&l)ch.tw.set(id,{c,l,id,name:l.name,f:s=>twMap(t.map,s),b:s=>twMap(t.map,s,true)})});return ch}
+// main-line location (or twin) of a location id: {c, f} with f mapping its stations onto c; null when not on the main line
+function chOn(X,id){const c=X.chain.find(c=>c.id===id);if(c)return {c,f:s=>s,tw:false};const t=X.tw?.get(id)||X.chain.tw?.get(id);return t?{c:t.c,f:t.f,tw:true,name:t.name}:null}
 function repResolve(r){if(!r.parts)return {areas:r.areas||[],skip:[],manual:true};const P=r.parts,ex=new Set(P.exclude||[]),ch=repChain();
   let base=0;ch.forEach(c=>{c.base=base;base+=c.s1-c.s0});const tot=base;
   const pos=(name,st)=>{const c=ch.find(c=>c.name===name);if(!c||st===''||st==null||!isFinite(+st))return null;const s=Math.max(c.s0,Math.min(c.s1,+st));return c.base+(c.rev?c.s1-s:s-c.s0)};
@@ -217,6 +221,7 @@ function repResolve(r){if(!r.parts)return {areas:r.areas||[],skip:[],manual:true
     if(isFinite(a))ch.forEach(c=>{if(ex.has(c.name))return;const lo=Math.max(a,c.base),hi=Math.min(b,c.base+c.s1-c.s0);if(hi-lo<=1e-6)return;
       const st=p=>c.rev?c.s1-(p-c.base):c.s0+(p-c.base),x=st(lo),y=st(hi),atS=lo<=c.base+1e-6,atE=hi>=c.base+c.s1-c.s0-1e-6,lowO=c.rev?atE:atS,highO=c.rev?atS:atE;
       segs.push({loc:c.name,from:lowO?'':Math.min(x,y),to:highO?'':Math.max(x,y)})});
+    ch.tw.forEach(t=>{if(ex.has(t.name)||ex.has(t.c.name))return;segs.filter(sg=>sg.loc===t.c.name).forEach(sg=>{const a=sg.from===''?-Infinity:t.b(+sg.from),b=sg.to===''?Infinity:t.b(+sg.to),s0=Math.min(t.l.s0,t.l.s1),s1=Math.max(t.l.s0,t.l.s1),lo=Math.max(s0,Math.min(a,b)),hi=Math.min(s1,Math.max(a,b));if(hi-lo<=1e-6)return;segs.push({loc:t.name,from:lo<=s0+1e-6?'':Math.round(lo*10)/10,to:hi>=s1-1e-6?'':Math.round(hi*10)/10,twin:t.c.name})})});
     (P.extra||[]).filter(e=>aidx(e.area)===i&&!ex.has(e.loc)).forEach(e=>segs.push({loc:e.loc,from:'',to:''}));
     areas.push({name:P.nm[AID[i]]||('Område '+AID[i]),aid:AID[i],segs,side:true,exclude:[...ex]})}
   const li=aidx(Math.min(...AID));
@@ -224,7 +229,7 @@ function repResolve(r){if(!r.parts)return {areas:r.areas||[],skip:[],manual:true
   const get=k=>TP.A.by.get(k),G=tpBalAreas(TP.A,areas),chainN=new Set(ch.map(c=>c.name)),xN=new Set((P.extra||[]).map(e=>e.loc)),loose=[];
   const reached=new Set([...G.segs.keys(),...G.whole.keys()].map(id=>get(id)?.name));
   [...new Set(tpLeaves(TP.A).map(t=>get(t.location)?.name).filter(Boolean))].sort((a,b)=>a.localeCompare(b,'nb',{numeric:true})).forEach(n=>{if(ex.has(n)||chainN.has(n)||xN.has(n)||reached.has(n))return;loose.push(n);areas[li].segs.push({loc:n,from:'',to:''})});
-  return {areas,skip:[...ex],chain:ch,cuts,bounds,tot,pos,split:true,loose,looseIdx:li,aidx}}
+  return {areas,skip:[...ex],chain:ch,tw:ch.tw,cuts,bounds,tot,pos,split:true,loose,looseIdx:li,aidx}}
 /* Stable area ids for «Del hovedlinja», so adding a split never renames or moves the areas you already have.
    P.ids = area id per main-line piece (line order), P.free = areas without main line, P.nm = {id:name}, P.order = split ids (line order) at last sync.
    A new split cuts one piece in two: the old area keeps the part next to its existing split, the new area gets the open end of the line
@@ -374,7 +379,7 @@ function repSplitEditor(r,box){const P=r.parts,X=repResolve(r),cat=tpUFCatalog(T
   const PB=$('#rpparts'),side=repLast?.B?.side||[];const loose=new Set(X.loose||[]);
   const chip=(n,ai,kind)=>`<span class="chip${kind==='off'?' off':''}" draggable="true" data-loc="${esc(n)}" title="${kind==='loose'?'Ingen kobling til hovedlinja: lagt her automatisk. Dra for å flytte.':kind==='off'?'Utelatt. Dra til et område eller klikk + for å ta med.':'Lagt her av deg. Dra for å flytte.'}"><span>${esc(n)}</span><button type="button" data-act="${kind==='off'?'in':'ex'}" aria-label="${kind==='off'?'Ta med':'Utelat'} ${esc(n)}">${kind==='off'?IC_P:IC_X}</button></span>`;
   X.areas.forEach((a,i)=>{const c=document.createElement('div');c.className='rpcard rppart';c.dataset.ai=i;
-    const mainSegs=a.segs.filter(s=>chainN.includes(s.loc)).map(s=>esc(s.loc)+(s.from===''&&s.to===''?'':' '+(s.from===''?'start':nb(+s.from,0))+'–'+(s.to===''?'slutt':nb(+s.to,0)))),mine=P.extra.filter(e=>X.aidx(e.area)===i).map(e=>e.loc).filter(n=>!P.exclude.includes(n)),lz=i===X.looseIdx?[...loose]:[];
+    const mainSegs=a.segs.filter(s=>chainN.includes(s.loc)||s.twin).map(s=>esc(s.loc)+(s.from===''&&s.to===''?'':' '+(s.from===''?'start':nb(+s.from,0))+'–'+(s.to===''?'slutt':nb(+s.to,0)))),mine=P.extra.filter(e=>X.aidx(e.area)===i).map(e=>e.loc).filter(n=>!P.exclude.includes(n)),lz=i===X.looseIdx?[...loose]:[];
     c.innerHTML=`<div class="rpch"><i class="dot" style="background:${rpCol(i)}"></i><input aria-label="Områdenavn" value="${esc(a.name)}">${i>=Math.max(1,nParts)?`<button class="btn ib" type="button" aria-label="Slett området" title="Slett området (locationene går tilbake til Område 1)">${IC_T}</button>`:''}</div>
       ${mainSegs.length?`<div class="rpsub2">Hovedlinje: ${mainSegs.join(', ')}</div>`:''}${(side[i]||[]).length?`<div class="rpsub2">Sideveger: ${side[i].map(esc).join(', ')}</div>`:''}
       <div class="rpchips">${mine.map(n=>chip(n,i,'mine')).join('')}${(rpLooseAll?lz:lz.slice(0,6)).map(n=>chip(n,i,'loose')).join('')}${lz.length>6?`<button type="button" class="btn rpmore">${rpLooseAll?'Vis færre':'Vis alle '+lz.length+' uten kobling'}</button>`:''}${lz.length>1?`<button type="button" class="btn rpexall" title="Flytt alle locations uten kobling til hovedlinja til «Utelatt». Du kan ta dem med igjen derfra.">Utelat alle ${lz.length} uten kobling</button>`:''}</div><input list="rpdl-loc" class="rpadd" placeholder="Legg til location …" aria-label="Legg til location i ${esc(a.name)}">`;

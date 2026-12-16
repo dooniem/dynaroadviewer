@@ -63,9 +63,9 @@ Functions: gBuild, gfit, gVisible, gTip, gdraw, gRowAt, gColEdge, gBarHit, gMenu
 Right-click menu, «Vis i kart», flips (speilvending) popover
 Functions: closeCm, geoOf, openCm, showInMap, useView, pset, syncMapFlip, flipSet, syncFlipAll, flRender
 
-## src/app/report.js (399 lines)
+## src/app/report.js (404 lines)
 Rapport tab: report list, balance table, editor, file reports, TSV, split map (rm*), «Del hovedlinja» editor
-Functions: rpNew, repKeep, repList, repSelect, repDraw, rpRef, rpViewB, repBalance, repChanged, repEditor, repSideChips, repImport, repExport, repFileOut, repColsMenu, repTSV, rpFold, repChain, repResolve, rpSyncIds, rmFit, rmAreaOf, rmDraw, rmPaint, rmLabel, rmSplits, rmSugg, rmNearChain, rmNearLoc, rmInBox, rmApply, rmBar, rmCtx, repSplitEditor, rpResetAsk, rpMove
+Functions: rpNew, repKeep, repList, repSelect, repDraw, rpRef, rpViewB, repBalance, repChanged, repEditor, repSideChips, repImport, repExport, repFileOut, repColsMenu, repTSV, rpFold, repChain, chOn, repResolve, rpSyncIds, rmFit, rmAreaOf, rmDraw, rmPaint, rmLabel, rmSplits, rmSugg, rmNearChain, rmNearLoc, rmInBox, rmApply, rmBar, rmCtx, repSplitEditor, rpResetAsk, rpMove
 
 ## src/app/report-export.js (96 lines)
 Rapport PDF pages and .xlsx writer
@@ -79,6 +79,6 @@ Functions: rpViews, rmColFn, repCurve, rcDraw, rpOffscreen, rcPaint
 Rapport: Masseprofil (terrain from Kartverket høydedata, volumes stacked into cut/fill bodies, traubunn)
 Functions: ppStep, ppCached, ppCachedRaw, ppSamples, ppFetch, ppBase, ppSingle, ppX, ppGetTerrain, ppBar, ppGeoOpen, ppCap, ppTerrain, ppDes, ppRoadFit, ppGeo, ppGeoOf, ppClass, ppModel, ppPerStart, ppPerAdd, ppPeriods, ppPerLabel, ppWin, ppActs, ppProg, ppTimeState, ppTimeBar, ppStOf, ppBodyLabel, ppAreaAt, ppHaulF, ppPairs, ppTaskName, ppArrows, ppKvMap, ppFlipSet, ppFlipped, ppSelBody, ppBodyTasks, ppSideRender, ppSelectTasks, ppMapDraw, ppTileLoaded, ppBodiesOf, ppDraw, ppBodyDone, ppPick
 
-## src/app/pip-setup.js (120 lines)
+## src/app/pip-setup.js (137 lines)
 Planoppsett (.planoppsett.json), main line, Kartpanel (PIP) on top of TL, startup
-Functions: setupOut, setupApply, toggleFlip, mainLine, fitWorld, pipFocus, nearTasks, pipHover, drawNorth, mlRender
+Functions: setupOut, setupApply, toggleFlip, clProj, twinOf, twMap, mlTwins, mainLine, mainLine0, fitWorld, pipFocus, nearTasks, pipHover, drawNorth, mlRender
