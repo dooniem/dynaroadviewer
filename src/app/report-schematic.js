@@ -39,7 +39,7 @@ function schPack(lane,lvl,sx,mg,bh,noOut){const its=lane.items,key=it=>lvl===1?i
   else{const by=new Map();its.forEach(it=>{const k=key(it);if(!by.has(k))by.set(k,[]);by.get(k).push(it)});
     by.forEach((arr,k)=>{let cur=null;arr.forEach(it=>{const x0=sx(it.t0),x1=Math.max(sx(it.t1),x0+3);if(cur&&x0<=cur.x1+8){cur.items.push(it);cur.x1=Math.max(cur.x1,x1)}else{cur={k,items:[it],x0,x1};out.push(cur)}})});
     out.forEach((g,i)=>{if(g.items.length===1){out[i]={it:g.items[0]};return}
-      const n=g.items.length,cnt=new Map();g.items.forEach(x=>cnt.set(x.color,(cnt.get(x.color)||0)+1));const col=[...cnt].sort((a,b)=>b[1]-a[1])[0][0];
+      const n=g.items.length,cnt=new Map();g.items.forEach(x=>cnt.set(x.color,(cnt.get(x.color)||0)+1));const mix=[...cnt].sort((a,b)=>b[1]-a[1]),col=mix[0][0];g.mix=mix;
       const mats=new Set(g.items.map(x=>x.k1));g.label=(lvl===3||!g.k?`${n} aktiviteter`:mats.size===1?`${[...mats][0]} · ${n}`:`${g.k}.x · ${n} (${mats.size} materialer)`);
       g.t0=Math.min(...g.items.map(x=>x.t0));g.t1=Math.max(...g.items.map(x=>x.t1));g.color=col;g.id='g:'+g.items[0].id;out[i]={grp:g}})}
   const fs=Math.max(9,Math.min(12,bh-3)),rows=[];mg.font=fs+'px Inter,sans-serif';
@@ -121,13 +121,16 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
     g.strokeStyle=line;g.beginPath();g.moveTo(SCH_LW-.5,y);g.lineTo(SCH_LW-.5,y+o.h);g.stroke();
     g.save();g.beginPath();g.rect(SCH_LW,y,pw+8,o.h);g.clip();g.textBaseline='middle';g.font=fs+'px Inter,sans-serif';
     o.P.forEach(p=>{const by=y+SCH_GAP+5+p.r*(bh+SCH_GAP);if(p.x1<SCH_LW-400||p.x0>W)return;const ids=p.it?[p.it.id]:p.g.items.map(i=>i.id),on=ids.some(id=>schSel.has(String(id))||hov.has(String(id)));
-      const col=p.it?p.it.color:p.g.color,lt=isLight(col);g.fillStyle=col;
+      const col=p.it?p.it.color:p.g.color;let lt=isLight(col);g.fillStyle=col;
       if(p.ms){g.beginPath();g.moveTo(p.x0,by+2);g.lineTo(p.x0+6,by+bh/2);g.lineTo(p.x0,by+bh-2);g.lineTo(p.x0-6,by+bh/2);g.closePath();g.fill();g.strokeStyle=lt?'#0006':'#0003';g.lineWidth=1;g.stroke()}
-      else{g.fillRect(p.x0,by,p.x1-p.x0,bh);g.strokeStyle=lt?'#0005':'#0002';g.lineWidth=1;g.strokeRect(p.x0+.5,by+.5,p.x1-p.x0-1,bh-1);
-        // groups: stacked look (a second edge) so they read as several activities
-        if(p.g){g.strokeStyle=lt?'#0004':'#fff8';g.beginPath();g.moveTo(p.x0+2,by+bh-2.5);g.lineTo(p.x1-2,by+bh-2.5);g.stroke();g.fillStyle=col;g.globalAlpha=.45;g.fillRect(p.x0+2,by+bh,p.x1-p.x0-4,2);g.globalAlpha=1}}
+      else if(p.g){// groups never look like a material (Magnus: read as steinfylling): neutral hatched box, the materials as a colour strip at the bottom
+        const w=p.x1-p.x0,sh=Math.max(3,Math.min(5,Math.round(bh*.25)));g.fillStyle=pan;g.fillRect(p.x0,by,w,bh);
+        g.save();g.beginPath();g.rect(p.x0,by,w,bh-sh);g.clip();g.strokeStyle=ink;g.globalAlpha=.16;g.lineWidth=1;g.beginPath();for(let hx=p.x0-bh;hx<p.x1;hx+=6){g.moveTo(hx,by+bh);g.lineTo(hx+bh,by)}g.stroke();g.restore();
+        const tot=p.g.items.length;let xx=p.x0;p.g.mix.forEach(([c,n])=>{const ww=w*n/tot;g.fillStyle=c;g.fillRect(xx,by+bh-sh,Math.max(.5,ww),sh);xx+=ww});
+        g.strokeStyle=ink;g.globalAlpha=.55;g.lineWidth=1;g.strokeRect(p.x0+.5,by+.5,w-1,bh-1);g.globalAlpha=1;lt=true}
+      else{g.fillRect(p.x0,by,p.x1-p.x0,bh);g.strokeStyle=lt?'#0005':'#0002';g.lineWidth=1;g.strokeRect(p.x0+.5,by+.5,p.x1-p.x0-1,bh-1)}
       if(on){g.strokeStyle=acc;g.lineWidth=2;g.strokeRect(p.x0-2,by-2,Math.max(4,p.x1-p.x0)+4,bh+4)}
-      if(p.tw){if(p.inside){g.fillStyle=lt?'#1b1d22':'#fff';g.textAlign='center';g.fillText(p.nm,(p.x0+p.x1)/2,by+bh/2+.5)}
+      if(p.tw){if(p.inside){g.fillStyle=p.g?ink:lt?'#1b1d22':'#fff';g.textAlign='center';if(p.g)g.font='600 '+fs+'px Inter,sans-serif';g.fillText(p.nm,(p.x0+p.x1)/2,by+(bh-(p.g?Math.max(3,Math.min(5,Math.round(bh*.25))):0))/2+.5);g.font=fs+'px Inter,sans-serif'}
         else{g.fillStyle=ink;g.textAlign='left';g.fillText(p.nm,p.x1+(p.ms?8:4),by+bh/2+.5)}}
       hits.push({x0:p.x0-(p.ms?6:0),x1:Math.max(p.x1+(p.ms?6:0),p.x0+4),y0:by,y1:by+bh,it:p.it,g:p.g})});g.restore()});
   schLay={hits,sx,pw,W,bh,lanes:lay.map(o=>({name:o.l.name,y:o.y,h:o.h,hid:!!o.hid}))};

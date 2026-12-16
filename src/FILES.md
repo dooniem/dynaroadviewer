@@ -79,7 +79,7 @@ Functions: rpViews, rmColFn, repCurve, rcDraw, rpOffscreen, rcPaint
 Rapport: Masseprofil (terrain from Kartverket høydedata, volumes stacked into cut/fill bodies, traubunn)
 Functions: ppStep, ppCached, ppCachedRaw, ppSamples, ppFetch, ppBase, ppSingle, ppX, ppGetTerrain, ppBar, ppKonOpen, ppGeoOpen, ppCap, ppWater, ppTerrain, ppDes, ppRoadFit, ppGeo, ppGeoOf, ppClass, ppModel, ppPerStart, ppPerAdd, ppPeriods, ppPerLabel, ppWin, ppActs, ppProg, ppTimeState, ppTimeBar, ppStOf, ppBodyLabel, ppAreaAt, ppHaulF, ppPairs, ppTaskName, ppArrows, ppKtMap, ppKtSet, ppKvMap, ppFlipSet, ppFlipped, ppSelBody, ppBodyTasks, ppSideRender, ppSelectTasks, ppMapDraw, ppTileLoaded, ppBodiesOf, ppDraw, ppBodyDone, ppPick
 
-## src/app/report-schematic.js (208 lines)
+## src/app/report-schematic.js (211 lines)
 
 Functions: schBuild, schCard, schGCard, schTicks, schTxW, schPack, schTLModel, schWith, schSrcFill, schDraw, schZoomY, schHit
 
