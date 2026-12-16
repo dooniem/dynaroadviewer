@@ -360,9 +360,10 @@ $('#rmfit').onclick=()=>{rmFit();rmDraw()};
       if(near){const s=P.splits[near.i];rmHov={kind:'split',x:near.x,y:near.y,del:true,label:'Klikk for å fjerne splitten ved pel '+nb(+s.st,1)+' · '+s.loc,i:near.i}}
       else{const h=rmNearChain(x,y);if(h){const sg=rmSugg().map(s=>({...s,d:Math.hypot(...[0,1].map(k=>rmS(s.x,s.y)[k]-[x,y][k]))})).filter(s=>s.d<14).sort((a,b)=>a.d-b.d)[0];
         rmHov=sg?{kind:'split',x:sg.x,y:sg.y,snap:true,loc:sg.loc,st:sg.st,label:sg.label+' · pel '+nb(sg.st,1)}:{kind:'split',x:h.x,y:h.y,loc:h.c.name,st:Math.round(h.st),label:'Splitt ved pel '+nb(Math.round(h.st),0)+' · '+h.c.name}}}}
-    else if(rmTool){const l=rmNearLoc(x,y);if(l){const P=repLast.r.parts,ex=(P.exclude||[]).includes(l.name),ch=repLast.X.chain.some(c=>c.id===l.id);
-      const nAll=rmNearAll(x,y).length;rmHov={kind:'loc',id:l.id,label:l.name+(ex?' · utelatt':'')+(rmTool==='add'&&ch?' · hovedlinje (deles med splitter)':'')+(nAll>1?` · ${nAll} linjer her, klikk for å velge`:'')}}}
-    c.style.cursor=rmHov?'pointer':!rmTool||rmTool==='split'?'grab':'crosshair';rmDraw()});
+    else{const l=rmNearLoc(x,y);if(l){const P=repLast.r.parts,ex=(P.exclude||[]).includes(l.name),ch=repLast.X.chain.some(c=>c.id===l.id);
+      if(!rmTool){const ai=rmAreaOf().get(l.id),nAll=rmNearAll(x,y).length;rmHov={kind:'loc',id:l.id,label:l.name+(ex?' · utelatt':ch?' · hovedlinje':ai!=null&&ai>=0?' · '+(repLast.X.areas[ai]?.name||''):' · ikke i område')+(nAll>1?` · +${nAll-1} til her`:'')}}else{
+      const nAll=rmNearAll(x,y).length;rmHov={kind:'loc',id:l.id,label:l.name+(ex?' · utelatt':'')+(rmTool==='add'&&ch?' · hovedlinje (deles med splitter)':'')+(nAll>1?` · ${nAll} linjer her, klikk for å velge`:'')}}}}
+    c.style.cursor=rmHov&&rmTool?'pointer':!rmTool||rmTool==='split'?'grab':'crosshair';rmDraw()});
   c.addEventListener('pointerup',e=>{const d=rmDrag;rmDrag=null;if(!d)return;const r=rpGet();if(!r?.parts){rmDraw();return}
     if(d.box){rmApply(rmInBox(d.x0,d.y0,d.x1,d.y1));return}if(d.moved||d.mid||e.shiftKey){rmDraw();return}
     if(rmTool==='split'&&rmHov?.kind==='split'){const P=r.parts;P.splits=P.splits||[];if(rmHov.del)P.splits.splice(rmHov.i,1);else P.splits.push({loc:rmHov.loc,st:Math.round(rmHov.st*10)/10});rmHov=null;repChanged(true);return}

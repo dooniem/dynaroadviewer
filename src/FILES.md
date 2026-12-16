@@ -63,7 +63,7 @@ Functions: gBuild, gfit, gVisible, gTip, gdraw, gRowAt, gColEdge, gBarHit, gMenu
 Right-click menu, «Vis i kart», flips (speilvending) popover
 Functions: closeCm, geoOf, openCm, showInMap, useView, pset, syncMapFlip, flipSet, syncFlipAll, flRender
 
-## src/app/report.js (450 lines)
+## src/app/report.js (451 lines)
 Rapport tab: report list, balance table, editor, file reports, TSV, split map (rm*), «Del hovedlinja» editor
 Functions: rpFits, rpNew, repKeep, repList, repSelect, repDraw, rpRef, rpViewB, repBalance, rpUndoInit, rpUndoRec, rpUndoGo, repChanged, repEditor, repSideChips, repImport, repExport, repFileOut, repColsMenu, repTSV, rpFold, repChain, chOn, repResolve, rpSyncIds, rmFit, rmAreaOf, rmDraw, rmPaint, rmLabel, rmSplits, rmSugg, rmNearChain, rmNearAll, rmPick, rmNearLoc, rmInBox, rmApply, rmBar, rmCtx, repSplitEditor, rpResetAsk, rpMove
 
