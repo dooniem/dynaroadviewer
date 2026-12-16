@@ -4,7 +4,7 @@
    schematic skråstrek of the main line. Hover links the two panels; click = mark, click on a group = zoom in to it,
    double click = show in the Time-location tab. ---------- */
 let schV=null,schTL=store.get('dv-schtl')!=='0',schHov=null,schSel=new Set(),schData=null,schLay=null,schTLH=+store.get('dv-schtlh')||260,
-  schBH=+store.get('dv-schbh')||18,schGrp=store.get('dv-schgrp')||'auto',schSrc=null,schT=null,schTLv=null;
+  schBH=+store.get('dv-schbh')||18,schFitH=store.get('dv-schfit')!=='0',schSK=store.get('dv-schsk')!=='0',schSKH=+store.get('dv-schskh')||200,schTW=new Map(),schGrp=store.get('dv-schgrp')||'auto',schSrc=null,schT=null,schTLv=null;
 const SCH_LW=168,SCH_GAP=4;
 function schBuild(){const L=repLast;if(!L?.X||!TP)return null;const key=[L.r?.id,TP.fl?.rep||'',JSON.stringify(L.X.areas.map(a=>a.segs))].join('#');
   if(schData&&schData.src===L&&schData.key===key)return schData;
@@ -33,6 +33,7 @@ function schGCard(g){const u=new Set(g.items.map(i=>i.r.unit||'')),q=g.items.red
 function schTicks(a,b,w){const span=b-a,days=span/DAY,pxd=w/Math.max(1,days);return pxd>18?'d':pxd>3?'w':pxd>.9?'m':pxd>.25?'q':'y'}
 // grouping levels: 0 none, 1 same material, 2 same material code (25, 22 …), 3 everything in the lane; touching boxes merge
 const SCH_LVL=['enkeltaktiviteter','gruppert per materiale','gruppert per materialgruppe','gruppert per område og tid'];
+function schTxW(mg,fs,t){const k=fs+'|'+t;let w=schTW.get(k);if(w==null){if(schTW.size>20000)schTW.clear();mg.font=fs+'px Inter,sans-serif';w=mg.measureText(t).width+10;schTW.set(k,w)}return w}
 function schPack(lane,lvl,sx,mg,bh){const its=lane.items,key=it=>lvl===1?it.k1:lvl===2?it.k2:'',out=[];
   if(!lvl)its.forEach(it=>out.push({it}));
   else{const by=new Map();its.forEach(it=>{const k=key(it);if(!by.has(k))by.set(k,[]);by.get(k).push(it)});
@@ -42,11 +43,11 @@ function schPack(lane,lvl,sx,mg,bh){const its=lane.items,key=it=>lvl===1?it.k1:l
       const mats=new Set(g.items.map(x=>x.k1));g.label=(lvl===3||!g.k?`${n} aktiviteter`:mats.size===1?`${[...mats][0]} · ${n}`:`${g.k}.x · ${n} (${mats.size} materialer)`);
       g.t0=Math.min(...g.items.map(x=>x.t0));g.t1=Math.max(...g.items.map(x=>x.t1));g.color=col;g.id='g:'+g.items[0].id;out[i]={grp:g}})}
   const fs=Math.min(12,bh-5),rows=[];mg.font=fs+'px Inter,sans-serif';
-  const P=out.map(o=>{const it=o.it,g=o.grp,nm=it?it.name:g.label,x0=sx(it?it.t0:g.t0),ms=it?.ms,x1=ms?x0:Math.max(sx(it?it.t1:g.t1),x0+3),tw=bh>=11?mg.measureText(nm).width+10:0,inside=!ms&&x1-x0>=tw,e=inside?x1:x1+(ms?8:4)+tw;
+  const P=out.map(o=>{const it=o.it,g=o.grp,nm=it?it.name:g.label,x0=sx(it?it.t0:g.t0),ms=it?.ms,x1=ms?x0:Math.max(sx(it?it.t1:g.t1),x0+3),tw=bh>=11?schTxW(mg,fs,nm):0,inside=!ms&&x1-x0>=tw,e=inside?x1:x1+(ms?8:4)+tw;
     return {it,g,nm,x0,x1,tw,inside,e,ms}}).sort((a,b)=>a.x0-b.x0);
   P.forEach(p=>{let r=rows.findIndex(end=>end<p.x0-3);if(r<0){r=rows.length;rows.push(p.e)}else rows[r]=p.e;p.r=r});return {P,n:Math.max(1,rows.length)}}
 // the Time-location panel: its own model (layout/location + Rapport filter) and view, drawn by the TL tab's draw() with swapped state
-function schTLModel(){const id=schSrc||lsel.value;if(id==='__sch')return null;const key=id+'#'+(TP.fl?.rep||'')+'#'+[...flipSet()].join(',');
+function schTLModel(){const id=schSrc&&schSrc!=='__sch'?schSrc:lsel.value;const key=id+'#'+(TP.fl?.rep||'')+'#'+[...flipSet()].join(',');
   if(schT&&schT.key===key&&schT.tp===TP)return schT;
   const m=tpBuild(TP.A,id,TP.fl?.rep||'',{flip:flipSet(),flipAll:flipSet().has('layout:'+id)}),r=norm(m);
   const keep=schT&&schT.tp===TP&&schT.id===id;schT={key,id,tp:TP,P:r.p,ext:r.ext,view:keep?schT.view:{...r.ext}};return schT}
@@ -55,12 +56,16 @@ function schWith(c,w,h,fn){const S=schT,sv={ctx,W,H,dpr,view,hover,sel,P,ext},ss
   S.P.activities.forEach(a=>{if(ids.has(String(a.id)))selSet.set(a.id,a)});
   try{return fn()}finally{S.view=view;({ctx,W,H,dpr,view,hover,sel,P,ext}=sv);selSet.clear();ss.forEach((v,k)=>selSet.set(k,v))}}
 function schSrcFill(){const s=$('#schsrc');if(!s||!TP)return;const cur=schSrc||lsel.value;
-  s.innerHTML=`<option value="__sch">Skjematisk skråstrek (hovedlinja)</option>`+lsel.innerHTML;s.value=cur;if(s.value!==cur)s.value=lsel.value}
+  s.innerHTML=lsel.innerHTML;s.value=cur;if(s.value!==cur)s.value=lsel.value}
 function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBuild();if(!D)return;
   if(!schV||schV.k!==D.key){const pad=(D.t[1]-D.t[0])*.02||DAY*7;schV={k:D.key,a:D.t[0]-pad,b:D.t[1]+pad}}
   if($('#schsrc').dataset.tp!==String(TP.file)+lsel.innerHTML.length){schSrcFill();$('#schsrc').dataset.tp=String(TP.file)+lsel.innerHTML.length}
-  const src=schSrc||lsel.value,isSch=src==='__sch',hasPanel=isSch?D.tl.length>0:true;
-  $('#schtlw').hidden=!schTL||!hasPanel;$('#schgrip').hidden=!schTL||!hasPanel;$('#schtlw').style.height=schTLH+'px';$('#schsrc').hidden=!schTL;
+  const hasSK=schSK&&D.tl.length>0;
+  // the panels never take more than ~55 % of the height, so the boxes keep room to show the whole plan
+  const room=$('#rpschw').clientHeight-$('#rpschbar').offsetHeight-36-24,pk=Math.min(1,room*.55/Math.max(1,(schTL?schTLH:0)+(hasSK?schSKH:0))),tlH=Math.max(80,Math.round(schTLH*pk)),skH=Math.max(80,Math.round(schSKH*pk));
+  $('#schtlw').hidden=!schTL;$('#schgrip').hidden=!schTL;$('#schtlw').style.height=tlH+'px';$('#schsrc').hidden=!schTL;
+  $('#schskw').hidden=!hasSK;$('#schskgrip').hidden=!hasSK;$('#schskw').style.height=skH+'px';
+  $('#schskb').classList.toggle('on',schSK);$('#schskb').setAttribute('aria-pressed',schSK);$('#schskb').disabled=!D.tl.length;$('#schskb').title=D.tl.length?'Skjematisk skråstrek for hovedlinja, med samme tidsakse som boksene':'Ingen aktiviteter på hovedlinja';
   $('#schtlb').classList.toggle('on',schTL);$('#schtlb').setAttribute('aria-pressed',schTL);$('#schtlb').title='Vis Time-location over boksene (velg layout eller location i lista ved siden av)';
   const ink=css('--ink'),mute=css('--mute'),line=css('--line'),bg=css('--bg'),pan=css('--panel'),acc=css('--acc'),d=devicePixelRatio||1;
   const fit=(c,h)=>{const W=Math.floor(c.parentElement.clientWidth);if(W<60)return null;if(c.width!==Math.round(W*d)||c.height!==Math.round(h*d)){c.width=Math.round(W*d);c.height=Math.round(h*d)}c.style.width=W+'px';c.style.height=h+'px';const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,h);return {g,W}};
@@ -72,25 +77,31 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
       if(lab)lab(dt,x,kind);if(kind==='y')dt.setFullYear(dt.getFullYear()+1);else if(kind==='q')dt.setMonth(dt.getMonth()+3);else dt.setMonth(dt.getMonth()+1)}g.restore()};
   // swimlanes: choose the least grouping that fits the available height (automatic: up to material group, then scroll;
   // «per område og tid» only when chosen, it can swallow a whole lane), pack greedily in rows
-  const lc=$('#schl'),hits=[],mg=lc.getContext('2d'),bh=schBH,LH=k=>k*(bh+SCH_GAP)+SCH_GAP+10,avail=Math.max(120,$('#schlw').clientHeight-2);
-  let lvl=schGrp==='auto'?0:+schGrp,lay;
-  for(;;){lay=D.lanes.map(l=>({l,...schPack(l,lvl,sx,mg,bh)}));const tot=lay.reduce((s,o)=>s+Math.max(46,LH(o.n)),0);if(schGrp!=='auto'||tot<=avail||lvl>=2)break;lvl++}
-  $('#schlvl').textContent=D.lanes.reduce((s,l)=>s+l.items.length,0)+' aktiviteter, '+SCH_LVL[lvl];
+  // «tilpass høyden» (default, and «Vis hele»): the least grouping and the largest rows that fit without a scrollbar;
+  // auto grouping goes material → material group with rows ≥ 12 px, then «område og tid» with rows down to 8 px
+  const lc=$('#schl'),hits=[],mg=lc.getContext('2d'),avail=Math.max(60,$('#schlw').clientHeight-2),LMIN=30;
+  const tryL=(lvl,bh)=>{const LH=k=>k*(bh+SCH_GAP)+SCH_GAP+10,lay=D.lanes.map(l=>({l,...schPack(l,lvl,sx,mg,bh)})),tot=lay.reduce((s,o)=>s+Math.max(LMIN,LH(o.n)),0);return {lay,tot,lvl,bh,LH}};
+  let best=null;const lv=schGrp==='auto'?[0,1,2]:[+schGrp];
+  if(schFitH){const BHS=[18,16,14,12];outer:for(const l of lv)for(const b of BHS){const r=tryL(l,b);if(r.tot<=avail){best=r;break outer}}
+    if(!best)for(const b of [18,16,14,12,10,8,6]){const r=tryL(schGrp==='auto'?3:+schGrp,b);best=r;if(r.tot<=avail)break}}
+  else{for(const l of lv){best=tryL(l,schBH);if(best.tot<=avail)break}}
+  let {lay,lvl,bh,LH}=best;
+  $('#schlvl').textContent=D.lanes.reduce((s,l)=>s+l.items.length,0)+' aktiviteter, '+SCH_LVL[lvl]+(best.tot>avail?' · rull for resten':'');
   // time axis: years above, months (or quarters) below
   {const g=f0.g;g.fillStyle=bg;g.fillRect(0,0,W,36);g.font='600 12px Inter,sans-serif';g.textBaseline='middle';const MN=['jan','feb','mar','apr','mai','jun','jul','aug','sep','okt','nov','des'];
     grid(g,0,36,(dt,x,kind)=>{g.fillStyle=ink;g.textAlign='left';if(dt.getMonth()===0){g.font='600 12px Inter,sans-serif';g.fillText(String(dt.getFullYear()),x+4,10)}
       const nx=sx(new Date(dt.getFullYear(),dt.getMonth()+(kind==='q'?3:1),1).getTime())-x;if(kind!=='y'&&nx>22){g.font='11px Inter,sans-serif';g.fillStyle=mute;g.fillText(kind==='q'?'K'+(Math.floor(dt.getMonth()/3)+1):nx>30?MN[dt.getMonth()]:MN[dt.getMonth()][0].toUpperCase(),x+4,27)}});
     const y0=new Date(schV.a).getFullYear();if(sx(new Date(y0+1,0,1).getTime())-SCH_LW>40){g.font='600 12px Inter,sans-serif';g.fillStyle=ink;g.textAlign='left';g.fillText(String(y0),SCH_LW+4,10)}
     g.strokeStyle=line;g.beginPath();g.moveTo(0,35.5);g.lineTo(W,35.5);g.stroke()}
-  let H=0;lay.forEach(o=>{o.y=H;o.h=Math.max(46,LH(o.n));H+=o.h});H=Math.min(H,30000);
+  let H=0;lay.forEach(o=>{o.y=H;o.h=Math.max(LMIN,LH(o.n));H+=o.h});H=Math.min(H,30000);
   const f1=fit(lc,Math.max(H,10));if(!f1)return;const g=f1.g,hov=new Set((schHov?.ids||[]).map(String)),fs=Math.min(12,bh-5);
   lay.forEach((o,li)=>{const y=o.y;g.fillStyle=li%2?pan:bg;g.globalAlpha=li%2?.45:1;g.fillRect(0,y,W,o.h);g.globalAlpha=1});
   grid(g,0,H);
   // hovered time span from the Time-location panel
   if(schHov?.t){g.fillStyle=acc;g.globalAlpha=.08;g.fillRect(sx(schHov.t[0]),0,Math.max(2,sx(schHov.t[1])-sx(schHov.t[0])),H);g.globalAlpha=1}
   lay.forEach(o=>{const y=o.y;g.strokeStyle=line;g.beginPath();g.moveTo(0,y+o.h-.5);g.lineTo(W,y+o.h-.5);g.stroke();
-    g.fillStyle=o.l.col;g.fillRect(0,y+1,4,o.h-2);g.fillStyle=ink;g.font='600 12.5px Inter,sans-serif';g.textAlign='left';g.textBaseline='top';let nm=o.l.name;while(nm.length>3&&g.measureText(nm).width>SCH_LW-22)nm=nm.slice(0,-2);g.fillText(nm===o.l.name?nm:nm+'…',12,y+8);
-    g.fillStyle=mute;g.font='11.5px Inter,sans-serif';g.fillText(o.l.items.length+' aktiviteter',12,y+25);g.strokeStyle=line;g.beginPath();g.moveTo(SCH_LW-.5,y);g.lineTo(SCH_LW-.5,y+o.h);g.stroke();
+    g.fillStyle=o.l.col;g.fillRect(0,y+1,4,o.h-2);g.fillStyle=ink;g.font='600 12.5px Inter,sans-serif';g.textAlign='left';g.textBaseline='top';let nm=o.l.name;while(nm.length>3&&g.measureText(nm).width>SCH_LW-22)nm=nm.slice(0,-2);const cmp=o.h<46;if(cmp){const cn=' · '+o.l.items.length;while(nm.length>3&&g.measureText(nm+cn).width>SCH_LW-22)nm=nm.slice(0,-2)}g.fillText((nm===o.l.name?nm:nm+'…'),12,y+(cmp?Math.max(4,o.h/2-7):8));
+    g.fillStyle=mute;g.font='11.5px Inter,sans-serif';if(cmp){g.textAlign='right';g.fillText(String(o.l.items.length),SCH_LW-8,y+Math.max(4,o.h/2-7));g.textAlign='left'}else g.fillText(o.l.items.length+' aktiviteter',12,y+25);g.strokeStyle=line;g.beginPath();g.moveTo(SCH_LW-.5,y);g.lineTo(SCH_LW-.5,y+o.h);g.stroke();
     g.save();g.beginPath();g.rect(SCH_LW,y,pw+8,o.h);g.clip();g.textBaseline='middle';g.font=fs+'px Inter,sans-serif';
     o.P.forEach(p=>{const by=y+SCH_GAP+5+p.r*(bh+SCH_GAP);if(p.x1<SCH_LW-400||p.x0>W)return;const ids=p.it?[p.it.id]:p.g.items.map(i=>i.id),on=ids.some(id=>schSel.has(String(id))||hov.has(String(id)));
       const col=p.it?p.it.color:p.g.color,lt=isLight(col);g.fillStyle=col;
@@ -102,15 +113,14 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
       if(p.tw){if(p.inside){g.fillStyle=lt?'#1b1d22':'#fff';g.textAlign='center';g.fillText(p.nm,(p.x0+p.x1)/2,by+bh/2+.5)}
         else{g.fillStyle=ink;g.textAlign='left';g.fillText(p.nm,p.x1+(p.ms?8:4),by+bh/2+.5)}}
       hits.push({x0:p.x0-(p.ms?6:0),x1:Math.max(p.x1+(p.ms?6:0),p.x0+4),y0:by,y1:by+bh,it:p.it,g:p.g})});g.restore()});
-  schLay={hits,sx,pw,W};
-  if(!schTL||!hasPanel)return;
-  const c=$('#schtl');
-  if(!isSch){// real Time-location of the chosen layout/location; hovered box → its time span as a band
-    const S=schTLModel(),w=Math.floor(c.parentElement.clientWidth),h=schTLH;if(!S||w<60)return;c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.width=w+'px';c.style.height=h+'px';
+  schLay={hits,sx,pw,W,bh};
+  if(schTL){const c=$('#schtl');// real Time-location of the chosen layout/location; hovered box → its time span as a band
+    const S=schTLModel(),w=Math.floor(c.parentElement.clientWidth),h=tlH;if(!S||w<60)return;c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.width=w+'px';c.style.height=h+'px';
     schWith(c,w,h,()=>{draw();const tt=schHov?.tl;if(tt){ctx.save();ctx.setTransform(d,0,0,d,0,0);ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();ctx.fillStyle=acc;ctx.globalAlpha=.1;const y0=Y(tt[0]),y1=Y(tt[1]);ctx.fillRect(M.l,y0,W,Math.max(2,y1-y0));ctx.globalAlpha=.6;ctx.strokeStyle=acc;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(M.l,y0+.5);ctx.lineTo(W,y0+.5);ctx.moveTo(M.l,y1-.5);ctx.lineTo(W,y1-.5);ctx.stroke();ctx.restore()}});
-    schLay.tlReal=true;return}
+  }
+  if(!hasSK)return;const c=$('#schsk');
   // schematic skråstrek: main line top→bottom (area bands from the split), the same time axis as the boxes
-  const f2=fit(c,schTLH);if(!f2)return;{const g=f2.g,h=schTLH,XB=D.X,tot=XB.tot||1,t=8,ph=h-16,sy=p=>t+p/tot*ph;g.fillStyle=bg;g.fillRect(0,0,W,h);
+  const f2=fit(c,skH);if(!f2)return;{const g=f2.g,h=skH,XB=D.X,tot=XB.tot||1,t=8,ph=h-16,sy=p=>t+p/tot*ph;g.fillStyle=bg;g.fillRect(0,0,W,h);
     const bnd=D.areas.split?D.areas.bounds:null;if(bnd)for(let i=0;i<bnd.length-1;i++){const y0=sy(bnd[i]),y1=sy(bnd[i+1]);g.fillStyle=rpCol(i);g.globalAlpha=.07;g.fillRect(SCH_LW,y0,pw,y1-y0);g.globalAlpha=1;g.fillStyle=rpCol(i);g.fillRect(SCH_LW-6,y0+1,3,Math.max(1,y1-y0-2));
       g.font='600 11.5px Inter,sans-serif';g.textAlign='right';g.textBaseline='middle';if(y1-y0>14){let nm=D.areas.areas[i]?.name||'';while(nm.length>3&&g.measureText(nm).width>SCH_LW-24)nm=nm.slice(0,-2);g.fillText(nm,SCH_LW-12,(y0+y1)/2)}
       if(i){g.strokeStyle=rpCol(i);g.setLineDash([4,3]);g.beginPath();g.moveTo(SCH_LW,Math.round(y0)+.5);g.lineTo(SCH_LW+pw,Math.round(y0)+.5);g.stroke();g.setLineDash([])}}
@@ -122,7 +132,8 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
       if(s.blk){const y0=sy(Math.min(s.pa,s.pb)),y1=sy(Math.max(s.pa,s.pb));g.globalAlpha=.35;g.fillRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0));g.globalAlpha=1;g.lineWidth=on?2.5:1;g.strokeRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0))}
       else{g.lineWidth=on?4:2;g.beginPath();g.moveTo(x0,sy(s.pa));g.lineTo(Math.max(x1,x0+1),sy(s.pb));g.stroke()}
       if(on){g.strokeStyle=acc;g.globalAlpha=.35;g.lineWidth=9;g.beginPath();if(s.blk)g.strokeRect(x0,sy(Math.min(s.pa,s.pb)),Math.max(2,x1-x0),Math.max(2,Math.abs(sy(s.pb)-sy(s.pa))));else{g.moveTo(x0,sy(s.pa));g.lineTo(Math.max(x1,x0+1),sy(s.pb));g.stroke()}g.globalAlpha=1}
-      tlh.push({s,x0,x1,y0:sy(s.pa),y1:sy(s.pb)})});g.restore();schLay.tl=tlh;schLay.tlReal=false}}
+      tlh.push({s,x0,x1,y0:sy(s.pa),y1:sy(s.pb)})});g.restore();schLay.tl=tlh}}
+function schZoomY(k){schBH=Math.round(Math.max(6,Math.min(48,(schFitH?(schLay?.bh||schBH):schBH)*k))*2)/2;schFitH=false;store.set('dv-schfit','0');store.set('dv-schbh',String(schBH));schDraw()}
 function schHit(kind,x,y){if(!schLay)return null;if(kind==='l'){const h=schLay.hits.find(h=>x>=h.x0-2&&x<=h.x1+2&&y>=h.y0-2&&y<=h.y1+2);return h?(h.it||{grp:h.g}):null}
   let best=null,bd=7;(schLay.tl||[]).forEach(h=>{let d;if(h.s.blk){const ya=Math.min(h.y0,h.y1),yb=Math.max(h.y0,h.y1);d=x>=h.x0-2&&x<=Math.max(h.x1,h.x0+2)+2&&y>=ya-2&&y<=yb+2?0:99}
     else{const dx=h.x1-h.x0,dy=h.y1-h.y0,L2=dx*dx+dy*dy;let u=L2?((x-h.x0)*dx+(y-h.y0)*dy)/L2:0;u=Math.max(0,Math.min(1,u));d=Math.hypot(h.x0+u*dx-x,h.y0+u*dy-y)}if(d<bd){bd=d;best=h.s.it}});return best}
@@ -130,24 +141,25 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
 {const tip=()=>schTip();let drag=null;
   // boxes + time axis (and the schematic skråstrek): wheel = zoom time, Shift+wheel = row height, drag = pan time
   const bind=(c,kind)=>{
-    c.addEventListener('wheel',e=>{if(!schV||!schLay)return;if(kind==='t'&&schLay.tlReal)return;e.preventDefault();const r=c.getBoundingClientRect(),x=e.clientX-r.left;
-      if(e.shiftKey&&kind!=='t'){const k=Math.exp(-(e.deltaY||e.deltaX)*.002);schBH=Math.round(Math.max(8,Math.min(40,schBH*k))*2)/2;store.set('dv-schbh',String(schBH));schDraw();return}
+    c.addEventListener('wheel',e=>{if(!schV||!schLay)return;e.preventDefault();const r=c.getBoundingClientRect(),x=e.clientX-r.left;
+      if(e.shiftKey||e.altKey){if(kind==='s'){const k=Math.exp((e.deltaY||e.deltaX)*.0015);schSKH=Math.round(Math.max(90,Math.min(innerHeight*.7,schSKH/k)));store.set('dv-schskh',String(schSKH));schDraw();return}
+        schZoomY(Math.exp(-(e.deltaY||e.deltaX)*.002));return}
       const f=(x-SCH_LW)/schLay.pw,tm=schV.a+f*(schV.b-schV.a),k=Math.exp((e.deltaY||e.deltaX)*.0015),span=Math.max(DAY*7,Math.min((schData.t[1]-schData.t[0])*3,(schV.b-schV.a)*k));schV.a=tm-f*span;schV.b=schV.a+span;schDraw()},{passive:false});
-    c.addEventListener('pointerdown',e=>{if(e.button||(kind==='t'&&schLay?.tlReal))return;drag={x:e.clientX,a:schV.a,b:schV.b,moved:false}});
-    c.addEventListener('pointermove',e=>{if(kind==='t'&&schLay?.tlReal)return;const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
+    c.addEventListener('pointerdown',e=>{if(e.button)return;drag={x:e.clientX,a:schV.a,b:schV.b,moved:false}});
+    c.addEventListener('pointermove',e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;
       if(drag&&(e.buttons&1)){const dx=e.clientX-drag.x;if(Math.abs(dx)>3)drag.moved=true;if(drag.moved){const dt=dx/schLay.pw*(drag.b-drag.a);schV.a=drag.a-dt;schV.b=drag.b-dt;tip().style.display='none';schDraw();return}}
       const h=x>SCH_LW?schHit(kind,x,y):null,g=h?.grp,it=g?null:h,key=g?g.id:it?String(it.id):null;
       if(key!==(schHov?.key||null)){schHov=key?{key,ids:g?g.items.map(i=>i.id):[it.id],tl:g?[g.t0,g.t1]:[it.t0,it.t1]}:null;schDraw()}c.style.cursor=h?'pointer':x>SCH_LW?'grab':'';
       const T=tip();if(h){T.innerHTML=g?schGCard(g):schCard(it);schPlace(T,e)}else T.style.display='none'});
-    c.addEventListener('pointerleave',()=>{if(kind==='t'&&schLay?.tlReal)return;tip().style.display='none';if(schHov){schHov=null;schDraw()}});
-    c.addEventListener('pointerup',e=>{if(kind==='t'&&schLay?.tlReal)return;const d0=drag;drag=null;if(d0?.moved)return;const r=c.getBoundingClientRect(),h=schHit(kind,e.clientX-r.left,e.clientY-r.top);
+    c.addEventListener('pointerleave',()=>{tip().style.display='none';if(schHov){schHov=null;schDraw()}});
+    c.addEventListener('pointerup',e=>{const d0=drag;drag=null;if(d0?.moved)return;const r=c.getBoundingClientRect(),h=schHit(kind,e.clientX-r.left,e.clientY-r.top);
       if(h?.grp){const g=h.grp,pad=Math.max(DAY*3,(g.t1-g.t0)*.08);schV.a=g.t0-pad;schV.b=g.t1+pad;schSel=new Set(g.items.map(i=>String(i.id)));tip().style.display='none';schDraw();return}
       schSel=h?new Set([String(h.id)]):new Set();schDraw()});
-    c.addEventListener('dblclick',e=>{if(kind==='t'&&schLay?.tlReal)return;const r=c.getBoundingClientRect(),h=schHit(kind,e.clientX-r.left,e.clientY-r.top);if(h&&!h.grp){tip().style.display='none';ppSelectTasks([h.id],h.name);return}if(!h){schV=null;schDraw()}})};
-  bind($('#schl'),'l');bind($('#schtl'),'t');bind($('#schax'),'a');
+    c.addEventListener('dblclick',e=>{const r=c.getBoundingClientRect(),h=schHit(kind,e.clientX-r.left,e.clientY-r.top);if(h&&!h.grp){tip().style.display='none';ppSelectTasks([h.id],h.name);return}if(!h){schV=null;schDraw()}})};
+  bind($('#schl'),'l');bind($('#schsk'),'s');bind($('#schax'),'a');
   // the real Time-location panel: same controls as the Time-location tab (wheel = both axes, Shift = time, Alt = pel, over an axis = that axis; drag = pan)
   {const c=$('#schtl');let pd=null;const loc=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top,r.width,r.height]};
-    const real=()=>schLay?.tlReal&&schT;
+    const real=()=>schTL&&schT;
     c.addEventListener('wheel',e=>{if(!real())return;e.preventDefault();const [x,y,w,h]=loc(e),f=Math.exp((e.deltaY||e.deltaX)*.0015);
       schWith(c,w,h,()=>zoom(x,y,f,e.shiftKey?'y':e.altKey?'x':x<M.l?'y':y<M.t?'x':null));schDraw()},{passive:false});
     c.addEventListener('pointerdown',e=>{if(!real()||e.button)return;c.setPointerCapture(e.pointerId);pd={x:e.clientX,y:e.clientY,v:{...schT.view},moved:false}});
@@ -160,10 +172,15 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
     c.addEventListener('pointerup',e=>{if(!real())return;const p=pd;pd=null;if(p?.moved)return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));schSel=a?new Set([String(a.id)]):new Set();schDraw()});
     c.addEventListener('dblclick',e=>{if(!real())return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));if(a){schTip().style.display='none';ppSelectTasks([a.id],a.name);return}schT.view={...schT.ext};schDraw()})}
   $('#schtlb').onclick=()=>{schTL=!schTL;store.set('dv-schtl',schTL?'1':'0');schDraw()};
-  $('#schfit').onclick=()=>{schV=null;if(schT)schT.view={...schT.ext};schDraw()};
+  $('#schfit').onclick=()=>{schV=null;schFitH=true;store.set('dv-schfit','1');if(schT)schT.view={...schT.ext};schDraw()};
+  $('#schyin').onclick=()=>schZoomY(1.25);$('#schyout').onclick=()=>schZoomY(.8);
+  $('#schskb').onclick=()=>{schSK=!schSK;store.set('dv-schsk',schSK?'1':'0');schDraw()};
   $('#schsrc').onchange=e=>{schSrc=e.target.value;schDraw()};
   const gs=$('#schgrp');gs.value=schGrp;gs.onchange=()=>{schGrp=gs.value;store.set('dv-schgrp',schGrp);schDraw()};
   const gp=$('#schgrip');gp.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();gp.setPointerCapture(e.pointerId);const y0=e.clientY,h0=schTLH;
     const mv=ev=>{schTLH=Math.round(Math.max(90,Math.min(innerHeight*.7,h0+ev.clientY-y0)));schDraw()},up=()=>{store.set('dv-schtlh',String(schTLH));gp.removeEventListener('pointermove',mv);gp.removeEventListener('pointerup',up)};
     gp.addEventListener('pointermove',mv);gp.addEventListener('pointerup',up)});gp.addEventListener('dblclick',()=>{schTLH=260;store.set('dv-schtlh','260');schDraw()});
+  const g2=$('#schskgrip');g2.addEventListener('pointerdown',e=>{if(e.button)return;e.preventDefault();g2.setPointerCapture(e.pointerId);const y0=e.clientY,h0=schSKH;
+    const mv=ev=>{schSKH=Math.round(Math.max(90,Math.min(innerHeight*.7,h0+ev.clientY-y0)));schDraw()},up=()=>{store.set('dv-schskh',String(schSKH));g2.removeEventListener('pointermove',mv);g2.removeEventListener('pointerup',up)};
+    g2.addEventListener('pointermove',mv);g2.addEventListener('pointerup',up)});g2.addEventListener('dblclick',()=>{schSKH=200;store.set('dv-schskh','200');schDraw()});
   new ResizeObserver(()=>schDraw()).observe($('#rpschw'))}
