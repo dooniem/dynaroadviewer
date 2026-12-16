@@ -112,7 +112,7 @@ const PPDES=[[30,300,250,.08],[40,400,400,.08],[50,800,600,.08],[60,1200,1300,.0
 function ppDes(v){const r=PPDES.reduce((m,x)=>Math.abs(x[0]-v)<Math.abs(m[0]-v)?x:m,PPDES[0]);return {rc:r[1],rs:r[2],g:r[3]}}
 // Whittaker smoother (weighted least squares + λ·Σ curvature²) on the bins in pel order; λ grows until curvature and grade are within limits
 function ppRoadFit(bins){const B=bins.map((b,i)=>i).sort((i,j)=>bins[i].p-bins[j].p).map(i=>bins[i]);const n=B.length;if(n<3)return;
-  const y0=B.map(b=>b.tb),w=B.map(b=>(b.hs&&b.tbh!=null?.6:b.est?.05:1)*(b.len||1)),D=B.map(b=>ppDes(b.spd||90));
+  const y0=B.map(b=>b.tb),w=B.map(b=>(b.bru?1e3:b.hs&&b.tbh!=null?.6:b.est&&!b.ramp?.05:1)*(b.len||1)),D=B.map(b=>ppDes(b.spd||90));
   // second-difference rows for uneven spacing: k_i = a·y[i-1] + b·y[i] + c·y[i+1]
   const rows=[];for(let i=1;i<n-1;i++){const h1=Math.max(.5,B[i].p-B[i-1].p),h2=Math.max(.5,B[i+1].p-B[i].p),s=2/(h1+h2);rows.push([s/h1,-s/h1-s/h2,s/h2])}
   const solve=lam=>{// banded symmetric matrix, bandwidth 2: M[i][i+k] in m[k][i]
@@ -122,8 +122,8 @@ function ppRoadFit(bins){const B=bins.map((b,i)=>i).sort((i,j)=>bins[i].p-bins[j
     const d=new Array(n),l1=new Array(n).fill(0),l2=new Array(n).fill(0);for(let i=0;i<n;i++){let v=m0[i];if(i>0)v-=l1[i-1]*l1[i-1]*d[i-1];if(i>1)v-=l2[i-2]*l2[i-2]*d[i-2];d[i]=v||1e-12;
       if(i<n-1){let u=m1[i];if(i>0)u-=l1[i-1]*l2[i-1]*d[i-1];l1[i]=u/d[i]}if(i<n-2)l2[i]=m2[i]/d[i]}
     const z=new Array(n);for(let i=0;i<n;i++){z[i]=r[i]-(i>0?l1[i-1]*z[i-1]:0)-(i>1?l2[i-2]*z[i-2]:0)}const x=new Array(n);for(let i=n-1;i>=0;i--){x[i]=z[i]/d[i]-(i<n-1?l1[i]*x[i+1]:0)-(i<n-2?l2[i]*x[i+2]:0)}return x};
-  const ok=y=>{for(let i=1;i<n-1;i++){const q=rows[i-1],k=q[0]*y[i-1]+q[1]*y[i]+q[2]*y[i+1];if(k<0&&-k>1.02/D[i].rc||k>0&&k>1.02/D[i].rs)return false}
-    for(let i=1;i<n;i++){const h=B[i].p-B[i-1].p;if(h>.5&&Math.abs(y[i]-y[i-1])/h>Math.max(D[i].g,D[i-1].g)+.002)return false}return true};
+  const ok=y=>{for(let i=1;i<n-1;i++){if(B[i-1].bru||B[i].bru||B[i+1].bru)continue;const q=rows[i-1],k=q[0]*y[i-1]+q[1]*y[i]+q[2]*y[i+1];if(k<0&&-k>1.02/D[i].rc||k>0&&k>1.02/D[i].rs)return false}
+    for(let i=1;i<n;i++){if(B[i].bru&&B[i-1].bru)continue;const h=B[i].p-B[i-1].p,gm=Math.max(D[i].g,D[i-1].g);if(h>.5&&Math.abs(y[i]-y[i-1])/h>gm+.002&&Math.abs(y0[i]-y0[i-1])/h<=gm)return false}return true};
   let y=solve(1e2);for(let e=2.5;e<=14&&!ok(y);e+=.5)y=solve(10**e);B.forEach((b,i)=>b.tb=y[i])}
 function ppGeo(){try{return JSON.parse(pget('ppgeo')||'null')||{d:{},l:{}}}catch{return {d:{},l:{}}}}
 function ppGeoOf(G,l,side){const o=G.l?.[l.name]||{},d=G.d||{},v=(k,def)=>o[k]>0?+o[k]:d[k]>0?+d[k]:def;return {spd:o.v>0?+o.v:side?60:d.v>0?+d.v:90,w:o.w>0?+o.w:+l.width>0?+l.width:d.w>0?+d.w:10,S:{fill:v('fill',PPS.fill),soil:v('soil',PPS.soil),rock:v('rock',PPS.rock),veg:PPS.veg}}}
@@ -198,6 +198,11 @@ function ppModel(X){const GEO=ppGeo(),key=[repLast?.r?.id,JSON.stringify(TP.fl?.
     ramp(k.p0,k.d0,-1);ramp(k.p1,k.d1,1);bins.forEach(x=>{if(!(x.p>k.p0&&x.p<k.p1))return;x.tb=k.d0+(k.d1-k.d0)*(x.p-k.p0)/((k.p1-k.p0)||1);x.bru=true;x.est=false;
       // under a bridge the masses are foundations and pier works, not road: cuts go down from the terrain, fills sit on the terrain, no halvskjæring
       const z=x.z??0;x.L={...x.Lc};x.hs=false;if(x.F){const fc=(x.a.fst||0)>=(x.a.fjo||0)?'fst':'fjo';x.L[fc]=[z+ppH(x.F,x.w,x.S.fill),z]}if(x.a.tun)x.L.tun=[x.tb+x.a.tun/x.w,x.tb]})});
+  // with bridges the road was bent to the decks: fit it again with the decks held, so the road meets them with proper radii and no sharp
+  // knees, then move the layers that sit on traubunn (fill tops, halvskjæring, layers above, tunnel) with it
+  if(bins.some(x=>x.bru)){const old=bins.map(x=>x.tb);ppRoadFit(bins);bins.forEach((x,i)=>{if(x.bru)return;const o=old[i],t=x.tb,d=t-o;if(Math.abs(d)<1e-6)return;const L=x.L;
+    ['fst','fjo'].forEach(c=>{if(L[c]&&Math.abs(L[c][0]-o)<1e-6)L[c]=[t,Math.min(t,L[c][1])]});if(L.hs){const [h,l]=L.hs;L.hs=Math.abs(h-o)<1e-6?[Math.max(t,l),Math.min(t,l)]:[Math.max(h,t),Math.min(h,t)]}
+    if(L.ov)L.ov=[L.ov[0]+d,L.ov[1]+d];if(L.tun)L.tun=[L.tun[0]+d,L.tun[1]+d]})}
   // side roads joining the main line (Intersection in the file): crossing ones as a point at the junction, ones that run along the main line as a line under traubunn
   const sroads=[];if(!X.single){const near=(x,y)=>{let best=null;X.chain.forEach(c=>{const cl=c.l.cl;for(let i=1;i<cl.length;i++){const ax=cl[i-1][1],ay=cl[i-1][2],dx=cl[i][1]-ax,dy=cl[i][2]-ay,L2=dx*dx+dy*dy;let t=L2?((x-ax)*dx+(y-ay)*dy)/L2:0;t=Math.max(0,Math.min(1,t));
       const d=Math.hypot(x-ax-t*dx,y-ay-t*dy);if(!best||d<best.d)best={d,c,st:cl[i-1][0]+(cl[i][0]-cl[i-1][0])*t,dir:Math.atan2(dy,dx)}}});return best};
