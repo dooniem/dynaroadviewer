@@ -1798,7 +1798,7 @@ function preview(){if(!pdlg.open||!PC)return;pcFromForm();const [pw,ph]=paperMm(
   if(L.logo&&logoImg)x.drawImage(logoImg,L.logo.x,L.logo.y,L.logo.w,L.logo.h);
   L.texts.forEach(t=>{const fs=t.size*.3528;x.font=`${t.bold?'bold ':''}${fs}px Helvetica, Arial, sans-serif`;x.fillStyle=t.gray?`rgba(0,0,0,${1-t.gray*.9})`:'#111';x.textAlign=t.align;x.textBaseline='alphabetic';x.fillText(t.str,t.x,t.y)});
   $('#pcap').textContent=`${$('#ppaper').value} ${$('#porient').value==='p'?'stående':'liggende'} · ${pw} × ${ph} mm · stiplet linje = marger`}
-async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive()||mode==='rep';$('#parearow').hidden=mode==='rep';$('#prep').hidden=mode!=='rep';
+async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive()||mode==='rep';$('#parearow').hidden=mode==='rep';$('#prep').hidden=mode!=='rep'||rpView==='sch';
   if(mode==='rep'){const X=repLast?.X,ok=!!(X?.split&&X.chain?.length),hasMap=ok&&!!MAP;$('#prmap').disabled=!hasMap;$('#prch').disabled=!ok;$('#prmap').checked=hasMap&&(rpView==='split'||rpView==='bal'&&rpShow.map);$('#prch').checked=ok&&rpView==='bal'&&rpShow.chart;const okP=ok||!!(X?.manual&&ppBase()?.chain?.length);$('#prprof').disabled=!okP;$('#prprof').checked=okP&&rpView==='prof';$('#prmat').checked=false;
     $('#prnote').textContent=ok?'Kart, massekurve og masseprofil kommer øverst på første side, tabellen under. Kartbladet tas med over masseprofilet når det er på.':'Kart, massekurve og masseprofil finnes bare når områdene lages med «Del hovedlinja».';prepSync()}
   const key=TP?TP.file+'|'+projName():'-';if(!PC||PC.key!==key){PC=pcDefaults();PC.key=key;if(PC.paper)$('#ppaper').value=PC.paper;if(PC.orient)$('#porient').value=PC.orient}
@@ -1819,7 +1819,7 @@ $('#pform').addEventListener('submit',async e=>{e.preventDefault();
           logo:L.logo&&logoInfo?{jpeg:logoInfo.jpeg,imgW:logoInfo.w,imgH:logoInfo.h,box:{x:pt(L.logo.x),y:pt(ph-L.logo.y-L.logo.h),w:pt(L.logo.w),h:pt(L.logo.h)}}:null}}}};
     const p0=page(null,0,1);const scale=Math.min(200/96,Math.sqrt(36e6/(p0.wCss*p0.hCss)));
     const base=($('#sub').textContent.split(' · ')[0]||'plan').replace(/\.[^.]+$/,'').replace(/[^\wæøåÆØÅ\- ]+/g,'_');let pages=[],name;
-    if(mode==='rep'){const cs=repPages(p0.wCss,p0.hCss,scale);for(let i=0;i<cs.length;i++)pages.push(await page(null,i,cs.length).mk(cs[i]));name=`${base}_${(repLast?.r?.name||'Massebalanse').replace(/[^\wæøåÆØÅ\- ]+/g,'_')}.pdf`}
+    if(mode==='rep'){const cs=repPages(p0.wCss,p0.hCss,scale);for(let i=0;i<cs.length;i++)pages.push(await page(null,i,cs.length).mk(cs[i]));name=`${base}_${rpView==='sch'?'Skjematisk':(repLast?.r?.name||'Massebalanse').replace(/[^\wæøåÆØÅ\- ]+/g,'_')}.pdf`}
     else if(mode==='gantt'){if(!G)gBuild();if(!G)throw new Error('ingen plan');
       const cs=ganttPages(p0.wCss,p0.hCss,scale,$('#parea').value==='all');for(let i=0;i<cs.length;i++)pages.push(await page(null,i,cs.length).mk(cs[i]));name=`${base}_Gantt_${$('#ppaper').value}.pdf`}
     else{pages.push(await p0.mk(tlCanvas(p0.wCss,p0.hCss,scale)));name=`${base}_${$('#ppaper').value}.pdf`}
@@ -3087,7 +3087,7 @@ function rpResetAsk(r){let d=$('#rpresdlg');if(!d){d=document.createElement('dia
   d.showModal();$('#rpres-no').focus()}
 function rpMove(r,n,i){const P=r.parts;i=repLast?.X?.areas?.[i]?.aid??i;P.exclude=(P.exclude||[]).filter(x=>x!==n);P.extra=(P.extra||[]).filter(x=>x.loc!==n).concat([{loc:n,area:i}]);repChanged(true)}
 /* --- mass balance as PDF pages (uses the PDF dialog: paper, header/footer from the file) and as a CSV file for Excel --- */
-function repPages(W0,H0,sc){const L=repLast;if(!L||L.kind!=='bal')return [];const {r,X}=L,B=L.V||L.B,U=rpU(r),PU=U==='pam3'?'pam³':'pfm³',ra=X.areas,pages=[];const opt={map:$('#prmap').checked&&!$('#prmap').disabled,chart:$('#prch').checked&&!$('#prch').disabled,prof:$('#prprof').checked&&!$('#prprof').disabled,mats:$('#prmat').checked,fit:$('#prmz').value!=='view'};let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
+function repPages(W0,H0,sc){if(rpView==='sch'&&typeof schPages==='function')return schPages(W0,H0,sc);const L=repLast;if(!L||L.kind!=='bal')return [];const {r,X}=L,B=L.V||L.B,U=rpU(r),PU=U==='pam3'?'pam³':'pfm³',ra=X.areas,pages=[];const opt={map:$('#prmap').checked&&!$('#prmap').disabled,chart:$('#prch').checked&&!$('#prch').disabled,prof:$('#prprof').checked&&!$('#prprof').disabled,mats:$('#prmat').checked,fit:$('#prmz').value!=='view'};let c,g,y;const K=Math.max(.8,W0/1000),W=W0/K,H=H0/K;
   const N0=v=>Math.round(v).toLocaleString('nb-NO'),INK='#111',MUTE='#6b6f7a',LINE='#d5d8df';
   const page=()=>{c=document.createElement('canvas');c.width=Math.round(W0*sc);c.height=Math.round(H0*sc);g=c.getContext('2d');g.setTransform(sc*K,0,0,sc*K,0,0);g.fillStyle='#fff';g.fillRect(0,0,W,H);pages.push(c);y=0};
   const txt=(s,x,yy,o={})=>{g.font=`${o.b?'600 ':''}${o.size||11}px Inter, Helvetica, Arial, sans-serif`;g.fillStyle=o.c||INK;g.textAlign=o.a||'left';g.textBaseline='alphabetic';g.fillText(s,x,yy)};
@@ -3837,27 +3837,28 @@ function schTLModel(){const id=schSrc&&schSrc!=='__sch'?schSrc:lsel.value;const 
   if(schT&&schT.key===key&&schT.tp===TP)return schT;
   const m=tpBuild(TP.A,id,TP.fl?.rep||'',{flip:flipSet(),flipAll:flipSet().has('layout:'+id)}),r=norm(m);
   const keep=schT&&schT.tp===TP&&schT.id===id;schT={key,id,tp:TP,P:r.p,ext:r.ext,view:keep?schT.view:{...r.ext}};return schT}
-function schWith(c,w,h,fn){const S=schT,sv={ctx,W,H,dpr,view,hover,sel,P,ext},ss=new Map(selSet),ids=new Set([...schSel,...(schHov?.ids||[])].map(String));
-  ctx=c.getContext('2d');W=w;H=h;dpr=devicePixelRatio||1;view=S.view;P=S.P;ext=S.ext;hover=null;sel=null;selSet.clear();
+function schWith(c,w,h,fn,dp){const S=schT,sv={ctx,W,H,dpr,view,hover,sel,P,ext},ss=new Map(selSet),ids=new Set([...schSel,...(schHov?.ids||[])].map(String));
+  ctx=c.getContext('2d');W=w;H=h;dpr=dp||devicePixelRatio||1;view=S.view;P=S.P;ext=S.ext;hover=null;sel=null;selSet.clear();
   S.P.activities.forEach(a=>{if(ids.has(String(a.id)))selSet.set(a.id,a)});
   // a marked box or group: the rest of the Time-location fades, so the marked activities stand out (Magnus)
   const m0=match,on=new Set([...schSel].map(String));if(on.size)match=a=>m0(a)&&on.has(String(a.id));
   try{return fn()}finally{match=m0;S.view=view;({ctx,W,H,dpr,view,hover,sel,P,ext}=sv);selSet.clear();ss.forEach((v,k)=>selSet.set(k,v))}}
 function schSrcFill(){const s=$('#schsrc');if(!s||!TP)return;const cur=schSrc||lsel.value;
   s.innerHTML=lsel.innerHTML;s.value=cur;if(s.value!==cur)s.value=lsel.value}
-function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBuild();if(!D)return;
+// o = print: {W, laneH, tlH, skH, sc, ax, lanes, tl, sk} draws offscreen at paper size (fit to the sheet), nothing on screen changes
+function schDraw(o){o=o&&typeof o==='object'&&o.W?o:null;const o0=!!o;const W0=$('#rpschw');if(!o&&(!W0||W0.hidden))return;const D=schBuild();if(!D)return;const fitH=o?true:schFitH;
   if(!schV||schV.k!==D.key){const pad=(D.t[1]-D.t[0])*.02||DAY*7;schV={k:D.key,a:D.t[0]-pad,b:D.t[1]+pad}}
-  if($('#schsrc').dataset.tp!==String(TP.file)+lsel.innerHTML.length){schSrcFill();$('#schsrc').dataset.tp=String(TP.file)+lsel.innerHTML.length}
+  if(!o&&$('#schsrc').dataset.tp!==String(TP.file)+lsel.innerHTML.length){schSrcFill();$('#schsrc').dataset.tp=String(TP.file)+lsel.innerHTML.length}
   const hasSK=schSK&&D.tl.length>0;
   // the panels never take more than ~55 % of the height, so the boxes keep room to show the whole plan
-  const room=$('#rpschw').clientHeight-$('#rpschbar').offsetHeight-36-24,pk=Math.min(1,room*.55/Math.max(1,(schTL?schTLH:0)+(hasSK?schSKH:0))),tlH=Math.max(80,Math.round(schTLH*pk)),skH=Math.max(80,Math.round(schSKH*pk));
+  let tlH,skH;if(o){tlH=o.tlH;skH=o.skH}else{const room=$('#rpschw').clientHeight-$('#rpschbar').offsetHeight-36-24,pk=Math.min(1,room*.55/Math.max(1,(schTL?schTLH:0)+(hasSK?schSKH:0)));tlH=Math.max(80,Math.round(schTLH*pk));skH=Math.max(80,Math.round(schSKH*pk));
   $('#schtlw').hidden=!schTL;$('#schgrip').hidden=!schTL;$('#schtlw').style.height=tlH+'px';$('#schsrc').hidden=!schTL;
   $('#schskw').hidden=!hasSK;$('#schskgrip').hidden=!hasSK;$('#schskw').style.height=skH+'px';
   $('#schskb').classList.toggle('on',schSK);$('#schskb').setAttribute('aria-pressed',schSK);$('#schskb').disabled=!D.tl.length;$('#schskb').title=D.tl.length?'Skjematisk skråstrek for hovedlinja, med samme tidsakse som boksene':'Ingen aktiviteter på hovedlinja';
-  $('#schtlb').classList.toggle('on',schTL);$('#schtlb').setAttribute('aria-pressed',schTL);$('#schtlb').title='Vis Time-location over boksene (velg layout eller location i lista ved siden av)';
-  const ink=css('--ink'),mute=css('--mute'),line=css('--line'),bg=css('--bg'),pan=css('--panel'),acc=css('--acc'),d=devicePixelRatio||1;
-  const fit=(c,h)=>{const W=Math.floor(c.parentElement.clientWidth);if(W<60)return null;if(c.width!==Math.round(W*d)||c.height!==Math.round(h*d)){c.width=Math.round(W*d);c.height=Math.round(h*d)}c.style.width=W+'px';c.style.height=h+'px';const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,h);return {g,W}};
-  const ax=$('#schax'),f0=fit(ax,36);if(!f0)return;const W=f0.W,pw=W-SCH_LW-8,sx=t=>SCH_LW+(t-schV.a)/(schV.b-schV.a)*pw;
+  $('#schtlb').classList.toggle('on',schTL);$('#schtlb').setAttribute('aria-pressed',schTL);$('#schtlb').title='Vis Time-location over boksene (velg layout eller location i lista ved siden av)'}
+  const ink=css('--ink'),mute=css('--mute'),line=css('--line'),bg=css('--bg'),pan=css('--panel'),acc=css('--acc'),d=o?o.sc:devicePixelRatio||1;
+  const fit=(c,h)=>{const W=o?o.W:Math.floor(c.parentElement.clientWidth);if(W<60)return null;if(c.width!==Math.round(W*d)||c.height!==Math.round(h*d)){c.width=Math.round(W*d);c.height=Math.round(h*d)}if(!o){c.style.width=W+'px';c.style.height=h+'px'}const g=c.getContext('2d');g.setTransform(d,0,0,d,0,0);g.clearRect(0,0,W,h);return {g,W}};
+  const ax=o?o.ax:$('#schax'),f0=fit(ax,36);if(!f0)return;const W=f0.W,pw=W-SCH_LW-8,sx=t=>SCH_LW+(t-schV.a)/(schV.b-schV.a)*pw;
   // holiday bands and month/year lines, shared by the canvases
   const grid=(g,y0,h,lab)=>{g.save();g.beginPath();g.rect(SCH_LW,y0,pw,h);g.clip();g.fillStyle=pan;D.bands.forEach(b=>{const x0=sx(b[0]),x1=sx(b[1]);if(x1>SCH_LW&&x0<SCH_LW+pw)g.fillRect(x0,y0,Math.max(1,x1-x0),h)});
     const kind=schTicks(schV.a,schV.b,pw),dt=new Date(schV.a);dt.setHours(0,0,0,0);dt.setDate(1);if(kind==='y'||kind==='q')dt.setMonth(kind==='y'?0:Math.floor(dt.getMonth()/3)*3);
@@ -3867,7 +3868,7 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
   // «per område og tid» only when chosen, it can swallow a whole lane), pack greedily in rows
   // «tilpass høyden» (default, and «Vis hele»): the least grouping and the largest rows that fit without a scrollbar;
   // auto grouping goes material → material group with rows ≥ 12 px, then «område og tid» with rows down to 8 px
-  const lc=$('#schl'),hits=[],mg=lc.getContext('2d'),avail=Math.max(60,$('#schlw').clientHeight-2),LMIN=30;
+  const lc=o?o.lanes:$('#schl'),hits=[],mg=lc.getContext('2d'),avail=o?o.laneH:Math.max(60,$('#schlw').clientHeight-2),LMIN=30;
   // «Hovedlinje / andre» (Magnus): each area lane split into a main-line sub-lane on top and one for the other locations below
   const units=[];D.lanes.forEach((l,ai)=>{if(schOff.has(l.name))return;if(schHide.has(l.name)||!schSub){units.push({l,ai,items:l.items,first:true,last:true});return}
     const parts=[['main',l.items.filter(i=>i.main)],['other',l.items.filter(i=>!i.main)]].filter(x=>x[1].length);if(!parts.length)parts.push(['main',[]]);
@@ -3876,13 +3877,13 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
   const LHID=26,tryL=(lvl,bh,noOut)=>{const LH=k=>k*(bh+SCH_GAP)+SCH_GAP+10,lay=units.map(u=>schHide.has(u.l.name)?{...u,P:[],n:0,hid:true}:({...u,...schPack(u,lvl,sx,mg,bh,noOut)})),tot=lay.reduce((s,o)=>s+(o.hid?LHID:Math.max(umin(o),LH(o.n))),0);return {lay,tot,lvl,bh,LH,noOut}};
   let best=null;const lv=schGrp==='auto'?[0,1,2]:[+schGrp];
   // with names beside the boxes first; then names only inside boxes (hover shows the rest) before merging whole lanes
-  if(schFitH){const BHS=[18,16,14,12];outer:for(const no of [false,true])for(const l of lv)for(const b of BHS){const r=tryL(l,b,no);if(r.tot<=avail){best=r;break outer}}
+  if(fitH){const BHS=[18,16,14,12];outer:for(const no of [false,true])for(const l of lv)for(const b of BHS){const r=tryL(l,b,no);if(r.tot<=avail){best=r;break outer}}
     if(!best)for(const b of [18,16,14,12,10,8,6]){const r=tryL(schGrp==='auto'?3:+schGrp,b);best=r;if(r.tot<=avail)break}}
   else{for(const l of lv){best=tryL(l,schBH);if(best.tot<=avail)break}}
   // fit: taller rows while they still fit (up to 26 px), then the lanes share what is left so the boxes fill the sheet (Magnus)
-  if(schFitH&&best.tot<=avail){for(let b=best.bh+2;b<=26;b+=2){const r=tryL(best.lvl,b,best.noOut);if(r.tot>avail)break;best=r}}
-  let {lay,lvl,bh,LH}=best;const spare=schFitH&&best.tot<avail?(avail-best.tot)/Math.max(1,lay.filter(o=>!o.hid).length):0;
-  $('#schlvl').textContent=D.lanes.reduce((s,l)=>s+l.items.length,0)+' aktiviteter, '+SCH_LVL[lvl]+(best.noOut?', navn i boksene':'')+(best.tot>avail?' · rull for resten':'');
+  if(fitH&&best.tot<=avail){for(let b=best.bh+2;b<=26;b+=2){const r=tryL(best.lvl,b,best.noOut);if(r.tot>avail)break;best=r}}
+  let {lay,lvl,bh,LH}=best;const spare=fitH&&best.tot<avail?(avail-best.tot)/Math.max(1,lay.filter(o=>!o.hid).length):0;
+  const lvlTxt=D.lanes.reduce((s,l)=>s+l.items.length,0)+' aktiviteter, '+SCH_LVL[lvl]+(best.noOut?', navn i boksene':'')+(best.tot>avail?' · rull for resten':'');if(o)o.lvl=lvlTxt.replace(' · rull for resten','');else $('#schlvl').textContent=lvlTxt;
   // time axis: years above, months (or quarters) below
   {const g=f0.g;g.fillStyle=bg;g.fillRect(0,0,W,36);g.font='600 12px Inter,sans-serif';g.textBaseline='middle';const MN=['jan','feb','mar','apr','mai','jun','jul','aug','sep','okt','nov','des'];
     grid(g,0,36,(dt,x,kind)=>{g.fillStyle=ink;g.textAlign='left';if(dt.getMonth()===0){g.font='600 12px Inter,sans-serif';g.fillText(String(dt.getFullYear()),x+4,10)}
@@ -3897,12 +3898,12 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
   // hovered time span from the Time-location panel
   if(schHov?.t){g.fillStyle=acc;g.globalAlpha=.08;g.fillRect(sx(schHov.t[0]),0,Math.max(2,sx(schHov.t[1])-sx(schHov.t[0])),H);g.globalAlpha=1}
   lay.forEach(o=>{const y=o.y;if(o.last){g.strokeStyle=line;g.beginPath();g.moveTo(0,y+o.h-.5);g.lineTo(W,y+o.h-.5);g.stroke()}else{g.strokeStyle=o.l.col;g.globalAlpha=.55;g.setLineDash([5,4]);g.beginPath();g.moveTo(SCH_LW-70,y+o.h-.5);g.lineTo(W,y+o.h-.5);g.stroke();g.setLineDash([]);g.globalAlpha=1}
-    if(o.hid){g.fillStyle=o.l.col;g.globalAlpha=.5;g.fillRect(0,y+1,4,o.h-2);g.globalAlpha=1;g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='left';g.textBaseline='middle';schX(g,y+o.h/2,mute);let hn='▸ '+o.l.name;while(hn.length>4&&g.measureText(hn).width>SCH_LW-38)hn=hn.slice(0,-2);g.fillText(hn,10,y+o.h/2);
+    if(o.hid){g.fillStyle=o.l.col;g.globalAlpha=.5;g.fillRect(0,y+1,4,o.h-2);g.globalAlpha=1;g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='left';g.textBaseline='middle';o0||schX(g,y+o.h/2,mute);let hn='▸ '+o.l.name;while(hn.length>4&&g.measureText(hn).width>SCH_LW-38)hn=hn.slice(0,-2);g.fillText(hn,10,y+o.h/2);
       g.font='11.5px Inter,sans-serif';g.fillText(`Skjult (${o.l.items.length} aktiviteter) · klikk navnet for å vise`,SCH_LW+10,y+o.h/2);g.strokeStyle=line;g.beginPath();g.moveTo(SCH_LW-.5,y);g.lineTo(SCH_LW-.5,y+o.h);g.stroke();return}
     g.fillStyle=o.l.col;g.globalAlpha=o.sub==='other'?.4:1;g.fillRect(0,y+(o.first?1:0),4,o.h-(o.first?1:0)-(o.last?1:0));g.globalAlpha=1;
     // sub-lane label on the right of the head column; the area name only once, in the first sub-lane
     let sw=0;if(o.sub){const st=o.sub==='main'?'Hovedlinje':'Andre';g.font='500 10.5px Inter,sans-serif';sw=g.measureText(st).width+10;g.fillStyle=o.sub==='main'?o.l.col:mute;g.textAlign='right';g.textBaseline='middle';g.fillText(st,SCH_LW-8,y+Math.min(o.h/2,(o.first?28:o.h/2)));g.textAlign='left'}
-    if(o.first){const iy=o.h<46?Math.max(11,o.h/2):15;schX(g,iy,mute);g.fillStyle=ink;g.font='600 12.5px Inter,sans-serif';g.textAlign='left';g.textBaseline='top';let nm='▾ '+o.l.name;const mw=SCH_LW-40-(o.h<46?sw:0);while(nm.length>3&&g.measureText(nm).width>mw)nm=nm.slice(0,-2);const cmp=o.h<46;if(cmp&&!o.sub){const cn=' · '+o.l.items.length;while(nm.length>3&&g.measureText(nm+cn).width>mw)nm=nm.slice(0,-2)}g.fillText((nm==='▾ '+o.l.name?nm:nm+'…'),12,y+(cmp?Math.max(4,o.h/2-7):8));
+    if(o.first){const iy=o.h<46?Math.max(11,o.h/2):15;o0||schX(g,iy,mute);g.fillStyle=ink;g.font='600 12.5px Inter,sans-serif';g.textAlign='left';g.textBaseline='top';let nm=(o0?'':'▾ ')+o.l.name;const mw=SCH_LW-40-(o.h<46?sw:0);while(nm.length>3&&g.measureText(nm).width>mw)nm=nm.slice(0,-2);const cmp=o.h<46;if(cmp&&!o.sub){const cn=' · '+o.l.items.length;while(nm.length>3&&g.measureText(nm+cn).width>mw)nm=nm.slice(0,-2)}g.fillText((nm===(o0?'':'▾ ')+o.l.name?nm:nm+'…'),12,y+(cmp?Math.max(4,o.h/2-7):8));
       g.fillStyle=mute;g.font='11.5px Inter,sans-serif';if(cmp){if(!o.sub){g.textAlign='right';g.fillText(String(o.l.items.length),SCH_LW-8,y+Math.max(4,o.h/2-7));g.textAlign='left'}}else g.fillText(o.l.items.length+' aktiviteter',12,y+25)}
     g.strokeStyle=line;g.beginPath();g.moveTo(SCH_LW-.5,y);g.lineTo(SCH_LW-.5,y+o.h);g.stroke();
     g.save();g.beginPath();g.rect(SCH_LW,y,pw+8,o.h);g.clip();g.textBaseline='middle';g.font=fs+'px Inter,sans-serif';
@@ -3919,12 +3920,12 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
       if(p.tw){if(p.inside){g.fillStyle=p.g?ink:lt?'#1b1d22':'#fff';g.textAlign='center';if(p.g)g.font='600 '+fs+'px Inter,sans-serif';g.fillText(p.nm,(p.x0+p.x1)/2,by+(bh-(p.g?Math.max(3,Math.min(5,Math.round(bh*.25))):0))/2+.5);g.font=fs+'px Inter,sans-serif'}
         else{g.fillStyle=ink;g.textAlign='left';g.fillText(p.nm,p.x1+(p.ms?8:4),by+bh/2+.5)}}
       hits.push({x0:p.x0-(p.ms?6:0),x1:Math.max(p.x1+(p.ms?6:0),p.x0+4),y0:by,y1:by+bh,it:p.it,g:p.g})});g.restore()});
-  schLay={hits,sx,pw,W,bh,lanes:lay.map(o=>({name:o.l.name,y:o.y,h:o.h,hid:!!o.hid,first:o.first}))};schLanesBtn();
-  if(schTL){const c=$('#schtl');// real Time-location of the chosen layout/location; hovered box → its time span as a band
-    const S=schTLModel(),w=Math.floor(c.parentElement.clientWidth),h=tlH;if(!S||w<60)return;c.width=Math.round(w*d);c.height=Math.round(h*d);c.style.width=w+'px';c.style.height=h+'px';
-    schWith(c,w,h,()=>{draw();const tt=schHov?.tl;if(tt){ctx.save();ctx.setTransform(d,0,0,d,0,0);ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();ctx.fillStyle=acc;ctx.globalAlpha=.1;const y0=Y(tt[0]),y1=Y(tt[1]);ctx.fillRect(M.l,y0,W,Math.max(2,y1-y0));ctx.globalAlpha=.6;ctx.strokeStyle=acc;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(M.l,y0+.5);ctx.lineTo(W,y0+.5);ctx.moveTo(M.l,y1-.5);ctx.lineTo(W,y1-.5);ctx.stroke();ctx.restore()}});
+  if(o)o.H=H;else{schLay={hits,sx,pw,W,bh,lanes:lay.map(o=>({name:o.l.name,y:o.y,h:o.h,hid:!!o.hid,first:o.first}))};schLanesBtn()}
+  if(schTL){const c=o?o.tl:$('#schtl');// real Time-location of the chosen layout/location; hovered box → its time span as a band
+    const S=schTLModel(),w=o?o.W:Math.floor(c.parentElement.clientWidth),h=tlH;if(!S||w<60)return;c.width=Math.round(w*d);c.height=Math.round(h*d);if(!o){c.style.width=w+'px';c.style.height=h+'px'}
+    schWith(c,w,h,()=>{draw();const tt=schHov?.tl;if(tt){ctx.save();ctx.setTransform(d,0,0,d,0,0);ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();ctx.fillStyle=acc;ctx.globalAlpha=.1;const y0=Y(tt[0]),y1=Y(tt[1]);ctx.fillRect(M.l,y0,W,Math.max(2,y1-y0));ctx.globalAlpha=.6;ctx.strokeStyle=acc;ctx.setLineDash([4,3]);ctx.beginPath();ctx.moveTo(M.l,y0+.5);ctx.lineTo(W,y0+.5);ctx.moveTo(M.l,y1-.5);ctx.lineTo(W,y1-.5);ctx.stroke();ctx.restore()}},d);
   }
-  if(!hasSK)return;const c=$('#schsk');
+  if(!hasSK)return;const c=o?o.sk:$('#schsk');
   // schematic skråstrek: main line top→bottom (area bands from the split), the same time axis as the boxes
   const f2=fit(c,skH);if(!f2)return;{const g=f2.g,h=skH,XB=D.X,tot=XB.tot||1,t=8,ph=h-16,sy=p=>t+p/tot*ph;g.fillStyle=bg;g.fillRect(0,0,W,h);
     const bnd=D.areas.split?D.areas.bounds:null;if(bnd)for(let i=0;i<bnd.length-1;i++){const y0=sy(bnd[i]),y1=sy(bnd[i+1]);g.fillStyle=rpCol(i);g.globalAlpha=.07;g.fillRect(SCH_LW,y0,pw,y1-y0);g.globalAlpha=1;g.fillStyle=rpCol(i);g.fillRect(SCH_LW-6,y0+1,3,Math.max(1,y1-y0-2));
@@ -3939,15 +3940,29 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
       if(s.blk){const y0=sy(Math.min(s.pa,s.pb)),y1=sy(Math.max(s.pa,s.pb));g.globalAlpha=.35;g.fillRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0));g.globalAlpha=1;g.lineWidth=on?2.5:1;g.strokeRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0))}
       else{g.lineWidth=on?4:2;g.beginPath();g.moveTo(x0,sy(s.pa));g.lineTo(Math.max(x1,x0+1),sy(s.pb));g.stroke()}
       if(on){g.strokeStyle=acc;g.globalAlpha=.35;g.lineWidth=9;g.beginPath();if(s.blk)g.strokeRect(x0,sy(Math.min(s.pa,s.pb)),Math.max(2,x1-x0),Math.max(2,Math.abs(sy(s.pb)-sy(s.pa))));else{g.moveTo(x0,sy(s.pa));g.lineTo(Math.max(x1,x0+1),sy(s.pb));g.stroke()}g.globalAlpha=1}
-      tlh.push({s,x0,x1,y0:sy(s.pa),y1:sy(s.pb)})});g.restore();schLay.tl=tlh}}
+      tlh.push({s,x0,x1,y0:sy(s.pa),y1:sy(s.pb)})});g.restore();if(!o)schLay.tl=tlh}}
 function schLanesBtn(){const b=$('#schlanes');if(!b||!schData)return;const n=schData.lanes.filter(l=>schOff.has(l.name)).length,mn=schData.lanes.filter(l=>schHide.has(l.name)&&!schOff.has(l.name)).length;b.textContent=n||mn?`Baner (${[n?n+' skjult':'',mn?mn+' minimert':''].filter(Boolean).join(', ')})`:'Baner';b.classList.toggle('on',!!(n||mn))}
 function schLanesFill(){const m=$('#schlanem');if(!m||!schData)return;m.innerHTML=`<div class="mlh"><b>Baner</b><span>Skjul en bane helt, eller minimer den til én linje. Klikk navnet i banen for å minimere, × for å skjule.</span></div>`+
   schData.lanes.map(l=>`<div class="schlr"><i style="background:${l.col}"></i><label><input type="checkbox" data-k="on" data-n="${esc(l.name)}" ${schOff.has(l.name)?'':'checked'}><span>${esc(l.name)}</span></label><label class="mn"><input type="checkbox" data-k="min" data-n="${esc(l.name)}" ${schHide.has(l.name)?'checked':''} ${schOff.has(l.name)?'disabled':''}><span>minimert</span></label></div>`).join('')+
   `<div class="mlf"><button type="button" class="btn" data-all="1">Vis alle</button></div>`}
-function schZoomY(k){schBH=Math.round(Math.max(6,Math.min(48,(schFitH?(schLay?.bh||schBH):schBH)*k))*2)/2;schFitH=false;store.set('dv-schfit','0');store.set('dv-schbh',String(schBH));schDraw()}
+function schZoomY(k){schBH=Math.round(Math.max(6,Math.min(48,(fitH?(schLay?.bh||schBH):schBH)*k))*2)/2;fitH=false;store.set('dv-schfit','0');store.set('dv-schbh',String(schBH));schDraw()}
 // the × in a lane head: hide the lane completely (it comes back from «Baner»)
 function schX(g,cy,col){const x=SCH_LW-15;g.save();g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(x-3.5,cy-3.5);g.lineTo(x+3.5,cy+3.5);g.moveTo(x+3.5,cy-3.5);g.lineTo(x-3.5,cy+3.5);g.stroke();g.restore()}
 const schXAt=(o,x,y)=>{if(x<SCH_LW-26)return false;const cy=o.hid?o.y+o.h/2:o.h<46?o.y+Math.max(11,o.h/2):o.y+15;return o.first!==false&&Math.abs(y-cy)<=9};
+// PDF: the schematic laid out again for the sheet (Magnus: use the paper, not a copy of the screen): title, the panel that is on,
+// time axis and lanes; grouping and row height fitted to the page, same time window and lane choices as on screen
+function schPages(W0,H0,sc){const D=schBuild();if(!D)return [];const de=document.documentElement,cs=de.style.colorScheme;de.style.colorScheme='light';
+  const sv={hov:schHov,sel:schSel,lay:schLay};schHov=null;schSel=new Set();
+  try{const head=46,hasSK=schSK&&D.tl.length>0,pan=schTL||hasSK?Math.round((H0-head)*(H0>W0?.36:.4)):0,gap=pan?8:0,mk=()=>document.createElement('canvas');
+    const o={W:W0,sc,tlH:pan,skH:pan,laneH:H0-head-pan-gap-36-2,ax:mk(),lanes:mk(),tl:mk(),sk:mk()};schDraw(o);
+    const c=mk();c.width=Math.round(W0*sc);c.height=Math.round(H0*sc);const g=c.getContext('2d');g.setTransform(sc,0,0,sc,0,0);g.fillStyle='#fff';g.fillRect(0,0,W0,H0);
+    const r=repLast?.r||rpGet(),fn=TP.fl?.rep?fsel.selectedOptions[0]?.textContent:'';
+    g.fillStyle='#111';g.font='600 17px Inter, Helvetica, Arial, sans-serif';g.textBaseline='alphabetic';g.textAlign='left';g.fillText('Skjematisk'+(r?.name?' – '+r.name:''),0,18);
+    g.fillStyle='#6b6f7a';g.font='10.5px Inter, Helvetica, Arial, sans-serif';g.fillText([o.lvl||'',fn?'Filter: '+fn:'',schTL?'Time-location: '+(lsel.querySelector(`option[value="${CSS.escape(schSrc&&schSrc!=='__sch'?schSrc:lsel.value)}"]`)?.textContent||''):'','Utskrevet '+fmtD(Date.now())].filter(Boolean).join('  ·  '),0,36);
+    let y=head;const put=(cv,h)=>{if(!cv.width)return;g.drawImage(cv,0,y,W0,h);g.strokeStyle='#d5d8df';g.lineWidth=1;g.strokeRect(.5,y+.5,W0-1,h-1);y+=h};
+    if(pan){put(schTL?o.tl:o.sk,pan);y+=gap}g.drawImage(o.ax,0,y,W0,36);y+=36;g.drawImage(o.lanes,0,y,W0,o.H||0);g.strokeStyle='#d5d8df';g.strokeRect(.5,y-35.5,W0-1,(o.H||0)+35);
+    return [c]}
+  finally{de.style.colorScheme=cs;schHov=sv.hov;schSel=sv.sel;schLay=sv.lay}}
 function schHit(kind,x,y){if(!schLay)return null;if(kind==='l'){const h=schLay.hits.find(h=>x>=h.x0-2&&x<=h.x1+2&&y>=h.y0-2&&y<=h.y1+2);return h?(h.it||{grp:h.g}):null}
   let best=null,bd=7;(schLay.tl||[]).forEach(h=>{let d;if(h.s.blk){const ya=Math.min(h.y0,h.y1),yb=Math.max(h.y0,h.y1);d=x>=h.x0-2&&x<=Math.max(h.x1,h.x0+2)+2&&y>=ya-2&&y<=yb+2?0:99}
     else{const dx=h.x1-h.x0,dy=h.y1-h.y0,L2=dx*dx+dy*dy;let u=L2?((x-h.x0)*dx+(y-h.y0)*dy)/L2:0;u=Math.max(0,Math.min(1,u));d=Math.hypot(h.x0+u*dx-x,h.y0+u*dy-y)}if(d<bd){bd=d;best=h.s.it}});return best}

@@ -79,9 +79,9 @@ Functions: rpViews, rmColFn, repCurve, rcDraw, rpOffscreen, rcPaint
 Rapport: Masseprofil (terrain from Kartverket høydedata, volumes stacked into cut/fill bodies, traubunn)
 Functions: ppStep, ppCached, ppCachedRaw, ppSamples, ppFetch, ppBase, ppSingle, ppX, ppGetTerrain, ppBar, ppKonOpen, ppGeoOpen, ppCap, ppWater, ppTerrain, ppDes, ppRoadFit, ppGeo, ppGeoOf, ppClass, ppModel, ppPerStart, ppPerAdd, ppPeriods, ppPerLabel, ppWin, ppActs, ppProg, ppTimeState, ppTimeBar, ppStOf, ppBodyLabel, ppAreaAt, ppHaulF, ppPairs, ppTaskName, ppArrows, ppKtMap, ppKtSet, ppKvMap, ppFlipSet, ppFlipped, ppSelBody, ppBodyTasks, ppSideRender, ppSelectTasks, ppMapDraw, ppTileLoaded, ppBodiesOf, ppDraw, ppBodyDone, ppPick
 
-## src/app/report-schematic.js (222 lines)
+## src/app/report-schematic.js (237 lines)
 
-Functions: schBuild, schCard, schGCard, schTicks, schTxW, schPack, schTLModel, schWith, schSrcFill, schDraw, schLanesBtn, schLanesFill, schZoomY, schX, schHit
+Functions: schBuild, schCard, schGCard, schTicks, schTxW, schPack, schTLModel, schWith, schSrcFill, schDraw, schLanesBtn, schLanesFill, schZoomY, schX, schPages, schHit
 
 ## src/app/pip-setup.js (160 lines)
 Planoppsett (.planoppsett.json), main line, Kartpanel (PIP) on top of TL, startup

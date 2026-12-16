@@ -111,7 +111,7 @@ function preview(){if(!pdlg.open||!PC)return;pcFromForm();const [pw,ph]=paperMm(
   if(L.logo&&logoImg)x.drawImage(logoImg,L.logo.x,L.logo.y,L.logo.w,L.logo.h);
   L.texts.forEach(t=>{const fs=t.size*.3528;x.font=`${t.bold?'bold ':''}${fs}px Helvetica, Arial, sans-serif`;x.fillStyle=t.gray?`rgba(0,0,0,${1-t.gray*.9})`:'#111';x.textAlign=t.align;x.textBaseline='alphabetic';x.fillText(t.str,t.x,t.y)});
   $('#pcap').textContent=`${$('#ppaper').value} ${$('#porient').value==='p'?'stående':'liggende'} · ${pw} × ${ph} mm · stiplet linje = marger`}
-async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive()||mode==='rep';$('#parearow').hidden=mode==='rep';$('#prep').hidden=mode!=='rep';
+async function openPdfDialog(){pmsg.textContent='';$('#pmaprow').hidden=!pipActive()||mode==='rep';$('#parearow').hidden=mode==='rep';$('#prep').hidden=mode!=='rep'||rpView==='sch';
   if(mode==='rep'){const X=repLast?.X,ok=!!(X?.split&&X.chain?.length),hasMap=ok&&!!MAP;$('#prmap').disabled=!hasMap;$('#prch').disabled=!ok;$('#prmap').checked=hasMap&&(rpView==='split'||rpView==='bal'&&rpShow.map);$('#prch').checked=ok&&rpView==='bal'&&rpShow.chart;const okP=ok||!!(X?.manual&&ppBase()?.chain?.length);$('#prprof').disabled=!okP;$('#prprof').checked=okP&&rpView==='prof';$('#prmat').checked=false;
     $('#prnote').textContent=ok?'Kart, massekurve og masseprofil kommer øverst på første side, tabellen under. Kartbladet tas med over masseprofilet når det er på.':'Kart, massekurve og masseprofil finnes bare når områdene lages med «Del hovedlinja».';prepSync()}
   const key=TP?TP.file+'|'+projName():'-';if(!PC||PC.key!==key){PC=pcDefaults();PC.key=key;if(PC.paper)$('#ppaper').value=PC.paper;if(PC.orient)$('#porient').value=PC.orient}
@@ -132,7 +132,7 @@ $('#pform').addEventListener('submit',async e=>{e.preventDefault();
           logo:L.logo&&logoInfo?{jpeg:logoInfo.jpeg,imgW:logoInfo.w,imgH:logoInfo.h,box:{x:pt(L.logo.x),y:pt(ph-L.logo.y-L.logo.h),w:pt(L.logo.w),h:pt(L.logo.h)}}:null}}}};
     const p0=page(null,0,1);const scale=Math.min(200/96,Math.sqrt(36e6/(p0.wCss*p0.hCss)));
     const base=($('#sub').textContent.split(' · ')[0]||'plan').replace(/\.[^.]+$/,'').replace(/[^\wæøåÆØÅ\- ]+/g,'_');let pages=[],name;
-    if(mode==='rep'){const cs=repPages(p0.wCss,p0.hCss,scale);for(let i=0;i<cs.length;i++)pages.push(await page(null,i,cs.length).mk(cs[i]));name=`${base}_${(repLast?.r?.name||'Massebalanse').replace(/[^\wæøåÆØÅ\- ]+/g,'_')}.pdf`}
+    if(mode==='rep'){const cs=repPages(p0.wCss,p0.hCss,scale);for(let i=0;i<cs.length;i++)pages.push(await page(null,i,cs.length).mk(cs[i]));name=`${base}_${rpView==='sch'?'Skjematisk':(repLast?.r?.name||'Massebalanse').replace(/[^\wæøåÆØÅ\- ]+/g,'_')}.pdf`}
     else if(mode==='gantt'){if(!G)gBuild();if(!G)throw new Error('ingen plan');
       const cs=ganttPages(p0.wCss,p0.hCss,scale,$('#parea').value==='all');for(let i=0;i<cs.length;i++)pages.push(await page(null,i,cs.length).mk(cs[i]));name=`${base}_Gantt_${$('#ppaper').value}.pdf`}
     else{pages.push(await p0.mk(tlCanvas(p0.wCss,p0.hCss,scale)));name=`${base}_${$('#ppaper').value}.pdf`}
