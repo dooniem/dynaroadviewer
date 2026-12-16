@@ -4,7 +4,7 @@
    schematic skråstrek of the main line. Hover links the two panels; click = mark, click on a group = zoom in to it,
    double click = show in the Time-location tab. ---------- */
 let schV=null,schTL=store.get('dv-schtl')!=='0',schHov=null,schSel=new Set(),schData=null,schLay=null,schTLH=+store.get('dv-schtlh')||260,
-  schBH=+store.get('dv-schbh')||18,schFitH=store.get('dv-schfit')!=='0',schSK=store.get('dv-schsk')!=='0',schSKH=+store.get('dv-schskh')||200,schTW=new Map(),schHide=new Set(),schGrp=store.get('dv-schgrp')||'auto',schSrc=null,schT=null,schTLv=null;
+  schBH=+store.get('dv-schbh')||18,schFitH=store.get('dv-schfit')!=='0',schSK=store.get('dv-schsk')!=='0',schSKH=+store.get('dv-schskh')||200,schTW=new Map(),schHide=new Set(),schSub=store.get('dv-schsub')==='1',schGrp=store.get('dv-schgrp')||'auto',schSrc=null,schT=null,schTLv=null;
 const SCH_LW=168,SCH_GAP=4;
 function schBuild(){const L=repLast;if(!L?.X||!TP)return null;const key=[L.r?.id,TP.fl?.rep||'',JSON.stringify(L.X.areas.map(a=>a.segs))].join('#');
   if(schData&&schData.src===L&&schData.key===key)return schData;
@@ -19,7 +19,7 @@ function schBuild(){const L=repLast;if(!L?.X||!TP)return null;const key=[L.r?.id
     const it={id:r.id,name:nm,t0:r.t0,t1:Math.max(r.t0,r.t1),ms:!!r.ms,color:r.color||'#8a8f98',r,ai,k1:mat,k2:code};(ai!=null&&lanes[ai]?lanes[ai]:other).items.push(it);
     t0=Math.min(t0,r.t0);t1=Math.max(t1,r.t1);
     // the same task on the schematic skråstrek when it lies on the main line (or a parallel lane)
-    const on=XB?.chain?.length?chOn(XB,t.location):null;if(on&&r.s0!=null){const lo=on.f(r.s0),hi=on.f(r.s1),p0=XB.pos(on.c.name,lo),p1=XB.pos(on.c.name,hi);
+    const on=XB?.chain?.length?chOn(XB,t.location):null;it.main=!!on;if(on&&r.s0!=null){const lo=on.f(r.s0),hi=on.f(r.s1),p0=XB.pos(on.c.name,lo),p1=XB.pos(on.c.name,hi);
       if(p0!=null&&p1!=null)tl.push({it,blk:t.order===2||t.mustHaul===false,pa:t.order===1?p1:p0,pb:t.order===1?p0:p1})}});
   if(other.items.length)lanes.push(other);lanes.forEach(l=>l.items.sort((a,b)=>a.t0-b.t0||b.t1-a.t1));
   return schData={src:L,key,lanes,tl,X:XB,areas:X,t:[t0,t1],bands:GT.bands||[]}}
@@ -54,7 +54,9 @@ function schTLModel(){const id=schSrc&&schSrc!=='__sch'?schSrc:lsel.value;const 
 function schWith(c,w,h,fn){const S=schT,sv={ctx,W,H,dpr,view,hover,sel,P,ext},ss=new Map(selSet),ids=new Set([...schSel,...(schHov?.ids||[])].map(String));
   ctx=c.getContext('2d');W=w;H=h;dpr=devicePixelRatio||1;view=S.view;P=S.P;ext=S.ext;hover=null;sel=null;selSet.clear();
   S.P.activities.forEach(a=>{if(ids.has(String(a.id)))selSet.set(a.id,a)});
-  try{return fn()}finally{S.view=view;({ctx,W,H,dpr,view,hover,sel,P,ext}=sv);selSet.clear();ss.forEach((v,k)=>selSet.set(k,v))}}
+  // a marked box or group: the rest of the Time-location fades, so the marked activities stand out (Magnus)
+  const m0=match,on=new Set([...schSel].map(String));if(on.size)match=a=>m0(a)&&on.has(String(a.id));
+  try{return fn()}finally{match=m0;S.view=view;({ctx,W,H,dpr,view,hover,sel,P,ext}=sv);selSet.clear();ss.forEach((v,k)=>selSet.set(k,v))}}
 function schSrcFill(){const s=$('#schsrc');if(!s||!TP)return;const cur=schSrc||lsel.value;
   s.innerHTML=lsel.innerHTML;s.value=cur;if(s.value!==cur)s.value=lsel.value}
 function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBuild();if(!D)return;
@@ -80,7 +82,12 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
   // «tilpass høyden» (default, and «Vis hele»): the least grouping and the largest rows that fit without a scrollbar;
   // auto grouping goes material → material group with rows ≥ 12 px, then «område og tid» with rows down to 8 px
   const lc=$('#schl'),hits=[],mg=lc.getContext('2d'),avail=Math.max(60,$('#schlw').clientHeight-2),LMIN=30;
-  const LHID=26,tryL=(lvl,bh)=>{const LH=k=>k*(bh+SCH_GAP)+SCH_GAP+10,lay=D.lanes.map(l=>schHide.has(l.name)?{l,P:[],n:0,hid:true}:({l,...schPack(l,lvl,sx,mg,bh)})),tot=lay.reduce((s,o)=>s+(o.hid?LHID:Math.max(LMIN,LH(o.n))),0);return {lay,tot,lvl,bh,LH}};
+  // «Hovedlinje / andre» (Magnus): each area lane split into a main-line sub-lane on top and one for the other locations below
+  const units=[];D.lanes.forEach((l,ai)=>{if(schHide.has(l.name)||!schSub){units.push({l,ai,items:l.items,first:true,last:true});return}
+    const parts=[['main',l.items.filter(i=>i.main)],['other',l.items.filter(i=>!i.main)]].filter(x=>x[1].length);if(!parts.length)parts.push(['main',[]]);
+    parts.forEach(([sub,its],k)=>units.push({l,ai,items:its,sub,first:!k,last:k===parts.length-1}))});
+  const LSUB=22,umin=u=>u.first?LMIN:LSUB;
+  const LHID=26,tryL=(lvl,bh)=>{const LH=k=>k*(bh+SCH_GAP)+SCH_GAP+10,lay=units.map(u=>schHide.has(u.l.name)?{...u,P:[],n:0,hid:true}:({...u,...schPack(u,lvl,sx,mg,bh)})),tot=lay.reduce((s,o)=>s+(o.hid?LHID:Math.max(umin(o),LH(o.n))),0);return {lay,tot,lvl,bh,LH}};
   let best=null;const lv=schGrp==='auto'?[0,1,2]:[+schGrp];
   if(schFitH){const BHS=[18,16,14,12];outer:for(const l of lv)for(const b of BHS){const r=tryL(l,b);if(r.tot<=avail){best=r;break outer}}
     if(!best)for(const b of [18,16,14,12,10,8,6]){const r=tryL(schGrp==='auto'?3:+schGrp,b);best=r;if(r.tot<=avail)break}}
@@ -93,17 +100,22 @@ function schDraw(){const W0=$('#rpschw');if(!W0||W0.hidden)return;const D=schBui
       const nx=sx(new Date(dt.getFullYear(),dt.getMonth()+(kind==='q'?3:1),1).getTime())-x;if(kind!=='y'&&nx>22){g.font='11px Inter,sans-serif';g.fillStyle=mute;g.fillText(kind==='q'?'K'+(Math.floor(dt.getMonth()/3)+1):nx>30?MN[dt.getMonth()]:MN[dt.getMonth()][0].toUpperCase(),x+4,27)}});
     const y0=new Date(schV.a).getFullYear();if(sx(new Date(y0+1,0,1).getTime())-SCH_LW>40){g.font='600 12px Inter,sans-serif';g.fillStyle=ink;g.textAlign='left';g.fillText(String(y0),SCH_LW+4,10)}
     g.strokeStyle=line;g.beginPath();g.moveTo(0,35.5);g.lineTo(W,35.5);g.stroke()}
-  let H=0;lay.forEach(o=>{o.y=H;o.h=o.hid?LHID:Math.max(LMIN,LH(o.n));H+=o.h});H=Math.min(H,30000);
+  let H=0;lay.forEach(o=>{o.y=H;o.h=o.hid?LHID:Math.max(umin(o),LH(o.n));H+=o.h});H=Math.min(H,30000);
   const f1=fit(lc,Math.max(H,10));if(!f1)return;const g=f1.g,hov=new Set((schHov?.ids||[]).map(String)),fs=Math.min(12,bh-5);
-  lay.forEach((o,li)=>{const y=o.y;g.fillStyle=li%2?pan:bg;g.globalAlpha=li%2?.45:1;g.fillRect(0,y,W,o.h);g.globalAlpha=1});
+  lay.forEach(o=>{const y=o.y,li=o.ai;g.fillStyle=li%2?pan:bg;g.globalAlpha=li%2?.45:1;g.fillRect(0,y,W,o.h);g.globalAlpha=1;
+    if(o.sub==='main'){g.fillStyle=o.l.col;g.globalAlpha=.07;g.fillRect(SCH_LW,y,W-SCH_LW,o.h);g.globalAlpha=1}});
   grid(g,0,H);
   // hovered time span from the Time-location panel
   if(schHov?.t){g.fillStyle=acc;g.globalAlpha=.08;g.fillRect(sx(schHov.t[0]),0,Math.max(2,sx(schHov.t[1])-sx(schHov.t[0])),H);g.globalAlpha=1}
-  lay.forEach(o=>{const y=o.y;g.strokeStyle=line;g.beginPath();g.moveTo(0,y+o.h-.5);g.lineTo(W,y+o.h-.5);g.stroke();
+  lay.forEach(o=>{const y=o.y;if(o.last){g.strokeStyle=line;g.beginPath();g.moveTo(0,y+o.h-.5);g.lineTo(W,y+o.h-.5);g.stroke()}else{g.strokeStyle=o.l.col;g.globalAlpha=.55;g.setLineDash([5,4]);g.beginPath();g.moveTo(SCH_LW-70,y+o.h-.5);g.lineTo(W,y+o.h-.5);g.stroke();g.setLineDash([]);g.globalAlpha=1}
     if(o.hid){g.fillStyle=o.l.col;g.globalAlpha=.5;g.fillRect(0,y+1,4,o.h-2);g.globalAlpha=1;g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='left';g.textBaseline='middle';let hn='▸ '+o.l.name;while(hn.length>4&&g.measureText(hn).width>SCH_LW-20)hn=hn.slice(0,-2);g.fillText(hn,10,y+o.h/2);
       g.font='11.5px Inter,sans-serif';g.fillText(`Skjult (${o.l.items.length} aktiviteter) · klikk navnet for å vise`,SCH_LW+10,y+o.h/2);g.strokeStyle=line;g.beginPath();g.moveTo(SCH_LW-.5,y);g.lineTo(SCH_LW-.5,y+o.h);g.stroke();return}
-    g.fillStyle=o.l.col;g.fillRect(0,y+1,4,o.h-2);g.fillStyle=ink;g.font='600 12.5px Inter,sans-serif';g.textAlign='left';g.textBaseline='top';let nm='▾ '+o.l.name;while(nm.length>3&&g.measureText(nm).width>SCH_LW-22)nm=nm.slice(0,-2);const cmp=o.h<46;if(cmp){const cn=' · '+o.l.items.length;while(nm.length>3&&g.measureText(nm+cn).width>SCH_LW-22)nm=nm.slice(0,-2)}g.fillText((nm==='▾ '+o.l.name?nm:nm+'…'),12,y+(cmp?Math.max(4,o.h/2-7):8));
-    g.fillStyle=mute;g.font='11.5px Inter,sans-serif';if(cmp){g.textAlign='right';g.fillText(String(o.l.items.length),SCH_LW-8,y+Math.max(4,o.h/2-7));g.textAlign='left'}else g.fillText(o.l.items.length+' aktiviteter',12,y+25);g.strokeStyle=line;g.beginPath();g.moveTo(SCH_LW-.5,y);g.lineTo(SCH_LW-.5,y+o.h);g.stroke();
+    g.fillStyle=o.l.col;g.globalAlpha=o.sub==='other'?.4:1;g.fillRect(0,y+(o.first?1:0),4,o.h-(o.first?1:0)-(o.last?1:0));g.globalAlpha=1;
+    // sub-lane label on the right of the head column; the area name only once, in the first sub-lane
+    let sw=0;if(o.sub){const st=o.sub==='main'?'Hovedlinje':'Andre';g.font='500 10.5px Inter,sans-serif';sw=g.measureText(st).width+10;g.fillStyle=o.sub==='main'?o.l.col:mute;g.textAlign='right';g.textBaseline='middle';g.fillText(st,SCH_LW-8,y+Math.min(o.h/2,(o.first?28:o.h/2)));g.textAlign='left'}
+    if(o.first){g.fillStyle=ink;g.font='600 12.5px Inter,sans-serif';g.textAlign='left';g.textBaseline='top';let nm='▾ '+o.l.name;const mw=SCH_LW-22-(o.h<46?sw:0);while(nm.length>3&&g.measureText(nm).width>mw)nm=nm.slice(0,-2);const cmp=o.h<46;if(cmp&&!o.sub){const cn=' · '+o.l.items.length;while(nm.length>3&&g.measureText(nm+cn).width>mw)nm=nm.slice(0,-2)}g.fillText((nm==='▾ '+o.l.name?nm:nm+'…'),12,y+(cmp?Math.max(4,o.h/2-7):8));
+      g.fillStyle=mute;g.font='11.5px Inter,sans-serif';if(cmp){if(!o.sub){g.textAlign='right';g.fillText(String(o.l.items.length),SCH_LW-8,y+Math.max(4,o.h/2-7));g.textAlign='left'}}else g.fillText(o.l.items.length+' aktiviteter',12,y+25)}
+    g.strokeStyle=line;g.beginPath();g.moveTo(SCH_LW-.5,y);g.lineTo(SCH_LW-.5,y+o.h);g.stroke();
     g.save();g.beginPath();g.rect(SCH_LW,y,pw+8,o.h);g.clip();g.textBaseline='middle';g.font=fs+'px Inter,sans-serif';
     o.P.forEach(p=>{const by=y+SCH_GAP+5+p.r*(bh+SCH_GAP);if(p.x1<SCH_LW-400||p.x0>W)return;const ids=p.it?[p.it.id]:p.g.items.map(i=>i.id),on=ids.some(id=>schSel.has(String(id))||hov.has(String(id)));
       const col=p.it?p.it.color:p.g.color,lt=isLight(col);g.fillStyle=col;
@@ -179,6 +191,7 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
     c.addEventListener('dblclick',e=>{if(!real())return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));if(a){schTip().style.display='none';ppSelectTasks([a.id],a.name);return}schT.view={...schT.ext};schDraw()})}
   $('#schtlb').onclick=()=>{schTL=!schTL;store.set('dv-schtl',schTL?'1':'0');schDraw()};
   $('#schfit').onclick=()=>{schV=null;schFitH=true;store.set('dv-schfit','1');if(schT)schT.view={...schT.ext};schDraw()};
+  {const b=$('#schsubb');const sync=()=>{b.classList.toggle('on',schSub);b.setAttribute('aria-pressed',schSub)};sync();b.onclick=()=>{schSub=!schSub;store.set('dv-schsub',schSub?'1':'0');sync();schDraw()}}
   $('#schyin').onclick=()=>schZoomY(1.25);$('#schyout').onclick=()=>schZoomY(.8);
   $('#schskb').onclick=()=>{schSK=!schSK;store.set('dv-schsk',schSK?'1':'0');schDraw()};
   $('#schsrc').onchange=e=>{schSrc=e.target.value;schDraw()};
