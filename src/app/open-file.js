@@ -19,7 +19,15 @@ let demoX=false;$('#demox').onclick=()=>{demoX=true;$('#demo').hidden=true};
 function setDemo(on){DEMO=on;$('#demo').hidden=!on||demoX;$('#demotag').hidden=!on;placeHint()}
 $('#demoopen').onclick=()=>$('#f').click();
 // choices that start fresh every time a plan is opened, so nobody forgets the feature is there (Magnus); kept while the plan is open
-function resetOnOpen(){if(typeof ppKon!=='undefined'){ppKon=true;store.set('dv-ppk','1')}}
+function resetOnOpen(){const pr=(id,on)=>{const b=$(id);if(b){b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)}};
+  // masseprofil: konstruksjoner, sideveger and terrain on, layers above traubunn off, «Komplett»
+  ppKon=true;store.set('dv-ppk','1');ppSv=true;store.set('dv-ppsv','1');ppTerrOn=true;store.set('dv-ppterr','1');ppOver=false;store.set('dv-ppov','0');
+  ppTm=false;store.set('dv-pptm','0');if(ppPlay){clearInterval(ppPlay);ppPlay=null}PPM=null;
+  // kartpanel: not frozen, not following time
+  pipFreeze=false;store.set('dv-pipfrz','0');pr('#pipfrz',false);pipLive=false;store.set('dv-piplive','0');pr('#piplive',false);$('#piprad').hidden=true;
+  // labels as in the file, names on the map, report list shown
+  $('#tlab').value='file';opts.lab='file';store.set('dv-lab','file');mNames=true;store.set('dv-mnames','1');pr('#mnames',true);
+  rpNavOff=false;store.set('dv-rpnav','1');$('#rep').classList.remove('navoff');$('#rpnavo').hidden=true}
 function openArchive(A,file){resetOnOpen();setDemo(A.app==='fiktiv eksempelplan');
       TP={A,file};const L=tpLayouts(A);
       if(!L.list.length&&!L.locs.length)throw new Error('Fant verken location layouts eller locations i filen');
