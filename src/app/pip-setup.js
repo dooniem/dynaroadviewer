@@ -3,7 +3,7 @@ function setupOut(){const by=TP.A.by,nm=id=>by.get(id)?.name||null;const f=[...f
   return {type:'planviewer-oppsett',version:1,project:projName()||null,file:TP.file,saved:new Date().toISOString(),
     flip:f.filter(k=>!k.startsWith('layout:')).map(id=>({id,name:nm(id)})),
     flipLayout:f.filter(k=>k.startsWith('layout:')).map(k=>{const id=k.slice(7);return {id,name:id.startsWith('loc:')?'Location: '+(nm(id.slice(4))||''):nm(id)}}),
-    mainLine:Array.isArray(main)?main.map(id=>({id,name:nm(id)})):null,mapFlip:mapFlip(),userFilters:UF,reports:RP}}
+    mainLine:Array.isArray(main)?main.map(id=>({id,name:nm(id)})):null,mapFlip:mapFlip(),userFilters:UF,reports:RPP()}}
 const isSetup=o=>o&&typeof o==='object'&&o.type==='planviewer-oppsett';
 function setupApply(o,src){if(!TP)throw new Error('Åpne planen først, så oppsettet');
   const by=TP.A.by,all=[...by.values()];let miss=0;
@@ -14,7 +14,7 @@ function setupApply(o,src){if(!TP)throw new Error('Åpne planen først, så opps
   if(Array.isArray(o.mainLine))store.set(pkey('main'),JSON.stringify(o.mainLine.map(e=>res(e,'domain__Location')).filter(Boolean)));
   if(typeof o.mapFlip==='boolean')store.set(pkey('mapflip'),o.mapFlip?'1':'0');syncMapFlip();
   let nUF=0;if(Array.isArray(o.userFilters))o.userFilters.forEach(f=>{if(!f||typeof f.id!=='string'||!f.id.startsWith('u:')||!Array.isArray(f.rules))return;const i=UF.findIndex(x=>x.id===f.id);if(i>=0)UF[i]=f;else UF.push(f);nUF++});if(nUF){saveUF();fillFilters()}
-  if(Array.isArray(o.reports))o.reports.forEach(r=>{if(!r||typeof r.id!=='string'||!r.id.startsWith('r:'))return;const i=RP.findIndex(x=>x.id===r.id);if(i>=0)RP[i]=r;else RP.push(r)});if(Array.isArray(o.reports)){saveRP();if(mode==='rep')repDraw(true)}
+  if(Array.isArray(o.reports))o.reports.forEach(r=>{if(!r||typeof r.id!=='string'||!r.id.startsWith('r:'))return;r.proj=rpProj();const i=RP.findIndex(x=>x.id===r.id);if(i>=0)RP[i]=r;else RP.push(r)});if(Array.isArray(o.reports)){saveRP();if(mode==='rep')repDraw(true)}
   store.set(pkey('otime'),String(Date.parse(o.saved)||Date.now()));
   if(MAP)MAP.main=mainLine(MAP);showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw();
   const n=TP.flip.size;$('#msg').textContent=`Oppsett lastet${src?' fra '+src:''}: ${n} speilvending${n===1?'':'er'}${Array.isArray(o.mainLine)?', hovedlinje':''}${nUF?`, ${nUF} eget filter${nUF===1?'':'e'}`:''}${miss?` · ${miss} location${miss===1?'':'s'} fantes ikke i planen`:''}`}

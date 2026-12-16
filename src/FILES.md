@@ -63,9 +63,9 @@ Functions: gBuild, gfit, gVisible, gTip, gdraw, gRowAt, gColEdge, gBarHit, gMenu
 Right-click menu, «Vis i kart», flips (speilvending) popover
 Functions: closeCm, geoOf, openCm, showInMap, useView, pset, syncMapFlip, flipSet, syncFlipAll, flRender
 
-## src/app/report.js (405 lines)
+## src/app/report.js (413 lines)
 Rapport tab: report list, balance table, editor, file reports, TSV, split map (rm*), «Del hovedlinja» editor
-Functions: rpNew, repKeep, repList, repSelect, repDraw, rpRef, rpViewB, repBalance, repChanged, repEditor, repSideChips, repImport, repExport, repFileOut, repColsMenu, repTSV, rpFold, repChain, chOn, repResolve, rpSyncIds, rmFit, rmAreaOf, rmDraw, rmPaint, rmLabel, rmSplits, rmSugg, rmNearChain, rmNearLoc, rmInBox, rmApply, rmBar, rmCtx, repSplitEditor, rpResetAsk, rpMove
+Functions: rpFits, rpNew, repKeep, repList, repSelect, repDraw, rpRef, rpViewB, repBalance, repChanged, repEditor, repSideChips, repImport, repExport, repFileOut, repColsMenu, repTSV, rpFold, repChain, chOn, repResolve, rpSyncIds, rmFit, rmAreaOf, rmDraw, rmPaint, rmLabel, rmSplits, rmSugg, rmNearChain, rmNearLoc, rmInBox, rmApply, rmBar, rmCtx, repSplitEditor, rpResetAsk, rpMove
 
 ## src/app/report-export.js (96 lines)
 Rapport PDF pages and .xlsx writer

@@ -2586,32 +2586,40 @@ $('#flreset').onclick=()=>{const f=flipSet(),ids=new Set((P?.sections||[]).map(s
 /* ---------- Rapport tab: own mass balance per area (dv-reports, planoppsett.reports) + the file's own reports with a column chooser (dv-rcfg:<name>) ---------- */
 let RP=(()=>{try{const a=JSON.parse(store.get('dv-reports')||'[]');return Array.isArray(a)?a:[]}catch{return []}})();
 const saveRP=()=>store.set('dv-reports',JSON.stringify(RP));
-let repCur=store.get('dv-rcur')||'',repEditOn=false,repOpen=new Set(),repShut=new Set(),repT=0,repLast=null;
+let repCur='',repEditOn=false,repOpen=new Set(),repShut=new Set(),repT=0,repLast=null;
 const rpId=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
-const rpGet=()=>RP.find(r=>r.id===repCur);
+// setups belong to a project (the project name in the file, so new versions of the plan find them; Magnus Dec 16: opening another
+// project must never show or change the first one's split). Older setups without a project are offered where their locations exist.
+const rpProj=()=>{const n=projName();return n&&!/^unnamed project$/i.test(n)?n:(TP?.file||'')};
+function rpFits(r){if(!TP)return false;const L=new Set([...TP.A.by.values()].filter(o=>o._cls==='domain__Location').map(o=>o.name)),P=r.parts||{},N=[...(P.splits||[]).map(x=>x.loc),...(P.extra||[]).map(x=>x.loc),...(r.areas||[]).flatMap(a=>(a.segs||[]).map(x=>x.loc))].filter(Boolean);return N.length>0&&N.every(n=>L.has(n))}
+// no project name in the file: the key is the file name, so a renamed version of the plan is matched on its locations instead
+const rpByFile=k=>/\.(tpp|drproj|xml)$/i.test(k||'');
+const rpMine=r=>r.proj?r.proj===rpProj()||rpByFile(r.proj)&&rpByFile(rpProj())&&rpFits(r):rpFits(r);
+const RPP=()=>RP.filter(rpMine);
+const rpGet=()=>{const r=RP.find(r=>r.id===repCur);return r&&rpMine(r)?r:null};
 const rpFile=()=>repCur.startsWith('f:')&&TP?(TP.RF||(TP.RF=tpFileReports(TP.A))).find(r=>r.name===repCur.slice(2)):null;
 const rpNum=v=>{const x=String(v??'').replace(/\s/g,'').replace(',','.');return x===''||!isFinite(+x)?'':+x};
 const rpN0=v=>Math.round(v).toLocaleString('nb-NO');
 const rpF2=v=>(+v).toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:3});
 const IC_X='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg>',IC_P='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 4.5v11M4.5 10h11"/></svg>',IC_T='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6"/></svg>',IC_TW='<svg viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 5 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>';
-function rpNew(base){const r=base?{...JSON.parse(JSON.stringify(base)),id:rpId('r:')}:{id:rpId('r:'),name:'Massebalanse',areas:[],parts:{v:2,splits:[],order:[],ids:[1],free:[],nm:{},nid:2,exclude:[],extra:[]},groups:TP?tpBalSuggest(TP.A):[]};
-  const names=new Set(RP.map(x=>x.name));let nm=base?(base.name||'Massebalanse')+' (kopi)':r.name,i=2;const stem=nm;while(names.has(nm))nm=stem+' '+i++;r.name=nm;RP.push(r);saveRP();return r}
+function rpNew(base){const r0=base?{...JSON.parse(JSON.stringify(base)),id:rpId('r:')}:{id:rpId('r:'),name:'Massebalanse',areas:[],parts:{v:2,splits:[],order:[],ids:[1],free:[],nm:{},nid:2,exclude:[],extra:[]},groups:TP?tpBalSuggest(TP.A):[]},r=r0;r.proj=rpProj();
+  const names=new Set(RPP().map(x=>x.name));let nm=base?(base.name||'Massebalanse')+' (kopi)':r.name,i=2;const stem=nm;while(names.has(nm))nm=stem+' '+i++;r.name=nm;RP.push(r);saveRP();return r}
 function repKeep(){const f=TP?.fl?.rep;if(!f)return null;try{return tpFilterFn(TP.A,f).fn}catch{return null}}
-function repList(){const L=$('#rplist'),r=rpGet()||(repCur.startsWith('f:')?null:RP[0]),isB=!!rpGet();
+function repList(){const L=$('#rplist'),r=rpGet()||(repCur.startsWith('f:')?null:RPP()[0]),isB=!!rpGet();
   // one mass balance setup, three app reports: its area split, the balance and the profile (Magnus); more setups are a niche, chosen above the list
   const sp=r?.parts?(r.parts.splits||[]).length:0,nA=r?r.parts?sp+1:(r.areas||[]).length:0;
   const it=[['split','Oppdeling',!r?'Ikke laget ennå':r.parts?(sp?nA+' områder':'Ikke oppdelt ennå'):(nA?nA+' strekninger':'Hele planen')],['bal','Massebalanse',r?((r.groups||[]).map(g=>g.name).join(', ')||'ingen grupper'):'Overskudd og underskudd per område'],['prof','Masseprofil','Lengdeprofil langs hovedlinja']];
   L.innerHTML=it.map(([w,n,sm])=>`<li><button type="button" data-w="${w}" aria-current="${isB&&rpView===w}"><span>${n}</span><small>${esc(sm)}</small></button></li>`).join('');
-  const S=$('#rpset');S.hidden=RP.length<2;if(RP.length>1){S.innerHTML=RP.map(x=>`<option value="${esc(x.id)}">${esc(x.name||'Uten navn')}</option>`).join('');S.value=r?.id||''}
+  const S=$('#rpset'),RL=RPP();S.hidden=RL.length<2;if(RL.length>1){S.innerHTML=RL.map(x=>`<option value="${esc(x.id)}">${esc(x.name||'Uten navn')}</option>`).join('');S.value=r?.id||''}
   const F=TP?(TP.RF||(TP.RF=tpFileReports(TP.A))):[];const K={task:'aktiviteter',haul:'hauls',actual:'faktiske data'};
   $('#rpflist').innerHTML=F.map(f=>`<li><button type="button" data-id="f:${esc(f.name)}" aria-current="${'f:'+f.name===repCur}"><span>${esc(f.name)}</span><small>${K[f.kind]||''}${f.filterName?' · filter: '+esc(f.filterName):''}</small></button></li>`).join('')||'<li><small style="padding:0 9px;color:var(--mute)">Ingen rapporter i fila</small></li>';$('#rpfn').textContent=F.length?String(F.length):'';rpFold()}
-function repSelect(id){repCur=id;store.set('dv-rcur',id);const fr=rpFile();
+function repSelect(id){repCur=id;store.set('dv-rcur:'+rpProj(),id);const fr=rpFile();
   // each report keeps its own filter for the session: file reports start with the filter saved in the file, mass balances with none
   if(TP){TP.repF=TP.repF||new Map();let f=TP.repF.has(id)?TP.repF.get(id):fr?.filter||'';if(f&&![...fsel.options].some(o=>o.value===f))f='';TP.fl.rep=f;fsel.value=f}
   if(!rpGet())repEditOn=false;rmv=null;repOpen.clear();repShut.clear();repDraw(true)}
 function repDraw(ed){if(!TP){$('#rptitle').textContent='Rapport';$('#rpsub').textContent='';$('#rpout').innerHTML='<div class="rpempty"><p>Åpne en .drproj-, .tpp- eller .xml-fil for å se rapporter.</p></div>';return}
-  if(!rpGet()&&!rpFile())repCur=RP[0]?.id||'';repList();const r=rpGet(),fr=rpFile();
-  $('#rpedit').hidden=!r;$('#rpcsv').hidden=!r;$('#rpshare').hidden=!r&&!RP.length;$('#rpunit').hidden=!r;if(r)$('#rpunit').querySelectorAll('[data-u]').forEach(b=>{const on=b.dataset.u===rpU(r);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});if(!r){$('#rpviews').hidden=true;$('#rpmapw').hidden=true;$('#rpchw').hidden=true;$('#rpprw').hidden=true;$('#rpvsel').hidden=true;$('#rpout').hidden=false;$('.rpright').classList.remove('vsplit','vprof');$('.rphead').classList.remove('vsplit','vprof')}pdfOff(!r,'Lag eller velg en massebalanse først');$('#rpcols').hidden=!fr;$('#rpcopy').hidden=!r&&!fr;$('#rpedit').setAttribute('aria-pressed',!!(r&&repEditOn));$('#rped').hidden=!(r&&repEditOn);
+  if(!rpGet()&&!rpFile()){const sv=store.get('dv-rcur:'+rpProj())||'',x=RP.find(r=>r.id===sv);repCur=x&&rpMine(x)||sv.startsWith('f:')?sv:RPP()[0]?.id||''}repList();const r=rpGet(),fr=rpFile();
+  $('#rpedit').hidden=!r;$('#rpcsv').hidden=!r;$('#rpshare').hidden=!r&&!RPP().length;$('#rpunit').hidden=!r;if(r)$('#rpunit').querySelectorAll('[data-u]').forEach(b=>{const on=b.dataset.u===rpU(r);b.classList.toggle('on',on);b.setAttribute('aria-pressed',on)});if(!r){$('#rpviews').hidden=true;$('#rpmapw').hidden=true;$('#rpchw').hidden=true;$('#rpprw').hidden=true;$('#rpvsel').hidden=true;$('#rpout').hidden=false;$('.rpright').classList.remove('vsplit','vprof');$('.rphead').classList.remove('vsplit','vprof')}pdfOff(!r,'Lag eller velg en massebalanse først');$('#rpcols').hidden=!fr;$('#rpcopy').hidden=!r&&!fr;$('#rpedit').setAttribute('aria-pressed',!!(r&&repEditOn));$('#rped').hidden=!(r&&repEditOn);
   if(r){if(ed||!$('#rped').children.length)repEditor();repBalance(r)}
   else if(fr){$('#rptitle').textContent=fr.name;repFileOut(fr)}
   else{$('#rptitle').textContent='Rapport';$('#rpsub').textContent='';
@@ -2624,7 +2632,7 @@ function rpRef(r,gi){const G=(r.groups||[])[gi];if(G&&+G.ref>0)return +G.ref;con
 const rpConv=(x,k)=>x&&{...x,cut:x.cut*k,need:x.need*k,bal:x.bal*k,mats:x.mats.map(m=>({...m,ref:m.ref*k}))};
 function rpViewB(B,r){if(!B||r.view!=='pam3')return B;return {...B,groups:B.groups.map((g,gi)=>{const k=rpRef(r,gi);return {...g,k,rows:g.rows.map(x=>rpConv(x,k)),other:rpConv(g.other,k),total:rpConv(g.total,k)}})}}
 function repBalance(r){const keep=repKeep(),X=repResolve(r),ra=X.areas,B=tpBalance(TP.A,{...r,areas:ra,skip:X.skip},keep);const exS=new Set(X.skip),EB=exS.size?tpBalance(TP.A,{...r,areas:[]},t=>(!keep||keep(t))&&exS.has(TP.A.by.get(t.location)?.name)):null;const V=rpViewB(B,r),EV=rpViewB(EB,r),U=rpU(r),P3=U==='pam3';repLast={kind:'bal',B,V,EV,r,X};const fn=fsel.selectedOptions[0];
-  $('#rpsub').textContent=(RP.length>1?(r.name||'Uten navn')+' · ':'')+(ra.length?(ra.length+' område'+(ra.length===1?'':'r')):'Hele planen, ingen områder ennå')+(TP.fl.rep?' · filter: '+(fn?.textContent||''):'')+(P3?' · Vist i pam3':' · Volumer regnet om til pfm3');
+  $('#rpsub').textContent=(RPP().length>1?(r.name||'Uten navn')+' · ':'')+(ra.length?(ra.length+' område'+(ra.length===1?'':'r')):'Hele planen, ingen områder ennå')+(TP.fl.rep?' · filter: '+(fn?.textContent||''):'')+(P3?' · Vist i pam3':' · Volumer regnet om til pfm3');
   const out=$('#rpout');const sc=out.scrollTop;let h='';
   if(keep){const names=new Set((r.groups||[]).flatMap(g=>(g.mats||[]).map(m=>m.name))),get=k=>TP.A.by.get(k),hid=tpLeaves(TP.A).filter(t=>names.has(get(t.material)?.name)&&tpQtyIn(t)&&!keep(t)).length;
     if(hid)h+=`<div class="rpwarn" role="status"><span>Filteret «${esc(fn?.textContent||'')}» er på og holder ${hid} aktivitet${hid===1?'':'er'} med materialer fra gruppene utenfor beregningen.</span><button class="btn" type="button" id="rpnof">Fjern filteret</button></div>`}
@@ -2653,7 +2661,7 @@ $('#rpout').addEventListener('click',e=>{const tr=e.target.closest('tr.ar[data-k
   const g=e.target.closest('tr.k-grp[data-k]');if(g&&repLast?.kind==='file'){const k=g.dataset.k;repShut.has(k)?repShut.delete(k):repShut.add(k);repFileOut(repLast.fr)}});
 $('#rpout').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches('tr[data-k]')){e.preventDefault();e.target.click()}});
 /* --- balance editor --- */
-function repChanged(struct){saveRP();clearTimeout(repT);if(struct)repEditor();repT=setTimeout(()=>{const r=rpGet();if(r&&mode==='rep'){repList();$('#rptitle').textContent=r.name||'Uten navn';repBalance(r)}},struct?0:160)}
+function repChanged(struct){const rc=rpGet();if(rc&&!rc.proj)rc.proj=rpProj();saveRP();clearTimeout(repT);if(struct)repEditor();repT=setTimeout(()=>{const r=rpGet();if(r&&mode==='rep'){repList();$('#rptitle').textContent=r.name||'Uten navn';repBalance(r)}},struct?0:160)}
 function repEditor(){const r=rpGet(),E=$('#rped');if(!r){E.innerHTML='';return}const cat=tpUFCatalog(TP.A),M=tpMatInfo(TP.A);
   const vol=[...M.values()].filter(m=>TP_VOL(m.unit)&&m.qty>0).sort((a,b)=>a.name.localeCompare(b.name,'nb',{numeric:true}));
   E.innerHTML=`<div class="rpsec"><label class="ufname"><span>Navn</span><input id="rpname" autocomplete="off" spellcheck="false"></label></div>
@@ -2705,7 +2713,7 @@ function repEditor(){const r=rpGet(),E=$('#rped');if(!r){E.innerHTML='';return}c
   $('#rpsugg').onclick=()=>{r.groups=tpBalSuggest(TP.A);repChanged(true);repNote('Gruppene er laget på nytt fra materialnavn og Coefficient i fila')};
   $('#rpdup').onclick=()=>{const n=rpNew(r);repSelect(n.id);$('#rpname')?.select()};
   const del=$('#rpdel');del.onclick=()=>{if(!del.classList.contains('armed')){del.classList.add('armed');del.textContent=`Slett «${r.name||'Uten navn'}»?`;setTimeout(()=>{del.classList.remove('armed');del.textContent='Slett'},4000);return}
-    const i=RP.indexOf(r);RP.splice(i,1);saveRP();repEditOn=!!RP.length&&repEditOn;repSelect(RP[Math.min(i,RP.length-1)]?.id||'')};
+    RP.splice(RP.indexOf(r),1);saveRP();const RL=RPP();repEditOn=!!RL.length&&repEditOn;repSelect(RL[0]?.id||'')};
   $('#rpexp').onclick=repExport;$('#rpimp').onclick=()=>$('#rpfile').click();
   $('#rpfile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{repImport(JSON.parse(await f.text()),f.name)}catch(err){repNote('Kunne ikke lese fila: '+err.message)}}}
 function repSideChips(B){const r=rpGet();if(!r||!repEditOn)return;document.querySelectorAll('#rped .rpside').forEach(box=>{const ai=+box.dataset.ai,a=r.areas[ai];if(!a)return;const ex=a.exclude||[];
@@ -2714,9 +2722,9 @@ function repSideChips(B){const r=rpGet();if(!r||!repEditOn)return;document.query
   box.onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.x)a.exclude=[...ex,b.dataset.x];else a.exclude=ex.filter(x=>x!==b.dataset.in);repChanged()}})}
 const repNote=t=>{const n=$('#rpnote');if(n){n.textContent=t;clearTimeout(n._t);n._t=setTimeout(()=>n.textContent='',6000)}$('#msg').textContent=t};
 function repImport(o,src){const arr=Array.isArray(o?.reports)?o.reports:null;if(!arr)throw new Error('Fila inneholder ingen massebalanser');let n=0;
-  arr.forEach(r=>{if(!r||typeof r.id!=='string'||!r.id.startsWith('r:'))return;const i=RP.findIndex(x=>x.id===r.id);if(i>=0)RP[i]=r;else RP.push(r);n++});saveRP();
+  arr.forEach(r=>{if(!r||typeof r.id!=='string'||!r.id.startsWith('r:'))return;r.proj=rpProj();const i=RP.findIndex(x=>x.id===r.id);if(i>=0)RP[i]=r;else RP.push(r);n++});saveRP();
   if(mode==='rep')repDraw(true);repNote(`${n} massebalanse${n===1?'':'r'} hentet${src?' fra '+src:''}`);return n}
-async function repExport(one){if(!RP.length)return;const sel=one?[one]:RP,pn=projName(),name=((pn&&!/^unnamed project$/i.test(pn)?pn+' - ':'')+(one?(one.name||'Massebalanse')+' - oppsett':'massebalanser')).replace(/[\\/:*?"<>|]+/g,'_').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[åÅ]/g,'a')+'.json';
+async function repExport(one){if(!RPP().length)return;const sel=one?[one]:RPP(),pn=projName(),name=((pn&&!/^unnamed project$/i.test(pn)?pn+' - ':'')+(one?(one.name||'Massebalanse')+' - oppsett':'massebalanser')).replace(/[\\/:*?"<>|]+/g,'_').normalize('NFD').replace(/[̀-ͯ]/g,'').replace(/[æÆ]/g,'ae').replace(/[øØ]/g,'o').replace(/[åÅ]/g,'a')+'.json';
   const blob=new Blob([JSON.stringify({type:'planviewer-rapporter',version:1,saved:new Date().toISOString(),reports:sel},null,1)],{type:'application/json'});
   try{if(window.showSaveFilePicker&&!window.claude){const h=await showSaveFilePicker({suggestedName:name,id:'dv-plans',types:[{description:'Massebalanser',accept:{'application/json':['.json']}}]});const w=await h.createWritable();await w.write(blob);await w.close()}
     else{const dl=await getDownloads();await dl.save({filename:name,data:blob})}repNote('Lagret '+name)}
@@ -2758,7 +2766,7 @@ function repTSV(){const n=v=>(Math.round(v)).toLocaleString('nb-NO',{useGrouping
     R.rows.forEach((x,i)=>{if(hide>=0&&x.lvl>hide)return;hide=-1;if(x.kind==='grp'&&!x.leaf&&repShut.has(String(i)))hide=x.lvl;L.push(x.cells.map((c,ci)=>(ci===0?'    '.repeat(x.lvl):'')+t(c)).join('\t')+(R.unit?'':'\t'+(x.unit||'')))});
     if(R.foot)L.push(R.foot.cells.map(t).join('\t'));return L.join('\r\n')}return ''}
 $('#rpcsv').onclick=repSaveCSV;
-{const m=$('#rpshmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;const r=rpGet(),b=$('#rpshare').getBoundingClientRect();$('#rpx1').disabled=!r;$('#rpx1n').textContent=r?`«${r.name||'Uten navn'}» som .json`:'Velg en massebalanse først';$('#rpxa').disabled=!RP.length;$('#rpxan').textContent=`${RP.length} massebalanse${RP.length===1?'':'r'} i én .json-fil`;m.style.top=(b.bottom+6)+'px';m.style.left=Math.max(8,Math.min(innerWidth-328,b.right-320))+'px'});
+{const m=$('#rpshmenu');m.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;const r=rpGet(),b=$('#rpshare').getBoundingClientRect();$('#rpx1').disabled=!r;$('#rpx1n').textContent=r?`«${r.name||'Uten navn'}» som .json`:'Velg en massebalanse først';$('#rpxa').disabled=!RPP().length;$('#rpxan').textContent=`${RPP().length} massebalanse${RPP().length===1?'':'r'} i én .json-fil`;m.style.top=(b.bottom+6)+'px';m.style.left=Math.max(8,Math.min(innerWidth-328,b.right-320))+'px'});
   const go=f=>()=>{m.hidePopover();f()};$('#rpx1').onclick=go(()=>repExport(rpGet()));$('#rpxa').onclick=go(()=>repExport());$('#rpxi').onclick=go(()=>$('#rpfile2').click());
   const fi=document.createElement('input');fi.type='file';fi.id='rpfile2';fi.accept='.json,application/json';fi.hidden=true;m.append(fi);
   fi.onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;try{const o=JSON.parse(await f.text()),n=repImport(o,f.name);if(n===1&&o.reports?.[0]?.id)repSelect(o.reports[0].id)}catch(err){repNote('Kunne ikke lese fila: '+err.message)}}}
@@ -2779,7 +2787,7 @@ $('#rplist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');
 $('#rpflist').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b){repSelect(b.dataset.id);$(`#rpflist [data-id="${CSS.escape(b.dataset.id)}"]`)?.focus()}});
 $('#rpnew').onclick=()=>{if(!TP)return;const n=rpNew();repEditOn=true;rpView='split';store.set('dv-rpview',rpView);repSelect(n.id);$('#rpname')?.focus();$('#rpname')?.select()};
 // app reports in the list: the first click makes the project's setup if there is none
-$('#rplist').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||!TP)return;let r=rpGet()||RP[0];rpView=b.dataset.w;if(!r){r=rpNew();repEditOn=rpView==='split'}store.set('dv-rpview',rpView);if(rpView==='split')repEditOn=true;repSelect(r.id);$(`#rplist [data-w="${rpView}"]`)?.focus();requestAnimationFrame(()=>{rmDraw();rcDraw();ppDraw()})});
+$('#rplist').addEventListener('click',e=>{const b=e.target.closest('[data-w]');if(!b||!TP)return;let r=rpGet()||RPP()[0];rpView=b.dataset.w;if(!r){r=rpNew();repEditOn=rpView==='split'}store.set('dv-rpview',rpView);if(rpView==='split')repEditOn=true;repSelect(r.id);$(`#rplist [data-w="${rpView}"]`)?.focus();requestAnimationFrame(()=>{rmDraw();rcDraw();ppDraw()})});
 $('#rpset').onchange=e=>repSelect(e.target.value);
 // «Fra fila» folds away, and the whole list can be hidden for more room (remembered)
 let rpFOff=store.get('dv-rpfold')==='1',rpNavOff=store.get('dv-rpnav')==='0';
@@ -3691,7 +3699,7 @@ function setupOut(){const by=TP.A.by,nm=id=>by.get(id)?.name||null;const f=[...f
   return {type:'planviewer-oppsett',version:1,project:projName()||null,file:TP.file,saved:new Date().toISOString(),
     flip:f.filter(k=>!k.startsWith('layout:')).map(id=>({id,name:nm(id)})),
     flipLayout:f.filter(k=>k.startsWith('layout:')).map(k=>{const id=k.slice(7);return {id,name:id.startsWith('loc:')?'Location: '+(nm(id.slice(4))||''):nm(id)}}),
-    mainLine:Array.isArray(main)?main.map(id=>({id,name:nm(id)})):null,mapFlip:mapFlip(),userFilters:UF,reports:RP}}
+    mainLine:Array.isArray(main)?main.map(id=>({id,name:nm(id)})):null,mapFlip:mapFlip(),userFilters:UF,reports:RPP()}}
 const isSetup=o=>o&&typeof o==='object'&&o.type==='planviewer-oppsett';
 function setupApply(o,src){if(!TP)throw new Error('Åpne planen først, så oppsettet');
   const by=TP.A.by,all=[...by.values()];let miss=0;
@@ -3702,7 +3710,7 @@ function setupApply(o,src){if(!TP)throw new Error('Åpne planen først, så opps
   if(Array.isArray(o.mainLine))store.set(pkey('main'),JSON.stringify(o.mainLine.map(e=>res(e,'domain__Location')).filter(Boolean)));
   if(typeof o.mapFlip==='boolean')store.set(pkey('mapflip'),o.mapFlip?'1':'0');syncMapFlip();
   let nUF=0;if(Array.isArray(o.userFilters))o.userFilters.forEach(f=>{if(!f||typeof f.id!=='string'||!f.id.startsWith('u:')||!Array.isArray(f.rules))return;const i=UF.findIndex(x=>x.id===f.id);if(i>=0)UF[i]=f;else UF.push(f);nUF++});if(nUF){saveUF();fillFilters()}
-  if(Array.isArray(o.reports))o.reports.forEach(r=>{if(!r||typeof r.id!=='string'||!r.id.startsWith('r:'))return;const i=RP.findIndex(x=>x.id===r.id);if(i>=0)RP[i]=r;else RP.push(r)});if(Array.isArray(o.reports)){saveRP();if(mode==='rep')repDraw(true)}
+  if(Array.isArray(o.reports))o.reports.forEach(r=>{if(!r||typeof r.id!=='string'||!r.id.startsWith('r:'))return;r.proj=rpProj();const i=RP.findIndex(x=>x.id===r.id);if(i>=0)RP[i]=r;else RP.push(r)});if(Array.isArray(o.reports)){saveRP();if(mode==='rep')repDraw(true)}
   store.set(pkey('otime'),String(Date.parse(o.saved)||Date.now()));
   if(MAP)MAP.main=mainLine(MAP);showLayout(lsel.value);if(pipActive())pipFocus(false);mdraw();
   const n=TP.flip.size;$('#msg').textContent=`Oppsett lastet${src?' fra '+src:''}: ${n} speilvending${n===1?'':'er'}${Array.isArray(o.mainLine)?', hovedlinje':''}${nUF?`, ${nUF} eget filter${nUF===1?'':'e'}`:''}${miss?` · ${miss} location${miss===1?'':'s'} fantes ikke i planen`:''}`}
