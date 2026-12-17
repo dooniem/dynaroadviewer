@@ -6,6 +6,7 @@ function setPanel(open){aside.hidden=!open;tprop.classList.toggle('on',open);tpr
 setPanel(store.get('dv-panel')==='1');
 tprop.onclick=()=>setPanel(aside.hidden);$('#pclose').onclick=()=>setPanel(false);
 const fmtV=v=>{if(v==null||v==='')return '';if(typeof v!=='object')return String(v);
+  if('rich' in v)return richText(v.rich);
   if('m' in v)return v.m.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0m';
   if('d' in v)return v.d==null?'':fmtD(v.d);
   if('q' in v)return v.q.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0'+v.u;
@@ -33,7 +34,7 @@ function detRender(){const T=DET.tabs.find(x=>x.id===detTab)||DET.tabs[0];detTab
   let h='';if(T.kv)h+='<dl>'+T.kv.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(cellTxt(v))}</dd>`).join('')+'</dl>';
   if(T.parts)h+=T.parts.map(p=>`<div class="dpart"><h4>${esc(p.title)}</h4>${dTable(p.cols,p.rows,null,p.empty)}</div>`).join('');
   if(T.cols)h+=dTable(T.cols,visRows(T),T.foot,T.empty);else if(T.rows&&!T.rows.length&&T.empty)h+=`<p class="de">${esc(T.empty)}</p>`;
-  if('text' in T)h+=T.text?`<p class="dt">${esc(T.text)}</p>`:`<p class="de">${esc(T.empty)}</p>`;
+  if('text' in T)h+=T.html?`<div class="dt rich">${T.html}</div>`:T.text?`<p class="dt">${esc(T.text)}</p>`:`<p class="de">${esc(T.empty)}</p>`;
   $('#dbody').innerHTML=h;$('#dbody').scrollTop=0;$('#dcopy').hidden=!(T.cols&&T.rows.length);$('#dexp').hidden=$('#dcol').hidden=!(T.tree&&T.rows.length);$('#dcopy span').textContent='Kopier tabell'}
 // tab-separated, headers with units, numbers without thousand separators and with the locale's decimal comma, so Excel splits into columns
 function detTSV(T){const keep=T.cols.map((_,i)=>i===0||T.rows.some(r=>cellTxt(r[i])!==''));const num=c=>(Math.round(c.n*1e6)/1e6).toLocaleString('nb-NO',{useGrouping:false,maximumFractionDigits:6}).replace(/\u2212/g,'-');
@@ -57,7 +58,7 @@ function showProps(){
   const shut=pShut();const sub=sel.info?.loc||'';const multi=selSet.size>1?`<div class="pmulti">${selSet.size} oppgaver valgt`+((m=>m?` · sum ${esc(m)}`:'')(selSum()))+`. Viser egenskaper for den sist valgte.</div>`:'';
   pbody.innerHTML=`<div class="pt"><div class="pn">${esc(sel.name||'')}</div>${sub?`<div class="psub">${esc(sub)}</div>`:''}${multi}</div>`+
     groups.map(([g,rows])=>`<details class="pg" data-g="${esc(g)}"${shut.includes(g)?'':' open'}><summary><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 5 5 5-5 5"/></svg>${esc(g)}</summary><dl>`+
-      rows.map(([k,v])=>{const t=fmtV(v);return `<dt title="${esc(k)}">${esc(k)}</dt><dd${t===''?' class="nil"':''}>${t===''?'–':esc(t)}</dd>`}).join('')+'</dl></details>').join('');
+      rows.map(([k,v])=>{const t=fmtV(v);return `<dt title="${esc(k)}">${esc(k)}</dt><dd${t===''?' class="nil"':v?.rich?' class="rich"':''}>${t===''?'–':v?.rich?richHtml(v.rich):esc(t)}</dd>`}).join('')+'</dl></details>').join('');
   pbody.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{const g=d.dataset.g;let a=pShut().filter(x=>x!==g);if(!d.open)a.push(g);store.set('dv-pshut',JSON.stringify(a));foldBtn()}));
   foldBtn();
 }

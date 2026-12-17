@@ -44,3 +44,27 @@ function load(p,label){
   draw();if(mode==='gantt')gdraw();
 }
 
+
+/* ---------- comments: Topcon/DynaRoad store task comments as Qt rich text (a whole HTML page). Show it formatted, safely:
+   only text and a few tags are rebuilt (paragraphs, bold/italic/underline, lists, links), fonts and sizes are dropped ---------- */
+const richIs=s=>typeof s==='string'&&/<(html|body|p|span|br|div)\b/i.test(s);
+function richWalk(s){const doc=new DOMParser().parseFromString(s,'text/html'),out=document.createElement('div');
+  const inl=(src,dst)=>src.childNodes.forEach(n=>{if(n.nodeType===3){if(!n.textContent.trim()&&/^(DIV|UL|OL)$/.test(dst.nodeName))return;dst.append(n.textContent);return}if(n.nodeType!==1)return;const t=n.tagName.toLowerCase(),st=(n.getAttribute('style')||'').toLowerCase();
+    if(t==='br'){dst.append(document.createElement('br'));return}if(/^(script|style|head|title|meta)$/.test(t))return;
+    if(/^(p|div|ul|ol|li|hr|h\d|table|tr)$/.test(t)){blk(n,dst);return}
+    let el=dst;const wrap=tag=>{const e=document.createElement(tag);el.append(e);el=e};
+    if(t==='a'){const h=n.getAttribute('href')||'';if(/^(https?:|mailto:)/i.test(h)){const a=document.createElement('a');a.href=h;a.target='_blank';a.rel='noopener noreferrer';el.append(a);el=a}}
+    if(/^(b|strong)$/.test(t)||/font-weight:\s*(bold|[6-9]00)/.test(st))wrap('b');if(/^(i|em)$/.test(t)||/font-style:\s*italic/.test(st))wrap('i');if(t==='u'||/underline/.test(st))wrap('u');if(t==='s'||/line-through/.test(st))wrap('s');
+    inl(n,el)});
+  const blk=(n,dst)=>{const t=n.tagName.toLowerCase();if(t==='hr'){dst.append(document.createElement('hr'));return}
+    if(t==='ul'||t==='ol'){const l=document.createElement(t);dst.append(l);n.childNodes.forEach(c=>{if(c.nodeType===1)blk(c,l)});return}
+    const e=document.createElement(t==='li'?'li':'p');if(t==='li'){const c=(n.className||'');if(/unchecked/.test(c))e.append('☐ ');else if(/checked/.test(c))e.append('☒ ')}
+    inl(n,e);if(t!=='li'&&!e.textContent.trim()&&!e.querySelector('br'))e.append(document.createElement('br'));dst.append(e)};
+  if(doc.body)inl(doc.body,out);
+  // trailing/leading empty paragraphs
+  while(out.firstChild&&out.firstChild.nodeName==='P'&&!out.firstChild.textContent.trim())out.firstChild.remove();while(out.lastChild&&out.lastChild.nodeName==='P'&&!out.lastChild.textContent.trim())out.lastChild.remove();
+  return out}
+function richHtml(s){if(s==null||s==='')return '';if(!richIs(s))return esc(String(s)).replace(/\r?\n/g,'<br>');try{return richWalk(s).innerHTML}catch{return esc(richText(s))}}
+function richText(s){if(s==null||s==='')return '';if(!richIs(s))return String(s);try{const out=richWalk(s),lines=[];
+    const walk=(n,acc)=>{n.childNodes.forEach(c=>{if(c.nodeType===3)acc.t+=c.textContent;else if(c.nodeName==='BR')acc.t+='\n';else if(/^(P|LI|HR)$/.test(c.nodeName)){if(acc.t)lines.push(acc.t),acc.t='';const a={t:c.nodeName==='LI'&&!/^[☐☒]/.test(c.textContent)?'• ':''};walk(c,a);lines.push(a.t.replace(/\n$/,''));}else walk(c,acc)})};
+    const a={t:''};walk(out,a);if(a.t)lines.push(a.t);return lines.join('\n').replace(/\n{3,}/g,'\n\n').trim()}catch{return String(s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}}

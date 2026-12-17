@@ -228,7 +228,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
     const DIR=['Low station to high station','High station to low station','Non-linear'];
     const pd=v=>{const x=tpTime(v);return isFinite(x)?x:null};
     a.props=[
-      ['General',[['ID',t.id],['Name',label],['Comment',t.comment],['Parent',par&&par._cls==='domain__Task'&&par.name?par.name:'(None)']]],
+      ['General',[['ID',t.id],['Name',label],['Comment',t.comment?{rich:t.comment}:''],['Parent',par&&par._cls==='domain__Task'&&par.name?par.name:'(None)']]],
       ['Location',[['Location',locName.get(t.location)||''],['Start station',{m:s0}],['End station',{m:s1}],['Offset',{m:t.offset||0}],['Direction of work',t.mustHaul===false?'Non-linear':DIR[t.order]??t.order]]],
       ['Quantity',[['Material',mat?.name],['Mass usage',mat?tpMassUsage(mat):''],['Must be hauled',t.mustHaul?'Ja':'Nei'],['Quantity',qty?{q:qty,u:mat?.unit||''}:mat&&tpMassUsage(mat)==='Facility'?'Ubegrenset':null]]],
       ['Schedule',[['Calendar',cal?.name],['Start',{d:pd(t.startTime)}],['Finish',{d:pd(t.finishTime)}],['Duration',isFinite(durH)&&cal?.hoursPerWorkDay?{days:durH/cal.hoursPerWorkDay}:null],
@@ -357,7 +357,7 @@ function tpGantt(A,filterId){
       days:isFinite(h)&&cal?.hoursPerWorkDay?h/cal.hoursPerWorkDay:null,cal:t.calendar||project?.defaultCalendar,calName:cal?.name||'',
       loc:get(t.location)?.name||'',mat:sum?'':mt?.name||'',unit:mt?.unit||'',qty:sum?null:qtyOf(t),
       s0:iv.length?Math.min(...iv.map(v=>+v[0])):null,s1:iv.length?Math.max(...iv.map(v=>+v[1])):null,
-      done:t.completion||0,wbs:t.WBS||'',comment:t.comment||'',color:tpColor(md.color||t.__dynamic?.color),
+      done:t.completion||0,wbs:t.WBS||'',comment:t.comment?richText(t.comment).replace(/\s*\n\s*/g,' · '):'',color:tpColor(md.color||t.__dynamic?.color),
       preds:(t.predecessors||[]).filter(isT),parent:null};
     rows.push(r);
     let any=false;
@@ -469,7 +469,7 @@ function tpDetails(A,id,ids){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||
   const ac=(t.actuals||[]).map(x=>Array.isArray(x)?x.map(v=>typeof v==='string'&&isFinite(tpTime(v))?{t:tpTime(v)}:typeof v==='number'?N(v):String(v??'')):[String(x)]);
   tabs.push({id:'x',label:'Actuals',kv:[['Actual start',pd(t.actualStartTime)||'–'],['Actual finish',pd(t.actualFinishTime)||'–'],['Completion',Math.round((t.completion||0)*100)+' %'],['Status',t.status==null||t.status<0?'Ikke rapportert':String(t.status)]],
     cols:ac.length?ac[0].map((_,i)=>['Verdi '+(i+1)]):null,rows:ac,empty:'Ingen rapporterte actuals.'});
-  tabs.push({id:'c',label:'Comment',text:t.comment||'',empty:'Ingen kommentar.'});
+  tabs.push({id:'c',label:'Comment',text:t.comment?richText(t.comment):'',html:t.comment?richHtml(t.comment):'',empty:'Ingen kommentar.'});
   return {title:nm(id),sub:get(t.location)?.name||'',tabs}}
 /* ---------- Reports: mass balance per area (own engine) + the file's built-in reports ---------- */
 const TP_VOL=u=>/^(p?[fal]m3|m3)$/i.test(String(u||'').trim());

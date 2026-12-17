@@ -434,6 +434,7 @@ table.rpt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;fo
 .schpop{margin:0;inset:auto;position:fixed;width:320px;max-height:70vh;overflow:auto;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003;font-size:13px}.schpop .mlh{display:grid;gap:2px;margin-bottom:8px}.schpop .mlh span{color:var(--mute);font-size:12px}.schpop dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0}.schpop dt{font-weight:600;white-space:nowrap}.schpop dd{margin:0;color:var(--ink)}.schlr{display:flex;align-items:center;gap:8px;padding:4px 0}.schlr i{width:4px;height:18px;border-radius:2px;flex:none}.schlr label{display:flex;align-items:center;gap:6px}.schlr label:first-of-type{flex:1;min-width:0}.schlr label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.schlr .mn{color:var(--mute);font-size:12px}.schpop .mlf{display:flex;justify-content:flex-end;margin-top:8px}#rpschbar .grow{flex:1}
 
 #schtoast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:1002;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13px;box-shadow:0 8px 24px -6px #0004}#schtoast[hidden]{display:none}#schtoast .btn{height:28px;background:transparent;color:inherit;border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
+.rich p{margin:0}.rich p+p{margin-top:2px}.rich ul,.rich ol{margin:2px 0;padding-left:18px}.rich hr{border:0;border-top:1px solid var(--line);margin:6px 0}.rich a{color:var(--acc)}div.dt.rich{line-height:1.5}
 </style>
 <div id="ppvmenu" popover aria-label="Vis i masseprofilet"></div><div id="ppgeomenu" popover aria-label="Bredde og skråninger"></div><div id="schlanem" class="schpop" popover aria-label="Baner"></div><div id="schhelpm" class="schpop" popover aria-label="Slik bruker du Skjematisk"><div class="mlh"><b>Slik bruker du Skjematisk</b></div><dl><dt>Rull</dt><dd>Zoom i tid</dd><dt>Shift+rull, − / +</dt><dd>Zoom i høyden (radhøyde). Høyere rader gir mer gruppering, lavere gir mindre.</dd><dt>Dra</dt><dd>Flytt i tid</dd><dt>Vis hele</dt><dd>Hele planen i ett bilde, fyller høyden</dd><dt>Grå skravert boks</dt><dd>En gruppe med flere aktiviteter. Fargestripa nederst viser materialene. Klikk på boksen for å zoome inn til gruppa (den deles da opp) og markere aktivitetene i Time-location.</dd><dt>Navnet i banen</dt><dd>Minimer eller fold ut banen. × skjuler den helt, «Baner» henter den fram igjen.</dd><dt>Pek på en boks</dt><dd>Viser aktiviteten i Time-location, og omvendt</dd><dt>Dobbeltklikk aktivitet</dt><dd>Åpner den i Time-location-fanen</dd><dt>Time-location-panelet</dt><dd>Rull = zoom begge veier, Shift+rull = bare tid, Alt+rull = bare pel, dra = flytt</dd></dl></div><div id="rpshmenu" popover aria-label="Del oppsett"><div class="mlh"><b>Del oppsett for massebalanse</b><span>Fila tar med grupper, materialer, faktorer, områder, splitter og utelatte locations. Navn brukes, så den virker også på nye versjoner av planen.</span></div><div class="shl"><button type="button" class="mi" id="rpx1"><span class="ml"><span>Eksporter denne</span><small id="rpx1n"></small></span></button><button type="button" class="mi" id="rpxa"><span class="ml"><span>Eksporter alle</span><small id="rpxan"></small></span></button><button type="button" class="mi" id="rpxi"><span class="ml"><span>Importer fra fil …</span><small>Finnes et oppsett fra før, får du velge om det skal erstattes eller om du vil beholde begge. Du kan også dra fila inn i vinduet.</small></span></button><button type="button" class="mi" id="rpxd"><span class="ml"><span id="rpxdt">Slett dette oppsettet</span><small id="rpxdn"></small></span></button></div></div><div id="rpcmenu" popover aria-label="Kolonner"><div class="mlh"><b>Kolonner</b><span>Velg og sorter kolonnene. Huskes for denne rapporten.</span></div><div id="rpclist"></div><div class="mlf"><button id="rpcreset" class="btn" type="button">Som i fila</button><button class="btn" type="button" popovertarget="rpcmenu" popovertargetaction="hide">Ferdig</button></div></div>
 <dialog id="ufdlg" aria-labelledby="uftitle">
@@ -764,7 +765,7 @@ function tpBuild(A,layoutId,filterId,opt={}){
     const DIR=['Low station to high station','High station to low station','Non-linear'];
     const pd=v=>{const x=tpTime(v);return isFinite(x)?x:null};
     a.props=[
-      ['General',[['ID',t.id],['Name',label],['Comment',t.comment],['Parent',par&&par._cls==='domain__Task'&&par.name?par.name:'(None)']]],
+      ['General',[['ID',t.id],['Name',label],['Comment',t.comment?{rich:t.comment}:''],['Parent',par&&par._cls==='domain__Task'&&par.name?par.name:'(None)']]],
       ['Location',[['Location',locName.get(t.location)||''],['Start station',{m:s0}],['End station',{m:s1}],['Offset',{m:t.offset||0}],['Direction of work',t.mustHaul===false?'Non-linear':DIR[t.order]??t.order]]],
       ['Quantity',[['Material',mat?.name],['Mass usage',mat?tpMassUsage(mat):''],['Must be hauled',t.mustHaul?'Ja':'Nei'],['Quantity',qty?{q:qty,u:mat?.unit||''}:mat&&tpMassUsage(mat)==='Facility'?'Ubegrenset':null]]],
       ['Schedule',[['Calendar',cal?.name],['Start',{d:pd(t.startTime)}],['Finish',{d:pd(t.finishTime)}],['Duration',isFinite(durH)&&cal?.hoursPerWorkDay?{days:durH/cal.hoursPerWorkDay}:null],
@@ -893,7 +894,7 @@ function tpGantt(A,filterId){
       days:isFinite(h)&&cal?.hoursPerWorkDay?h/cal.hoursPerWorkDay:null,cal:t.calendar||project?.defaultCalendar,calName:cal?.name||'',
       loc:get(t.location)?.name||'',mat:sum?'':mt?.name||'',unit:mt?.unit||'',qty:sum?null:qtyOf(t),
       s0:iv.length?Math.min(...iv.map(v=>+v[0])):null,s1:iv.length?Math.max(...iv.map(v=>+v[1])):null,
-      done:t.completion||0,wbs:t.WBS||'',comment:t.comment||'',color:tpColor(md.color||t.__dynamic?.color),
+      done:t.completion||0,wbs:t.WBS||'',comment:t.comment?richText(t.comment).replace(/\s*\n\s*/g,' · '):'',color:tpColor(md.color||t.__dynamic?.color),
       preds:(t.predecessors||[]).filter(isT),parent:null};
     rows.push(r);
     let any=false;
@@ -1005,7 +1006,7 @@ function tpDetails(A,id,ids){const by=A.by,get=k=>k&&by.get(k),t=get(id);if(!t||
   const ac=(t.actuals||[]).map(x=>Array.isArray(x)?x.map(v=>typeof v==='string'&&isFinite(tpTime(v))?{t:tpTime(v)}:typeof v==='number'?N(v):String(v??'')):[String(x)]);
   tabs.push({id:'x',label:'Actuals',kv:[['Actual start',pd(t.actualStartTime)||'–'],['Actual finish',pd(t.actualFinishTime)||'–'],['Completion',Math.round((t.completion||0)*100)+' %'],['Status',t.status==null||t.status<0?'Ikke rapportert':String(t.status)]],
     cols:ac.length?ac[0].map((_,i)=>['Verdi '+(i+1)]):null,rows:ac,empty:'Ingen rapporterte actuals.'});
-  tabs.push({id:'c',label:'Comment',text:t.comment||'',empty:'Ingen kommentar.'});
+  tabs.push({id:'c',label:'Comment',text:t.comment?richText(t.comment):'',html:t.comment?richHtml(t.comment):'',empty:'Ingen kommentar.'});
   return {title:nm(id),sub:get(t.location)?.name||'',tabs}}
 /* ---------- Reports: mass balance per area (own engine) + the file's built-in reports ---------- */
 const TP_VOL=u=>/^(p?[fal]m3|m3)$/i.test(String(u||'').trim());
@@ -1355,6 +1356,30 @@ function load(p,label){
   draw();if(mode==='gantt')gdraw();
 }
 
+
+/* ---------- comments: Topcon/DynaRoad store task comments as Qt rich text (a whole HTML page). Show it formatted, safely:
+   only text and a few tags are rebuilt (paragraphs, bold/italic/underline, lists, links), fonts and sizes are dropped ---------- */
+const richIs=s=>typeof s==='string'&&/<(html|body|p|span|br|div)\b/i.test(s);
+function richWalk(s){const doc=new DOMParser().parseFromString(s,'text/html'),out=document.createElement('div');
+  const inl=(src,dst)=>src.childNodes.forEach(n=>{if(n.nodeType===3){if(!n.textContent.trim()&&/^(DIV|UL|OL)$/.test(dst.nodeName))return;dst.append(n.textContent);return}if(n.nodeType!==1)return;const t=n.tagName.toLowerCase(),st=(n.getAttribute('style')||'').toLowerCase();
+    if(t==='br'){dst.append(document.createElement('br'));return}if(/^(script|style|head|title|meta)$/.test(t))return;
+    if(/^(p|div|ul|ol|li|hr|h\d|table|tr)$/.test(t)){blk(n,dst);return}
+    let el=dst;const wrap=tag=>{const e=document.createElement(tag);el.append(e);el=e};
+    if(t==='a'){const h=n.getAttribute('href')||'';if(/^(https?:|mailto:)/i.test(h)){const a=document.createElement('a');a.href=h;a.target='_blank';a.rel='noopener noreferrer';el.append(a);el=a}}
+    if(/^(b|strong)$/.test(t)||/font-weight:\s*(bold|[6-9]00)/.test(st))wrap('b');if(/^(i|em)$/.test(t)||/font-style:\s*italic/.test(st))wrap('i');if(t==='u'||/underline/.test(st))wrap('u');if(t==='s'||/line-through/.test(st))wrap('s');
+    inl(n,el)});
+  const blk=(n,dst)=>{const t=n.tagName.toLowerCase();if(t==='hr'){dst.append(document.createElement('hr'));return}
+    if(t==='ul'||t==='ol'){const l=document.createElement(t);dst.append(l);n.childNodes.forEach(c=>{if(c.nodeType===1)blk(c,l)});return}
+    const e=document.createElement(t==='li'?'li':'p');if(t==='li'){const c=(n.className||'');if(/unchecked/.test(c))e.append('☐ ');else if(/checked/.test(c))e.append('☒ ')}
+    inl(n,e);if(t!=='li'&&!e.textContent.trim()&&!e.querySelector('br'))e.append(document.createElement('br'));dst.append(e)};
+  if(doc.body)inl(doc.body,out);
+  // trailing/leading empty paragraphs
+  while(out.firstChild&&out.firstChild.nodeName==='P'&&!out.firstChild.textContent.trim())out.firstChild.remove();while(out.lastChild&&out.lastChild.nodeName==='P'&&!out.lastChild.textContent.trim())out.lastChild.remove();
+  return out}
+function richHtml(s){if(s==null||s==='')return '';if(!richIs(s))return esc(String(s)).replace(/\r?\n/g,'<br>');try{return richWalk(s).innerHTML}catch{return esc(richText(s))}}
+function richText(s){if(s==null||s==='')return '';if(!richIs(s))return String(s);try{const out=richWalk(s),lines=[];
+    const walk=(n,acc)=>{n.childNodes.forEach(c=>{if(c.nodeType===3)acc.t+=c.textContent;else if(c.nodeName==='BR')acc.t+='\n';else if(/^(P|LI|HR)$/.test(c.nodeName)){if(acc.t)lines.push(acc.t),acc.t='';const a={t:c.nodeName==='LI'&&!/^[☐☒]/.test(c.textContent)?'• ':''};walk(c,a);lines.push(a.t.replace(/\n$/,''));}else walk(c,acc)})};
+    const a={t:''};walk(out,a);if(a.t)lines.push(a.t);return lines.join('\n').replace(/\n{3,}/g,'\n\n').trim()}catch{return String(s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}}
 /* ---------- layout ---------- */
 const M={l:58,t:58,r:10,b:10};
 let W=0,H=0,dpr=1;
@@ -1617,6 +1642,7 @@ function setPanel(open){aside.hidden=!open;tprop.classList.toggle('on',open);tpr
 setPanel(store.get('dv-panel')==='1');
 tprop.onclick=()=>setPanel(aside.hidden);$('#pclose').onclick=()=>setPanel(false);
 const fmtV=v=>{if(v==null||v==='')return '';if(typeof v!=='object')return String(v);
+  if('rich' in v)return richText(v.rich);
   if('m' in v)return v.m.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0m';
   if('d' in v)return v.d==null?'':fmtD(v.d);
   if('q' in v)return v.q.toLocaleString('nb-NO',{minimumFractionDigits:2,maximumFractionDigits:2})+'\u00a0'+v.u;
@@ -1644,7 +1670,7 @@ function detRender(){const T=DET.tabs.find(x=>x.id===detTab)||DET.tabs[0];detTab
   let h='';if(T.kv)h+='<dl>'+T.kv.map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(cellTxt(v))}</dd>`).join('')+'</dl>';
   if(T.parts)h+=T.parts.map(p=>`<div class="dpart"><h4>${esc(p.title)}</h4>${dTable(p.cols,p.rows,null,p.empty)}</div>`).join('');
   if(T.cols)h+=dTable(T.cols,visRows(T),T.foot,T.empty);else if(T.rows&&!T.rows.length&&T.empty)h+=`<p class="de">${esc(T.empty)}</p>`;
-  if('text' in T)h+=T.text?`<p class="dt">${esc(T.text)}</p>`:`<p class="de">${esc(T.empty)}</p>`;
+  if('text' in T)h+=T.html?`<div class="dt rich">${T.html}</div>`:T.text?`<p class="dt">${esc(T.text)}</p>`:`<p class="de">${esc(T.empty)}</p>`;
   $('#dbody').innerHTML=h;$('#dbody').scrollTop=0;$('#dcopy').hidden=!(T.cols&&T.rows.length);$('#dexp').hidden=$('#dcol').hidden=!(T.tree&&T.rows.length);$('#dcopy span').textContent='Kopier tabell'}
 // tab-separated, headers with units, numbers without thousand separators and with the locale's decimal comma, so Excel splits into columns
 function detTSV(T){const keep=T.cols.map((_,i)=>i===0||T.rows.some(r=>cellTxt(r[i])!==''));const num=c=>(Math.round(c.n*1e6)/1e6).toLocaleString('nb-NO',{useGrouping:false,maximumFractionDigits:6}).replace(/\u2212/g,'-');
@@ -1668,7 +1694,7 @@ function showProps(){
   const shut=pShut();const sub=sel.info?.loc||'';const multi=selSet.size>1?`<div class="pmulti">${selSet.size} oppgaver valgt`+((m=>m?` · sum ${esc(m)}`:'')(selSum()))+`. Viser egenskaper for den sist valgte.</div>`:'';
   pbody.innerHTML=`<div class="pt"><div class="pn">${esc(sel.name||'')}</div>${sub?`<div class="psub">${esc(sub)}</div>`:''}${multi}</div>`+
     groups.map(([g,rows])=>`<details class="pg" data-g="${esc(g)}"${shut.includes(g)?'':' open'}><summary><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m7.5 5 5 5-5 5"/></svg>${esc(g)}</summary><dl>`+
-      rows.map(([k,v])=>{const t=fmtV(v);return `<dt title="${esc(k)}">${esc(k)}</dt><dd${t===''?' class="nil"':''}>${t===''?'–':esc(t)}</dd>`}).join('')+'</dl></details>').join('');
+      rows.map(([k,v])=>{const t=fmtV(v);return `<dt title="${esc(k)}">${esc(k)}</dt><dd${t===''?' class="nil"':v?.rich?' class="rich"':''}>${t===''?'–':v?.rich?richHtml(v.rich):esc(t)}</dd>`}).join('')+'</dl></details>').join('');
   pbody.querySelectorAll('details').forEach(d=>d.addEventListener('toggle',()=>{const g=d.dataset.g;let a=pShut().filter(x=>x!==g);if(!d.open)a.push(g);store.set('dv-pshut',JSON.stringify(a));foldBtn()}));
   foldBtn();
 }
