@@ -212,6 +212,8 @@ for(const [mid,bid] of [['#vmenu','#vbtn'],['#gcmenu','#gcols']]){const m=$(mid)
 {const h=$('#helpmenu'),b=$('#help');h.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;h.innerHTML=tipsHtml().replace('<p>Klikk på en aktivitet for å se egenskapene.</p>','<p><b>Mus og tastatur</b></p>')+'<div class="ptips" style="padding-top:0"><h3>Snarveier</h3><dl><dt><kbd>/</kbd></dt><dd>Søk</dd><dt><kbd>?</kbd></dt><dd>Denne hjelpen</dd><dt><kbd>←</kbd> <kbd>→</kbd></dt><dd>Bytt fane (når en fane har fokus)</dd><dt><kbd>↑</kbd> <kbd>↓</kbd></dt><dd>Gå i menyer</dd></dl></div>';
   const r=b.getBoundingClientRect();h.style.top=(r.bottom+6)+'px';h.style.right=Math.max(8,innerWidth-r.right)+'px';h.style.left='auto'});
  h.addEventListener('toggle',e=>b.setAttribute('aria-expanded',e.newState==='open'))}
+// Ctrl/Cmd+F = the app's search field (where there is one; Rapport has none, so the browser's own find works there)
+addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='f')return;const q_=$('#q');if(q_.disabled||q_.closest('[hidden]')||document.querySelector('dialog[open]'))return;e.preventDefault();q_.focus();q_.select()});
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t.closest&&t.closest('input,select,textarea,[contenteditable],dialog'))return;
  if(e.key==='/'&&!$('#q').disabled&&!$('#q').closest('[hidden]')){e.preventDefault();$('#q').focus()}
  else if(e.key==='?'){e.preventDefault();$('#helpmenu').togglePopover()}});

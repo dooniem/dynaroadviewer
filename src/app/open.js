@@ -103,7 +103,7 @@ $('#fother').onclick=()=>{fdlg.close();pickDir()};
 $('#fclose').onclick=()=>fdlg.close();
 $('#fq').addEventListener('input',renderDir);
 $('#flist').addEventListener('click',async e=>{const b=e.target.closest('button[data-i]');if(!b)return;const f=dirFiles[+b.dataset.i];fdlg.close();
-  try{await openFile(await f.h.getFile());await autoSetup(f.path)}catch(err){$('#msg').textContent='Kunne ikke åpne '+f.name+': '+err.message}});
+  try{await openFile(await f.h.getFile());await autoSetup(f.path);await rcAdd(f.h)}catch(err){$('#msg').textContent='Kunne ikke åpne '+f.name+': '+err.message}});
 // apply the newest matching .planoppsett.json from the plan folder, unless the setup was changed here after it was saved
 async function autoSetup(path){if(!TP||!dirSetups.length)return;const pn=projName();let best=null;
   for(const s_ of dirSetups.slice().sort((a,b)=>(b.path===path)-(a.path===path)||b.mod-a.mod)){try{const o=JSON.parse(await (await s_.h.getFile()).text());if(!isSetup(o))continue;
@@ -114,12 +114,35 @@ window.__open=openFile;
 window.__dv={get P(){return P},select};
 async function openMany(fs){fs=[...fs].sort((a,b)=>/\.json$/i.test(a.name)-/\.json$/i.test(b.name));for(const f of fs)await openFile(f)}
 $('#f').addEventListener('change',e=>{openMany(e.target.files);e.target.value=''});
+/* ---------- «Sist åpnet»: file handles (File System Access API, Chrome/Edge) kept in IndexedDB. The browser asks for
+   permission again when a plan is reopened; files opened through a plain file input have no handle and are not listed ---------- */
+const RC_MAX=10,PLAN_RE=/\.(drproj|tpp|xml)$/i;
+const rcGet=()=>idb('readonly',st=>st.get('recent')).then(a=>Array.isArray(a)?a:[]).catch(()=>[]);
+const rcPut=a=>idb('readwrite',st=>st.put(a.slice(0,RC_MAX),'recent')).catch(()=>{});
+async function rcAdd(h){if(!h||!PLAN_RE.test(h.name))return;try{const a=await rcGet(),keep=[];for(const x of a){let same=false;try{same=await x.h.isSameEntry(h)}catch{}if(!same)keep.push(x)}
+    keep.unshift({h,name:h.name,proj:TP?(projName()||''):'',t:Date.now()});await rcPut(keep);rcSync()}catch{}}
+async function rcSync(){const b=$('#recent');if(!FS_OK||window.top!==window){b.hidden=true;return}b.hidden=!(await rcGet()).length}
+async function rcOpenH(h){try{if((await h.queryPermission({mode:'read'}))!=='granted'&&(await h.requestPermission({mode:'read'}))!=='granted')return;await openFile(await h.getFile());await rcAdd(h)}
+  catch(e){$('#msg').textContent=(e?.name==='NotFoundError'?'Fant ikke fila lenger (flyttet eller slettet?): ':'Kunne ikke åpne ')+h.name}}
+async function rcRender(){const m=$('#recentm'),a=await rcGet();
+  m.innerHTML=`<div class="rh"><b>Sist åpnet</b><span>Nettleseren kan spørre om lov til å lese fila igjen.</span></div>`+(a.length?`<ul>${a.map((x,i)=>`<li><button type="button" class="ro" data-i="${i}"><span class="fn">${esc(x.name)}</span><span class="fp">${esc(x.proj&&x.proj!==x.name?x.proj+' · ':'')}${fmtD(x.t)} ${new Date(x.t).toLocaleTimeString('nb-NO',{hour:'2-digit',minute:'2-digit'})}</span></button><button type="button" class="rx" data-x="${i}" aria-label="Fjern ${esc(x.name)} fra lista" title="Fjern fra lista"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5 5 10 10M15 5 5 15"/></svg></button></li>`).join('')}</ul>`:'<p class="pe">Ingen planer ennå.</p>');
+  m.onclick=async e=>{const o=e.target.closest('[data-i]'),x=e.target.closest('[data-x]');if(x){const a2=await rcGet();a2.splice(+x.dataset.x,1);await rcPut(a2);rcSync();if(a2.length)rcRender();else m.hidePopover();return}
+    if(o){const it=(await rcGet())[+o.dataset.i];m.hidePopover();if(it)rcOpenH(it.h)}}}
+$('#recent').onclick=async()=>{const m=$('#recentm'),b=$('#recent');if(m.matches(':popover-open')){m.hidePopover();return}await rcRender();m.showPopover();const r=b.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'};
+rcSync();window.__rc={rcAdd,rcGet};
+// Åpne fil: use the file picker that gives handles (so the plan can go into «Sist åpnet"); fall back to the normal file input
+{let plain=false;$('#f').closest('label').addEventListener('click',async e=>{if(plain||!window.showOpenFilePicker||window.top!==window)return;e.preventDefault();
+  let hs;try{hs=await showOpenFilePicker({id:'dv-plans',multiple:true,types:[{description:'Planer og oppsett',accept:{'application/octet-stream':['.drproj','.tpp','.xml','.json','.csv','.txt']}}]})}
+  catch(err){if(err?.name==='AbortError')return;plain=true;$('#f').click();plain=false;return}
+  const files=await Promise.all(hs.map(h=>h.getFile()));await openMany(files);for(const h of hs)if(PLAN_RE.test(h.name))await rcAdd(h)})}
 let dc=0;const drop=$('#drop');
 const isFileDrag=e=>[...(e.dataTransfer?.types||[])].includes('Files');
 addEventListener('dragenter',e=>{if(!isFileDrag(e))return;e.preventDefault();dc++;drop.style.display='flex'});
 addEventListener('dragleave',()=>{if(--dc<=0){dc=0;drop.style.display='none'}});
 addEventListener('dragover',e=>{if(isFileDrag(e))e.preventDefault()});
-addEventListener('drop',e=>{if(!isFileDrag(e))return;e.preventDefault();dc=0;drop.style.display='none';openMany(e.dataTransfer.files)});
+addEventListener('drop',e=>{if(!isFileDrag(e))return;e.preventDefault();dc=0;drop.style.display='none';
+  const hp=[...(e.dataTransfer.items||[])].filter(i=>i.kind==='file'&&i.getAsFileSystemHandle).map(i=>i.getAsFileSystemHandle().catch(()=>null));
+  openMany(e.dataTransfer.files).then(()=>Promise.all(hp)).then(async hs=>{for(const h of hs)if(h?.kind==='file')await rcAdd(h)})});
 const dlg=$('#dlg');$('#close').onclick=()=>dlg.close();
 $('#copyCsv').onclick=async e=>{try{await navigator.clipboard.writeText(CSV_T);e.target.textContent='Kopiert'}catch{e.target.textContent='Kopiering ble blokkert'}};
 
