@@ -221,10 +221,13 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
     c.addEventListener('pointerup',e=>{const d0=drag;drag=null;if(d0?.moved)return;const r=c.getBoundingClientRect();
       if(kind==='l'&&e.clientX-r.left<SCH_LW){const o=schLay?.lanes?.find(o=>e.clientY-r.top>=o.y&&e.clientY-r.top<o.y+o.h);if(o){if(schXAt(o,e.clientX-r.left,e.clientY-r.top)){schOff.add(o.name);schHide.delete(o.name);schDraw();return}schHide.has(o.name)?schHide.delete(o.name):schHide.add(o.name);schDraw()}return}
       const h=schHit(kind,e.clientX-r.left,e.clientY-r.top);
+      if((e.ctrlKey||e.metaKey)&&h){const ids=h.grp?h.grp.items.map(i=>String(i.id)):[String(h.id)],all=ids.every(i=>schSel.has(i));ids.forEach(i=>all?schSel.delete(i):schSel.add(i));schSel=new Set(schSel);schDraw();return}
       if(h?.grp){const g=h.grp,pad=Math.max(DAY*3,(g.t1-g.t0)*.08);schV.a=g.t0-pad;schV.b=g.t1+pad;schSel=new Set(g.items.map(i=>String(i.id)));tip().style.display='none';schDraw();return}
       schSel=h?new Set([String(h.id)]):new Set();schDraw()});
     c.addEventListener('dblclick',e=>{const r=c.getBoundingClientRect(),h=schHit(kind,e.clientX-r.left,e.clientY-r.top);if(h&&!h.grp){tip().style.display='none';ppSelectTasks([h.id],h.name);return}if(!h){schV=null;schDraw()}})};
   bind($('#schl'),'l');bind($('#schsk'),'s');bind($('#schax'),'a');
+  [['#schl','l'],['#schsk','s']].forEach(([q,kind])=>{const c=$(q);c.addEventListener('contextmenu',e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(kind==='l'&&x<SCH_LW)return;e.preventDefault();tip().style.display='none';
+    const h=schHit(kind,x,y);if(!h){schCtx([],null,e);return}if(h.grp){schCtx(h.grp.items.map(i=>i.id),h.grp.label||'Gruppe',e,true);return}schCtx([h.id],h.name,e)})});
   // the real Time-location panel: same controls as the Time-location tab (wheel = both axes, Shift = time, Alt = pel, over an axis = that axis; drag = pan)
   {const c=$('#schtl');let pd=null;const loc=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top,r.width,r.height]};
     const real=()=>schTL&&schT;
@@ -237,7 +240,8 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
       const key=a?String(a.a.id):null;if(key!==(schHov?.key||null)){schHov=a?{key,ids:[a.a.id],t:a.t}:null;schDraw()}c.style.cursor=a?'pointer':'grab';
       const T=schTip();if(a){T.innerHTML=a.html;schPlace(T,e)}else T.style.display='none'});
     c.addEventListener('pointerleave',()=>{if(!real())return;schTip().style.display='none';if(schHov){schHov=null;schDraw()}});
-    c.addEventListener('pointerup',e=>{if(!real())return;const p=pd;pd=null;if(p?.moved)return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));schSel=a?new Set([String(a.id)]):new Set();schDraw()});
+    c.addEventListener('pointerup',e=>{if(!real())return;const p=pd;pd=null;if(p?.moved)return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));if((e.ctrlKey||e.metaKey)&&a){const k=String(a.id);schSel.has(k)?schSel.delete(k):schSel.add(k);schSel=new Set(schSel);schDraw();return}schSel=a?new Set([String(a.id)]):new Set();schDraw()});
+    c.addEventListener('contextmenu',e=>{if(!real())return;e.preventDefault();const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));schTip().style.display='none';schCtx(a?[a.id]:[],a?.name,e)})
     c.addEventListener('dblclick',e=>{if(!real())return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));if(a){schTip().style.display='none';ppSelectTasks([a.id],a.name);return}schT.view={...schT.ext};schDraw()})}
   $('#schtlb').onclick=()=>{schTL=!schTL;if(schTL)schSK=false;store.set('dv-schtl',schTL?'1':'0');store.set('dv-schsk',schSK?'1':'0');schDraw()};
   $('#schfit').onclick=()=>{schV=null;schFitH=true;store.set('dv-schfit','1');if(schT)schT.view={...schT.ext};schDraw()};
@@ -257,3 +261,48 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
     const mv=ev=>{schSKH=Math.round(Math.max(90,Math.min(innerHeight*.7,h0+ev.clientY-y0)));schDraw()},up=()=>{store.set('dv-schskh',String(schSKH));g2.removeEventListener('pointermove',mv);g2.removeEventListener('pointerup',up)};
     g2.addEventListener('pointermove',mv);g2.addEventListener('pointerup',up)});g2.addEventListener('dblclick',()=>{schSKH=200;store.set('dv-schskh','200');schDraw()});
   new ResizeObserver(()=>schDraw()).observe($('#rpschw'))}
+
+/* ---------- hide tasks from the view: right-click → «Skjul fra visning» adds them to a project «exclusion filter» (an own filter with
+   rule «Aktivitet er ingen av [...]», plus the filter that was active as its base, so the view stays the same minus the hidden tasks) ---------- */
+const schPN=()=>(typeof projName==='function'&&projName())||TP?.file||'';
+const schExcl=()=>UF.filter(f=>f.excl&&(f.proj||'')===schPN());
+const schExRule=f=>{let r=f.rules.find(r=>r.field==='task'&&r.op==='notin');if(!r){r={field:'task',op:'notin',value:[]};f.rules.unshift(r)}if(!Array.isArray(r.value))r.value=[];return r};
+const schNm=id=>{const get=x=>TP.A.by.get(x),t=get(id);return t?tpTaskName(t,get):null};
+let schUndo=null;
+function schToast(html,undo){let t=$('#schtoast');if(!t){t=document.createElement('div');t.id='schtoast';t.setAttribute('role','status');document.body.append(t)}
+  t.innerHTML=html+(undo?' <button type="button" class="btn">Angre</button>':'');t.hidden=false;const b=t.querySelector('button');if(b)b.onclick=()=>{t.hidden=true;undo()};const arm=()=>{clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,10000)};arm();t.onpointerenter=()=>clearTimeout(t._t);t.onpointerleave=arm}
+function schSnap(){const ufs=JSON.stringify(UF),cur=fsel.value;return ()=>{UF.length=0;JSON.parse(ufs).forEach(f=>UF.push(f));saveUF();fillFilters();ufApply(cur)}}
+// target: id of an exclusion filter, or 'new'
+function schHideTasks(ids,target){if(!TP||!ids.length)return;const undo=schSnap(),cur=fsel.value,pn=schPN();
+  let f=target==='new'?null:UF.find(x=>x.id===target);
+  if(!f){const names=new Set(UF.map(x=>x.name));let nm='Skjult i visning',i=2;while(names.has(nm))nm='Skjult i visning '+i++;
+    f={id:'u:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:nm,match:'all',excl:true,proj:pn,rules:[]};UF.push(f)}
+  if(cur!==f.id){// base = what is shown now (another exclusion filter passes on its own base)
+    const cf=cur.startsWith('u:')?UF.find(x=>x.id===cur):null;f.rules=f.rules.filter(r=>!r.base);
+    if(cf?.excl)cf.rules.filter(r=>r.base).forEach(r=>f.rules.push(JSON.parse(JSON.stringify(r))));
+    else if(cf)f.rules.push({field:'uf',op:'in',value:[cf.name],base:1});
+    else if(cur){const ff=TP.F.list.find(x=>x.id===cur);if(ff)f.rules.push({field:'file',op:'in',value:[ff.name],base:1})}}
+  const r=schExRule(f),nms=[...new Set(ids.map(schNm).filter(Boolean))],add=nms.filter(n=>!r.value.includes(n));r.value.push(...add);
+  saveUF();fillFilters();schSel=new Set();schHov=null;ufApply(f.id);
+  const n=ids.length;schToast(`${n===1?'1 aktivitet':n+' aktiviteter'} skjult med filteret <b>${esc(f.name)}</b>`,undo)}
+function schShowAll(f){const undo=schSnap(),r=schExRule(f),n=r.value.length;r.value=[];saveUF();fillFilters();ufApply(f.id);schToast(`${n} skjulte vises igjen`,undo)}
+function schCtx(ids,label,e,grp){if(!TP)return;let m=$('#schctx');if(!m){m=document.createElement('div');m.id='schctx';m.setAttribute('popover','');m.setAttribute('role','menu');document.body.append(m)}
+  ids=ids.map(String);if(ids.length===1&&schSel.size>1&&schSel.has(ids[0])){ids=[...schSel];label=null}
+  const EX=schExcl(),act=EX.find(f=>f.id===fsel.value),n=ids.length,get=x=>TP.A.by.get(x);
+  const dup=n===1?(()=>{const nm=schNm(ids[0]);return nm?[...TP.A.by.values()].filter(t=>t._cls==='domain__Task'&&!(t.children||[]).some(c=>get(c)?._cls==='domain__Task')&&tpTaskName(t,get)===nm).length:1})():1;
+  const what=n===1?'aktiviteten':`de ${n} aktivitetene`,X='<i class="xo"></i>';
+  let h=`<div class="rch"><b>${esc(label||(n?n+' markerte aktiviteter':'Skjematisk'))}</b><span>${n?grp?`Gruppe med ${n} aktiviteter`:n>1?'Markert med Ctrl/⌘ + klikk':'':act?`Filter: ${esc(act.name)}`:'Høyreklikk en aktivitet for å skjule den'}</span></div>`;
+  if(n){if(act)h+=`<button type="button" role="menuitem" data-t="${esc(act.id)}">${X}<span>Skjul ${what}</span></button>`;
+    else if(EX.length===1)h+=`<button type="button" role="menuitem" data-t="${esc(EX[0].id)}">${X}<span>Skjul ${what}</span></button>`;
+    EX.filter(f=>f!==act&&!(EX.length===1&&!act)).forEach(f=>h+=`<button type="button" role="menuitem" data-t="${esc(f.id)}">${X}<span>Skjul i «${esc(f.name)}»</span></button>`);
+    h+=`<button type="button" role="menuitem" data-t="new">${X}<span>${EX.length?'Skjul i nytt skjulefilter':'Skjul '+what}</span></button>`;
+    if(dup>1)h+=`<p>${dup} aktiviteter heter det samme. Filteret skjuler på navn, så alle ${dup} skjules.</p>`;
+    if(!EX.length)h+=`<p>Lager filteret «Skjult i visning» for dette prosjektet. Det tar med filteret som er valgt nå, og kan endres under Egne filtre.</p>`}
+  if(act){const k=schExRule(act).value.length;h+=(n?'<hr>':'')+`<button type="button" role="menuitem" data-a="all" ${k?'':'disabled'}><i class="nw">↺</i><span>Vis alle skjulte igjen${k?' ('+k+')':''}</span></button><button type="button" role="menuitem" data-a="edit"><i class="nw">✎</i><span>Rediger «${esc(act.name)}» …</span></button><button type="button" role="menuitem" data-a="off"><i class="nw">×</i><span>Slå av filteret</span></button>`}
+  if(n===1)h+=`<hr><button type="button" role="menuitem" data-a="tl"><i class="nw">↗</i><span>Vis i Time-location</span></button>`;
+  if(!n&&!act){if(!EX.length)return;h+=EX.map(f=>`<button type="button" role="menuitem" data-u="${esc(f.id)}"><i class="nw">✓</i><span>Bruk «${esc(f.name)}»</span></button>`).join('')}
+  m.innerHTML=h;m.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;m.hidePopover();
+    if(b.dataset.t)schHideTasks(ids,b.dataset.t);else if(b.dataset.u)ufApply(b.dataset.u);
+    else if(b.dataset.a==='all')schShowAll(act);else if(b.dataset.a==='edit')ufOpen(act.id);else if(b.dataset.a==='off')ufApply('');
+    else if(b.dataset.a==='tl')ppSelectTasks([ids[0]],label)};
+  m.showPopover();m.style.left=Math.max(8,Math.min(e.clientX,innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(8,Math.min(e.clientY,innerHeight-m.offsetHeight-8))+'px';m.querySelector('button:not([disabled])')?.focus()}

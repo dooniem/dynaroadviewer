@@ -367,7 +367,7 @@ table.rpt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;fo
 #rpclist .sep{height:1px;background:var(--line);margin:4px 6px}
 #rpcmenu .mlf{display:flex;gap:6px;justify-content:space-between;padding:8px 10px;border-top:1px solid var(--line)}
 @media(max-width:900px){#rep{grid-template-columns:1fr;grid-template-rows:auto 1fr}.rpnav{border-right:0;border-bottom:1px solid var(--line);max-height:28vh}.rpbody{flex-direction:column}#rped{width:auto;max-height:50%;border-right:0;border-bottom:1px solid var(--line)}}
-:is(#rmctx,#rmpick){margin:0;inset:auto;position:fixed;min-width:220px;max-width:320px;max-height:min(70vh,520px);overflow:auto;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;font-size:13px}:is(#rmctx,#rmpick) .rch{display:grid;gap:1px;padding:6px 8px 6px}:is(#rmctx,#rmpick) .rch span{color:var(--mute);font-size:12px}:is(#rmctx,#rmpick) button{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 8px;border:0;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}:is(#rmctx,#rmpick) button:hover,:is(#rmctx,#rmpick) button:focus-visible{background:var(--panel);outline:none}:is(#rmctx,#rmpick) button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:is(#rmctx,#rmpick) button b{color:var(--acc)}:is(#rmctx,#rmpick) i{width:10px;height:10px;border-radius:3px;flex:none;font-style:normal}:is(#rmctx,#rmpick) i.nw{display:grid;place-items:center;border:1px solid var(--line);font-size:10px;line-height:1}:is(#rmctx,#rmpick) i.xo{border:1.5px dashed #9aa0ab}:is(#rmctx,#rmpick) hr{border:0;border-top:1px solid var(--line);margin:4px 0}:is(#rmctx,#rmpick) p{margin:4px 8px 6px;color:var(--mute);font-size:11.5px}
+:is(#rmctx,#rmpick,#schctx){margin:0;inset:auto;position:fixed;min-width:220px;max-width:320px;max-height:min(70vh,520px);overflow:auto;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;font-size:13px}:is(#rmctx,#rmpick,#schctx) .rch{display:grid;gap:1px;padding:6px 8px 6px}:is(#rmctx,#rmpick,#schctx) .rch span{color:var(--mute);font-size:12px}:is(#rmctx,#rmpick,#schctx) button{display:flex;align-items:center;gap:8px;width:100%;height:30px;padding:0 8px;border:0;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}:is(#rmctx,#rmpick,#schctx) button:hover,:is(#rmctx,#rmpick,#schctx) button:focus-visible{background:var(--panel);outline:none}:is(#rmctx,#rmpick,#schctx) button span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}:is(#rmctx,#rmpick,#schctx) button b{color:var(--acc)}:is(#rmctx,#rmpick,#schctx) i{width:10px;height:10px;border-radius:3px;flex:none;font-style:normal}:is(#rmctx,#rmpick,#schctx) i.nw{display:grid;place-items:center;border:1px solid var(--line);font-size:10px;line-height:1}:is(#rmctx,#rmpick,#schctx) i.xo{border:1.5px dashed #9aa0ab}:is(#rmctx,#rmpick,#schctx) hr{border:0;border-top:1px solid var(--line);margin:4px 0}:is(#rmctx,#rmpick,#schctx) p{margin:4px 8px 6px;color:var(--mute);font-size:11.5px}
 #rpprw{flex:none;height:clamp(280px,42%,440px);display:flex;flex-direction:column;border-bottom:1px solid var(--line);padding:6px 12px 4px}#rpprw[hidden]{display:none}#rppbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12.5px;color:var(--mute);padding-bottom:4px}#rppbar select{height:28px}#rppbar .grow{flex:1}.rppwrap{flex:1;min-height:0;position:relative}#rpprof{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair}
 .ppchk{display:flex;align-items:center;gap:6px;color:var(--ink)}.ppchk input{margin:0;accent-color:var(--acc)}.pplg{display:inline-flex;flex-wrap:wrap;gap:4px 12px;margin-right:6px}.pplg span{display:inline-flex;align-items:center;gap:5px;color:var(--ink)}.pplg i{width:12px;height:9px;border-radius:2px}.pplg i.tb{height:3px;background:var(--ink)}.pplg i.tb.est{background:repeating-linear-gradient(90deg,var(--ink) 0 4px,transparent 4px 7px)}
 
@@ -432,6 +432,8 @@ table.rpt{border-collapse:separate;border-spacing:0;width:100%;font-size:13px;fo
 .rpsetrow{display:flex;gap:4px;align-items:center;margin:2px 4px 4px}.rpsetrow[hidden]{display:none}.rpsetrow #rpset{margin:0;flex:1;min-width:0}.rpsetrow .btn.ib{width:28px;height:28px;flex:none}.rpsetrow .btn.armed,#rpxd.armed{color:#c62828}
 #rpimpl{margin:6px 0 12px;padding-left:18px;font-size:13px}#rpimpl small{color:var(--mute)}
 .schpop{margin:0;inset:auto;position:fixed;width:320px;max-height:70vh;overflow:auto;padding:10px 12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003;font-size:13px}.schpop .mlh{display:grid;gap:2px;margin-bottom:8px}.schpop .mlh span{color:var(--mute);font-size:12px}.schpop dl{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin:0}.schpop dt{font-weight:600;white-space:nowrap}.schpop dd{margin:0;color:var(--ink)}.schlr{display:flex;align-items:center;gap:8px;padding:4px 0}.schlr i{width:4px;height:18px;border-radius:2px;flex:none}.schlr label{display:flex;align-items:center;gap:6px}.schlr label:first-of-type{flex:1;min-width:0}.schlr label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.schlr .mn{color:var(--mute);font-size:12px}.schpop .mlf{display:flex;justify-content:flex-end;margin-top:8px}#rpschbar .grow{flex:1}
+
+#schtoast{position:fixed;left:50%;bottom:44px;transform:translateX(-50%);z-index:1002;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:8px;background:var(--ink);color:var(--bg);font-size:13px;box-shadow:0 8px 24px -6px #0004}#schtoast[hidden]{display:none}#schtoast .btn{height:28px;background:transparent;color:inherit;border-color:color-mix(in srgb,var(--bg) 40%,transparent)}
 </style>
 <div id="ppvmenu" popover aria-label="Vis i masseprofilet"></div><div id="ppgeomenu" popover aria-label="Bredde og skråninger"></div><div id="schlanem" class="schpop" popover aria-label="Baner"></div><div id="schhelpm" class="schpop" popover aria-label="Slik bruker du Skjematisk"><div class="mlh"><b>Slik bruker du Skjematisk</b></div><dl><dt>Rull</dt><dd>Zoom i tid</dd><dt>Shift+rull, − / +</dt><dd>Zoom i høyden (radhøyde). Høyere rader gir mer gruppering, lavere gir mindre.</dd><dt>Dra</dt><dd>Flytt i tid</dd><dt>Vis hele</dt><dd>Hele planen i ett bilde, fyller høyden</dd><dt>Grå skravert boks</dt><dd>En gruppe med flere aktiviteter. Fargestripa nederst viser materialene. Klikk på boksen for å zoome inn til gruppa (den deles da opp) og markere aktivitetene i Time-location.</dd><dt>Navnet i banen</dt><dd>Minimer eller fold ut banen. × skjuler den helt, «Baner» henter den fram igjen.</dd><dt>Pek på en boks</dt><dd>Viser aktiviteten i Time-location, og omvendt</dd><dt>Dobbeltklikk aktivitet</dt><dd>Åpner den i Time-location-fanen</dd><dt>Time-location-panelet</dt><dd>Rull = zoom begge veier, Shift+rull = bare tid, Alt+rull = bare pel, dra = flytt</dd></dl></div><div id="rpshmenu" popover aria-label="Del oppsett"><div class="mlh"><b>Del oppsett for massebalanse</b><span>Fila tar med grupper, materialer, faktorer, områder, splitter og utelatte locations. Navn brukes, så den virker også på nye versjoner av planen.</span></div><div class="shl"><button type="button" class="mi" id="rpx1"><span class="ml"><span>Eksporter denne</span><small id="rpx1n"></small></span></button><button type="button" class="mi" id="rpxa"><span class="ml"><span>Eksporter alle</span><small id="rpxan"></small></span></button><button type="button" class="mi" id="rpxi"><span class="ml"><span>Importer fra fil …</span><small>Finnes et oppsett fra før, får du velge om det skal erstattes eller om du vil beholde begge. Du kan også dra fila inn i vinduet.</small></span></button><button type="button" class="mi" id="rpxd"><span class="ml"><span id="rpxdt">Slett dette oppsettet</span><small id="rpxdn"></small></span></button></div></div><div id="rpcmenu" popover aria-label="Kolonner"><div class="mlh"><b>Kolonner</b><span>Velg og sorter kolonnene. Huskes for denne rapporten.</span></div><div id="rpclist"></div><div class="mlf"><button id="rpcreset" class="btn" type="button">Som i fila</button><button class="btn" type="button" popovertarget="rpcmenu" popovertargetaction="hide">Ferdig</button></div></div>
 <dialog id="ufdlg" aria-labelledby="uftitle">
@@ -586,14 +588,15 @@ function tpMassUsage(m){if(!m)return 'None';const S=m.sources||[];
   if(S.some(e=>Array.isArray(e)&&Array.isArray(e[1])&&Array.isArray(e[1][1])&&e[1][1].some(r=>Array.isArray(r))))return 'Facility';
   if((m.destinations||[]).length)return 'Cut';if(S.length)return 'Fill';return 'None'}
 /* ---------- user filters: made in the viewer, kept outside the plan file. Values are stored by NAME so a filter keeps working on new plan versions ---------- */
-const TP_UFIELDS={name:'text',material:'set',location:'set',parent:'set',usage:'set',file:'set',start:'date',finish:'date',period:'date',qty:'num'};
+const TP_UFIELDS={task:'set',uf:'set',name:'text',material:'set',location:'set',parent:'set',usage:'set',file:'set',start:'date',finish:'date',period:'date',qty:'num'};
 function tpUFCatalog(A){const all=[...A.by.values()],get=id=>A.by.get(id),u=a=>[...new Set(a.filter(Boolean))].sort((x,y)=>x.localeCompare(y,'nb',{numeric:true}));
   const tasks=all.filter(o=>o._cls==='domain__Task'),sum=t=>(t.children||[]).some(c=>get(c)?._cls==='domain__Task');
   return {material:u(tasks.map(t=>get(t.material)?.name)),location:u(all.filter(o=>o._cls==='domain__Location').map(o=>o.name)),
     parent:u(tasks.filter(sum).map(t=>t.name)),usage:['Cut','Fill','Facility','None'],file:u(all.filter(o=>o._cls==='presentation__Filter').map(o=>o.name)),
-    name:u(tasks.filter(t=>!sum(t)).map(t=>tpTaskName(t,get)))}}
+    name:u(tasks.filter(t=>!sum(t)).map(t=>tpTaskName(t,get))),get task(){return this.name},uf:u((globalThis.TP_UF||[]).map(f=>f.name))}}
 function tpUFActive(r){const v=r.value;return Array.isArray(v)?v.some(x=>x!==''&&x!=null):v!=null&&String(v).trim()!==''}
-function tpUserFilterFn(A,uf){const get=id=>A.by.get(id),all=[...A.by.values()];
+function tpUserFilterFn(A,uf,depth=0){const get=id=>A.by.get(id),all=[...A.by.values()];
+  const ufn=new Map(),uff=n=>{if(!ufn.has(n)){const f=depth<4&&(globalThis.TP_UF||[]).find(x=>x.name===n&&x!==uf);ufn.set(n,f?tpUserFilterFn(A,f,depth+1).fn:()=>false)}return ufn.get(n)};
   const ffn=new Map(),ff=n=>{if(!ffn.has(n)){const f=all.find(o=>o._cls==='presentation__Filter'&&o.name===n);ffn.set(n,f?tpFilterFn(A,f._id).fn:()=>false)}return ffn.get(n)};
   const chain=(id,cls)=>{const out=[];let o=get(id),k=40;while(o&&o._cls===cls&&k--){if(o.name)out.push(o.name);o=get(o.parent)}return out};
   const D=864e5,day=x=>{const d=Date.parse(x);return isFinite(d)?d:NaN},num=x=>x===''||x==null?NaN:+String(x).replace(/\s/g,'').replace(',','.');
@@ -601,6 +604,8 @@ function tpUserFilterFn(A,uf){const get=id=>A.by.get(id),all=[...A.by.values()];
   const test=(r,t)=>{const v=r.value,ty=TP_UFIELDS[r.field];
     if(ty==='set'){const want=Array.isArray(v)?v:[v];let hit;
       if(r.field==='file')hit=want.some(n=>ff(n)(t));
+      else if(r.field==='uf')hit=want.some(n=>uff(n)(t));
+      else if(r.field==='task'){const nm=tpTaskName(t,get);hit=want.includes(nm)}
       else{const have=r.field==='material'?[get(t.material)?.name]:r.field==='location'?chain(t.location,'domain__Location'):r.field==='parent'?chain(t.parent,'domain__Task'):[tpMassUsage(get(t.material))];hit=have.some(h=>want.includes(h))}
       return r.op==='notin'?!hit:hit}
     if(ty==='text'){const s=tpTaskName(t,get).toLowerCase(),w=String(v).toLowerCase().trim();return r.op==='notcontains'?!s.includes(w):r.op==='starts'?s.startsWith(w):r.op==='equals'?s===w:s.includes(w)}
@@ -1866,17 +1871,19 @@ fsel.addEventListener('change',()=>{if(TP&&mode==='rep'){TP.fl.rep=fsel.value;(T
 let UF=(()=>{try{const a=JSON.parse(store.get('dv-ufilters')||'[]');return Array.isArray(a)?a:[]}catch{return []}})();globalThis.TP_UF=UF;
 const saveUF=()=>{globalThis.TP_UF=UF;store.set('dv-ufilters',JSON.stringify(UF))};
 function fillFilters(){if(!TP||!TP.F)return;const cur=fsel.value,o=f=>`<option value="${esc(f.id)}">${esc(f.name)}</option>`;
-  fsel.innerHTML='<option value="">(Ingen filter)</option>'+(UF.length?`<optgroup label="Mine filtre">${UF.map(f=>o({id:f.id,name:f.name||'Uten navn'})).join('')}</optgroup>`:'')+(TP.F.list.length?`<optgroup label="Fra fila">${TP.F.list.map(o).join('')}</optgroup>`:'');
+  fsel.innerHTML='<option value="">(Ingen filter)</option>'+(UF.some(ufMine)?`<optgroup label="Mine filtre">${UF.filter(ufMine).map(f=>o({id:f.id,name:f.name||'Uten navn'})).join('')}</optgroup>`:'')+(TP.F.list.length?`<optgroup label="Fra fila">${TP.F.list.map(o).join('')}</optgroup>`:'');
   const ok=v=>!v||[...fsel.options].some(x=>x.value===v);if(TP.fl){if(!ok(TP.fl.tl))TP.fl.tl='';if(!ok(TP.fl.gantt))TP.fl.gantt=''}fsel.value=ok(cur)?cur:''}
-const UFD={name:['Navn','text'],material:['Materiale','set'],location:['Location','set'],parent:['Ligger under','set'],usage:['Mass usage','set'],file:['Filter fra fila','set'],start:['Start','date'],finish:['Slutt','date'],period:['Pågår i perioden','date'],qty:['Mengde','num']};
+const UFD={task:['Aktivitet','set'],uf:['Eget filter','set'],name:['Navn','text'],material:['Materiale','set'],location:['Location','set'],parent:['Ligger under','set'],usage:['Mass usage','set'],file:['Filter fra fila','set'],start:['Start','date'],finish:['Slutt','date'],period:['Pågår i perioden','date'],qty:['Mengde','num']};
 const UFO={text:[['contains','inneholder'],['notcontains','inneholder ikke'],['starts','starter med'],['equals','er lik']],set:[['in','er en av'],['notin','er ingen av']],
   date:[['after','fra og med'],['before','før'],['between','mellom']],period:[['between','overlapper']],num:[['gt','større enn'],['lt','mindre enn'],['between','mellom']],file:[['in','oppfyller ett av'],['notin','oppfyller ingen av']]};
-const ufOps=f=>UFO[f==='period'?'period':f==='file'?'file':UFD[f][1]];
+const ufOps=f=>UFO[f==='period'?'period':f==='file'||f==='uf'?'file':UFD[f][1]];
+// filters made for one project (e.g. «Skjult i visning» from Skjematisk) are only offered in that project
+const ufMine=f=>!f.proj||!TP||f.proj===((typeof projName==='function'&&projName())||TP.file||'');
 let ufCur=null,ufCat=null,ufT=0;
 const ufGet=()=>UF.find(f=>f.id===ufCur);
 function ufNew(base){const n=base?{...JSON.parse(JSON.stringify(base)),id:'u:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}:{id:'u:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),match:'all',rules:[{field:'name',op:'contains',value:''}]};
   const names=new Set(UF.map(f=>f.name));let nm=base?(base.name||'Filter')+' (kopi)':'Nytt filter',i=2;const stem=nm;while(names.has(nm))nm=stem+' '+i++;n.name=nm;UF.push(n);saveUF();return n}
-function ufList(){const L=$('#uflist'),act=fsel.value;L.innerHTML=UF.map(f=>{const n=(f.rules||[]).filter(tpUFActive).length;return `<li><button type="button" data-id="${esc(f.id)}" aria-current="${f.id===ufCur}" class="${f.id===act?'act':''}"><span>${esc(f.name||'Uten navn')}</span><small>${n?n+' regel'+(n===1?'':'er'):'Ingen regler ennå'}</small></button></li>`}).join('')}
+function ufList(){const L=$('#uflist'),act=fsel.value;L.innerHTML=UF.filter(ufMine).map(f=>{const n=(f.rules||[]).filter(tpUFActive).length;return `<li><button type="button" data-id="${esc(f.id)}" aria-current="${f.id===ufCur}" class="${f.id===act?'act':''}"><span>${esc(f.name||'Uten navn')}</span><small>${n?n+' regel'+(n===1?'':'er'):'Ingen regler ennå'}</small></button></li>`}).join('')}
 function ufValue(r,box){const ty=UFD[r.field][1],c=ufCat||{};box.innerHTML='';
   const set=v=>{r.value=v;ufChanged()};
   if(ty==='set'&&r.field==='usage'){const v=Array.isArray(r.value)?r.value:[];c.usage.forEach(u=>{const l=document.createElement('label');l.className='ufck';l.innerHTML=`<input type="checkbox" ${v.includes(u)?'checked':''}> ${u}`;l.firstChild.onchange=e=>{const a=new Set(Array.isArray(r.value)?r.value:[]);e.target.checked?a.add(u):a.delete(u);set([...a])};box.append(l)});return}
@@ -1893,7 +1900,7 @@ function ufValue(r,box){const ty=UFD[r.field][1],c=ufCat||{};box.innerHTML='';
   if(two){const t=document.createElement('span');t.className='to';t.textContent=ty==='date'?'til og med':'og';const b=mk(1,type);b.setAttribute('aria-label','Til');if(ty==='num')b.placeholder='til';box.append(t,b)}}
 function ufRules(){const f=ufGet(),box=$('#ufrules');box.innerHTML='';if(!f)return;
   f.rules.forEach((r,i)=>{const row=document.createElement('div');row.className='ufr';
-    const fs=document.createElement('select');fs.setAttribute('aria-label','Egenskap');fs.innerHTML=Object.entries(UFD).filter(([k])=>k!=='file'||(ufCat?.file||[]).length).map(([k,[l]])=>`<option value="${k}" ${k===r.field?'selected':''}>${l}</option>`).join('');
+    const fs=document.createElement('select');fs.setAttribute('aria-label','Egenskap');fs.innerHTML=Object.entries(UFD).filter(([k])=>k!=='file'&&k!=='uf'&&k!=='task'||k==='file'&&(ufCat?.file||[]).length||k==='uf'&&UF.some(x=>x!==f&&ufMine(x))||k==='task'&&(r.field==='task'||f.excl)).map(([k,[l]])=>`<option value="${k}" ${k===r.field?'selected':''}>${l}</option>`).join('');
     const os=document.createElement('select');os.setAttribute('aria-label','Betingelse');os.innerHTML=ufOps(r.field).map(([k,l])=>`<option value="${k}" ${k===r.op?'selected':''}>${l}</option>`).join('');
     const vb=document.createElement('div');vb.className='ufv';
     const rm=document.createElement('button');rm.type='button';rm.className='btn ib';rm.setAttribute('aria-label','Fjern regel');rm.title='Fjern regel';rm.innerHTML='<svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M4.5 6h11M8 6V4.5h4V6M6 6l.7 9.5h6.6L14 6"/></svg>';
@@ -1910,8 +1917,8 @@ function ufChanged(){saveUF();ufList();clearTimeout(ufT);ufT=setTimeout(ufResult
 function ufShow(id){ufCur=id;const f=ufGet(),has=!!f;$('#ufed').hidden=!has;$('#ufempty').hidden=has;$('#ufdel').disabled=$('#ufdup').disabled=$('#ufuse').disabled=!has;ufDisarm();ufList();
   if(!has){$('#ufres').innerHTML='';return}
   $('#ufname').value=f.name||'';document.querySelectorAll('#ufdlg [data-m]').forEach(b=>{const on=b.dataset.m===(f.match||'all');b.setAttribute('aria-pressed',on);b.classList.toggle('on',on)});ufRules();ufResult()}
-function ufOpen(){if(!TP)return;ufCat=tpUFCatalog(TP.A);
-  const d=$('#ufdlg');let id=fsel.value.startsWith('u:')?fsel.value:UF[0]?.id;if(!id){id=ufNew().id}ufShow(id);if(!d.open)d.showModal();
+function ufOpen(pick){if(!TP)return;ufCat=tpUFCatalog(TP.A);
+  const d=$('#ufdlg');let id=typeof pick==='string'?pick:fsel.value.startsWith('u:')?fsel.value:UF.find(ufMine)?.id;if(!id){id=ufNew().id}ufShow(id);if(!d.open)d.showModal();
   const nm=$('#ufname');if(nm.value.startsWith('Nytt filter')){nm.focus();nm.select()}else $('#uflist [aria-current=true]')?.focus()}
 function ufApply(id){fsel.value=id;fsel.dispatchEvent(new Event('change'))}
 function ufDisarm(){const b=$('#ufdel');b.classList.remove('armed');b.textContent='Slett filter'}
@@ -4040,10 +4047,13 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
     c.addEventListener('pointerup',e=>{const d0=drag;drag=null;if(d0?.moved)return;const r=c.getBoundingClientRect();
       if(kind==='l'&&e.clientX-r.left<SCH_LW){const o=schLay?.lanes?.find(o=>e.clientY-r.top>=o.y&&e.clientY-r.top<o.y+o.h);if(o){if(schXAt(o,e.clientX-r.left,e.clientY-r.top)){schOff.add(o.name);schHide.delete(o.name);schDraw();return}schHide.has(o.name)?schHide.delete(o.name):schHide.add(o.name);schDraw()}return}
       const h=schHit(kind,e.clientX-r.left,e.clientY-r.top);
+      if((e.ctrlKey||e.metaKey)&&h){const ids=h.grp?h.grp.items.map(i=>String(i.id)):[String(h.id)],all=ids.every(i=>schSel.has(i));ids.forEach(i=>all?schSel.delete(i):schSel.add(i));schSel=new Set(schSel);schDraw();return}
       if(h?.grp){const g=h.grp,pad=Math.max(DAY*3,(g.t1-g.t0)*.08);schV.a=g.t0-pad;schV.b=g.t1+pad;schSel=new Set(g.items.map(i=>String(i.id)));tip().style.display='none';schDraw();return}
       schSel=h?new Set([String(h.id)]):new Set();schDraw()});
     c.addEventListener('dblclick',e=>{const r=c.getBoundingClientRect(),h=schHit(kind,e.clientX-r.left,e.clientY-r.top);if(h&&!h.grp){tip().style.display='none';ppSelectTasks([h.id],h.name);return}if(!h){schV=null;schDraw()}})};
   bind($('#schl'),'l');bind($('#schsk'),'s');bind($('#schax'),'a');
+  [['#schl','l'],['#schsk','s']].forEach(([q,kind])=>{const c=$(q);c.addEventListener('contextmenu',e=>{const r=c.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;if(kind==='l'&&x<SCH_LW)return;e.preventDefault();tip().style.display='none';
+    const h=schHit(kind,x,y);if(!h){schCtx([],null,e);return}if(h.grp){schCtx(h.grp.items.map(i=>i.id),h.grp.label||'Gruppe',e,true);return}schCtx([h.id],h.name,e)})});
   // the real Time-location panel: same controls as the Time-location tab (wheel = both axes, Shift = time, Alt = pel, over an axis = that axis; drag = pan)
   {const c=$('#schtl');let pd=null;const loc=e=>{const r=c.getBoundingClientRect();return [e.clientX-r.left,e.clientY-r.top,r.width,r.height]};
     const real=()=>schTL&&schT;
@@ -4056,7 +4066,8 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
       const key=a?String(a.a.id):null;if(key!==(schHov?.key||null)){schHov=a?{key,ids:[a.a.id],t:a.t}:null;schDraw()}c.style.cursor=a?'pointer':'grab';
       const T=schTip();if(a){T.innerHTML=a.html;schPlace(T,e)}else T.style.display='none'});
     c.addEventListener('pointerleave',()=>{if(!real())return;schTip().style.display='none';if(schHov){schHov=null;schDraw()}});
-    c.addEventListener('pointerup',e=>{if(!real())return;const p=pd;pd=null;if(p?.moved)return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));schSel=a?new Set([String(a.id)]):new Set();schDraw()});
+    c.addEventListener('pointerup',e=>{if(!real())return;const p=pd;pd=null;if(p?.moved)return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));if((e.ctrlKey||e.metaKey)&&a){const k=String(a.id);schSel.has(k)?schSel.delete(k):schSel.add(k);schSel=new Set(schSel);schDraw();return}schSel=a?new Set([String(a.id)]):new Set();schDraw()});
+    c.addEventListener('contextmenu',e=>{if(!real())return;e.preventDefault();const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));schTip().style.display='none';schCtx(a?[a.id]:[],a?.name,e)})
     c.addEventListener('dblclick',e=>{if(!real())return;const [x,y,w,h]=loc(e),a=schWith(c,w,h,()=>hit(x,y));if(a){schTip().style.display='none';ppSelectTasks([a.id],a.name);return}schT.view={...schT.ext};schDraw()})}
   $('#schtlb').onclick=()=>{schTL=!schTL;if(schTL)schSK=false;store.set('dv-schtl',schTL?'1':'0');store.set('dv-schsk',schSK?'1':'0');schDraw()};
   $('#schfit').onclick=()=>{schV=null;schFitH=true;store.set('dv-schfit','1');if(schT)schT.view={...schT.ext};schDraw()};
@@ -4076,6 +4087,51 @@ const schPlace=(T,e)=>{T.style.display='block';const tw=T.offsetWidth,th=T.offse
     const mv=ev=>{schSKH=Math.round(Math.max(90,Math.min(innerHeight*.7,h0+ev.clientY-y0)));schDraw()},up=()=>{store.set('dv-schskh',String(schSKH));g2.removeEventListener('pointermove',mv);g2.removeEventListener('pointerup',up)};
     g2.addEventListener('pointermove',mv);g2.addEventListener('pointerup',up)});g2.addEventListener('dblclick',()=>{schSKH=200;store.set('dv-schskh','200');schDraw()});
   new ResizeObserver(()=>schDraw()).observe($('#rpschw'))}
+
+/* ---------- hide tasks from the view: right-click → «Skjul fra visning» adds them to a project «exclusion filter» (an own filter with
+   rule «Aktivitet er ingen av [...]», plus the filter that was active as its base, so the view stays the same minus the hidden tasks) ---------- */
+const schPN=()=>(typeof projName==='function'&&projName())||TP?.file||'';
+const schExcl=()=>UF.filter(f=>f.excl&&(f.proj||'')===schPN());
+const schExRule=f=>{let r=f.rules.find(r=>r.field==='task'&&r.op==='notin');if(!r){r={field:'task',op:'notin',value:[]};f.rules.unshift(r)}if(!Array.isArray(r.value))r.value=[];return r};
+const schNm=id=>{const get=x=>TP.A.by.get(x),t=get(id);return t?tpTaskName(t,get):null};
+let schUndo=null;
+function schToast(html,undo){let t=$('#schtoast');if(!t){t=document.createElement('div');t.id='schtoast';t.setAttribute('role','status');document.body.append(t)}
+  t.innerHTML=html+(undo?' <button type="button" class="btn">Angre</button>':'');t.hidden=false;const b=t.querySelector('button');if(b)b.onclick=()=>{t.hidden=true;undo()};const arm=()=>{clearTimeout(t._t);t._t=setTimeout(()=>t.hidden=true,10000)};arm();t.onpointerenter=()=>clearTimeout(t._t);t.onpointerleave=arm}
+function schSnap(){const ufs=JSON.stringify(UF),cur=fsel.value;return ()=>{UF.length=0;JSON.parse(ufs).forEach(f=>UF.push(f));saveUF();fillFilters();ufApply(cur)}}
+// target: id of an exclusion filter, or 'new'
+function schHideTasks(ids,target){if(!TP||!ids.length)return;const undo=schSnap(),cur=fsel.value,pn=schPN();
+  let f=target==='new'?null:UF.find(x=>x.id===target);
+  if(!f){const names=new Set(UF.map(x=>x.name));let nm='Skjult i visning',i=2;while(names.has(nm))nm='Skjult i visning '+i++;
+    f={id:'u:'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),name:nm,match:'all',excl:true,proj:pn,rules:[]};UF.push(f)}
+  if(cur!==f.id){// base = what is shown now (another exclusion filter passes on its own base)
+    const cf=cur.startsWith('u:')?UF.find(x=>x.id===cur):null;f.rules=f.rules.filter(r=>!r.base);
+    if(cf?.excl)cf.rules.filter(r=>r.base).forEach(r=>f.rules.push(JSON.parse(JSON.stringify(r))));
+    else if(cf)f.rules.push({field:'uf',op:'in',value:[cf.name],base:1});
+    else if(cur){const ff=TP.F.list.find(x=>x.id===cur);if(ff)f.rules.push({field:'file',op:'in',value:[ff.name],base:1})}}
+  const r=schExRule(f),nms=[...new Set(ids.map(schNm).filter(Boolean))],add=nms.filter(n=>!r.value.includes(n));r.value.push(...add);
+  saveUF();fillFilters();schSel=new Set();schHov=null;ufApply(f.id);
+  const n=ids.length;schToast(`${n===1?'1 aktivitet':n+' aktiviteter'} skjult med filteret <b>${esc(f.name)}</b>`,undo)}
+function schShowAll(f){const undo=schSnap(),r=schExRule(f),n=r.value.length;r.value=[];saveUF();fillFilters();ufApply(f.id);schToast(`${n} skjulte vises igjen`,undo)}
+function schCtx(ids,label,e,grp){if(!TP)return;let m=$('#schctx');if(!m){m=document.createElement('div');m.id='schctx';m.setAttribute('popover','');m.setAttribute('role','menu');document.body.append(m)}
+  ids=ids.map(String);if(ids.length===1&&schSel.size>1&&schSel.has(ids[0])){ids=[...schSel];label=null}
+  const EX=schExcl(),act=EX.find(f=>f.id===fsel.value),n=ids.length,get=x=>TP.A.by.get(x);
+  const dup=n===1?(()=>{const nm=schNm(ids[0]);return nm?[...TP.A.by.values()].filter(t=>t._cls==='domain__Task'&&!(t.children||[]).some(c=>get(c)?._cls==='domain__Task')&&tpTaskName(t,get)===nm).length:1})():1;
+  const what=n===1?'aktiviteten':`de ${n} aktivitetene`,X='<i class="xo"></i>';
+  let h=`<div class="rch"><b>${esc(label||(n?n+' markerte aktiviteter':'Skjematisk'))}</b><span>${n?grp?`Gruppe med ${n} aktiviteter`:n>1?'Markert med Ctrl/⌘ + klikk':'':act?`Filter: ${esc(act.name)}`:'Høyreklikk en aktivitet for å skjule den'}</span></div>`;
+  if(n){if(act)h+=`<button type="button" role="menuitem" data-t="${esc(act.id)}">${X}<span>Skjul ${what}</span></button>`;
+    else if(EX.length===1)h+=`<button type="button" role="menuitem" data-t="${esc(EX[0].id)}">${X}<span>Skjul ${what}</span></button>`;
+    EX.filter(f=>f!==act&&!(EX.length===1&&!act)).forEach(f=>h+=`<button type="button" role="menuitem" data-t="${esc(f.id)}">${X}<span>Skjul i «${esc(f.name)}»</span></button>`);
+    h+=`<button type="button" role="menuitem" data-t="new">${X}<span>${EX.length?'Skjul i nytt skjulefilter':'Skjul '+what}</span></button>`;
+    if(dup>1)h+=`<p>${dup} aktiviteter heter det samme. Filteret skjuler på navn, så alle ${dup} skjules.</p>`;
+    if(!EX.length)h+=`<p>Lager filteret «Skjult i visning» for dette prosjektet. Det tar med filteret som er valgt nå, og kan endres under Egne filtre.</p>`}
+  if(act){const k=schExRule(act).value.length;h+=(n?'<hr>':'')+`<button type="button" role="menuitem" data-a="all" ${k?'':'disabled'}><i class="nw">↺</i><span>Vis alle skjulte igjen${k?' ('+k+')':''}</span></button><button type="button" role="menuitem" data-a="edit"><i class="nw">✎</i><span>Rediger «${esc(act.name)}» …</span></button><button type="button" role="menuitem" data-a="off"><i class="nw">×</i><span>Slå av filteret</span></button>`}
+  if(n===1)h+=`<hr><button type="button" role="menuitem" data-a="tl"><i class="nw">↗</i><span>Vis i Time-location</span></button>`;
+  if(!n&&!act){if(!EX.length)return;h+=EX.map(f=>`<button type="button" role="menuitem" data-u="${esc(f.id)}"><i class="nw">✓</i><span>Bruk «${esc(f.name)}»</span></button>`).join('')}
+  m.innerHTML=h;m.onclick=ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;m.hidePopover();
+    if(b.dataset.t)schHideTasks(ids,b.dataset.t);else if(b.dataset.u)ufApply(b.dataset.u);
+    else if(b.dataset.a==='all')schShowAll(act);else if(b.dataset.a==='edit')ufOpen(act.id);else if(b.dataset.a==='off')ufApply('');
+    else if(b.dataset.a==='tl')ppSelectTasks([ids[0]],label)};
+  m.showPopover();m.style.left=Math.max(8,Math.min(e.clientX,innerWidth-m.offsetWidth-8))+'px';m.style.top=Math.max(8,Math.min(e.clientY,innerHeight-m.offsetHeight-8))+'px';m.querySelector('button:not([disabled])')?.focus()}
 function setupOut(){const by=TP.A.by,nm=id=>by.get(id)?.name||null;const f=[...flipSet()];
   const main=(()=>{try{return JSON.parse(pget('main')||'null')}catch{return null}})();
   return {type:'planviewer-oppsett',version:1,project:projName()||null,file:TP.file,saved:new Date().toISOString(),
