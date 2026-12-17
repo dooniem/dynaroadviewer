@@ -27,7 +27,7 @@ function resetOnOpen(){const pr=(id,on)=>{const b=$(id);if(b){b.setAttribute('ar
   pipFreeze=false;store.set('dv-pipfrz','0');pr('#pipfrz',false);pipLive=false;store.set('dv-piplive','0');pr('#piplive',false);$('#piprad').hidden=true;
   // labels as in the file, names on the map, report list shown
   $('#tlab').value='file';opts.lab='file';store.set('dv-lab','file');mNames=true;store.set('dv-mnames','1');pr('#mnames',true);
-  rmTool='';rpNavOff=false;store.set('dv-rpnav','1');$('#rep').classList.remove('navoff');$('#rpnavo').hidden=true}
+  rmTool='';tSel=null;rpNavOff=false;store.set('dv-rpnav','1');$('#rep').classList.remove('navoff');$('#rpnavo').hidden=true}
 function openArchive(A,file){resetOnOpen();setDemo(A.app==='fiktiv eksempelplan');
       TP={A,file};const L=tpLayouts(A);
       if(!L.list.length&&!L.locs.length)throw new Error('Fant verken location layouts eller locations i filen');

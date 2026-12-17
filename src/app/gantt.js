@@ -25,7 +25,7 @@ const gFlat=()=>!!gSort&&!gSortIn;
 function gSortBy(k){gRange=null;if(!gSort||gSort.k!==k)gSort={k,dir:1};else if(gSort.dir===1)gSort.dir=-1;else gSort=null;gy=0;gdraw()}
 const gCell=(r,col)=>String(col.k==='name'?r.name:col.v(r)??'');
 const gTSV=(rows,head)=>{const cols=gCols(),cl=v=>String(v).replace(/[\t\r\n]+/g,' ');return (head?[cols.map(c=>c.n).join('\t')]:[]).concat(rows.map(r=>cols.map(c=>cl(gCell(r,c))).join('\t'))).join('\n')};
-function gFlash(t,x,y){tip.innerHTML=`<div class="tt">${esc(t)}</div>`;tip.style.display='block';const r=gc.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(x-r.left+10,W-tip.offsetWidth-6))+'px';tip.style.top=Math.max(4,y-r.top-34)+'px';clearTimeout(gFlash.t);gFlash.t=setTimeout(()=>tip.style.display='none',1200)}
+function gFlash(t,x,y){tip.innerHTML=`<div class="tt-h">${esc(t)}</div>`;tip.style.display='block';const r=gc.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(x-r.left+10,W-tip.offsetWidth-6))+'px';tip.style.top=Math.max(4,y-r.top-34)+'px';clearTimeout(gFlash.t);gFlash.t=setTimeout(()=>tip.style.display='none',1200)}
 async function gCopy(t,x,y,what){const ok=await copyText(t);gFlash(ok?what+' kopiert':'Kopiering ble blokkert av nettleseren',x,y)}
 const GRH=22,GHH=18,GHD=GHH*3;
 const MON=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];

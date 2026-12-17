@@ -23,9 +23,9 @@ Functions: sampleArchive
 Start of the app script: helpers, state (TP, view), load()
 Functions: pipActive, norm, load, richWalk, richHtml, richText
 
-## src/app/timeloc.js (272 lines)
+## src/app/timeloc.js (302 lines)
 Time-location view: layout, drawing, hit test, tooltip, zoom, mouse/keyboard
-Functions: css, resize, match, nice, draw, drawDemo, drawZB, drawMarkers, segD, hit, tipCard, taskRows, tipHtml, clampView, zoom, hdrHit, pipGoLoc, hdrAsk, setZ, mapFitQuery
+Functions: css, resize, match, nice, draw, drawDemo, drawZB, drawMarkers, segD, hit, tipCard, taskRows, tipHtml, clampView, zoom, tsLabel, tsClear, hdrHit, pipGoLoc, hdrAsk, setZ, mapFitQuery
 
 ## src/app/panel.js (82 lines)
 Properties panel, «Detaljer» dialog (tabs, hauls tree, TSV copy), selection

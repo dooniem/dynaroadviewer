@@ -1384,7 +1384,7 @@ function richText(s){if(s==null||s==='')return '';if(!richIs(s))return String(s)
     const walk=(n,acc)=>{n.childNodes.forEach(c=>{if(c.nodeType===3)acc.t+=c.textContent;else if(c.nodeName==='BR')acc.t+='\n';else if(/^(P|LI|HR)$/.test(c.nodeName)){if(acc.t)lines.push(acc.t),acc.t='';const a={t:c.nodeName==='LI'&&!/^[☐☒]/.test(c.textContent)?'• ':''};walk(c,a);lines.push(a.t.replace(/\n$/,''));}else walk(c,acc)})};
     const a={t:''};walk(out,a);if(a.t)lines.push(a.t);return lines.join('\n').replace(/\n{3,}/g,'\n\n').trim()}catch{return String(s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}}
 /* ---------- layout ---------- */
-const M={l:72,t:58,r:10,b:10};const TWK=58; // time axis columns: year 0–30 · month 30–58 · week 58–M.l
+const M={l:72,t:58,r:10,b:10};const TWK=58;let tSel=null,tsDrag=null,tsPill=null; // time axis columns: year 0–30 · month 30–58 · week 58–M.l
 let W=0,H=0,dpr=1;
 const X=c=>M.l+(c-view.x0)/(view.x1-view.x0)*(W-M.l-M.r);
 const Y=t=>M.t+(t-view.t0)/(view.t1-view.t0)*(H-M.t-M.b);
@@ -1469,6 +1469,8 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   ctx.save();ctx.beginPath();ctx.rect(M.l+1,M.t+1,cw,ch);ctx.clip();
   // non-working periods from the view calendar
   if(P.bands){ctx.fillStyle=dark?'#ffffff14':'#0000001a';P.bands.forEach(([b,e])=>{const y0=Y(b),y1=Y(e);if(y1>M.t&&y0<H)ctx.fillRect(M.l,y0,cw,Math.max(1,y1-y0))})}
+  // time selection band across the plan
+  tsPill=null;if(tSel){const y0=Y(tSel.a),y1=Y(tSel.b);if(y1>M.t&&y0<H){ctx.fillStyle='#2f9e44';ctx.globalAlpha=dark?.2:.13;ctx.fillRect(M.l,y0,cw,y1-y0);ctx.globalAlpha=.75;ctx.strokeStyle='#2f9e44';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(M.l,Math.round(y0)+.5);ctx.lineTo(W,Math.round(y0)+.5);ctx.moveTo(M.l,Math.round(y1)-.5);ctx.lineTo(W,Math.round(y1)-.5);ctx.stroke();ctx.globalAlpha=1}}
   // today
   const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   if(opts.today&&today>view.t0&&today<view.t1){const ty=Y(today);ctx.strokeStyle='#e0364d';ctx.setLineDash([6,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(M.l,ty);ctx.lineTo(W,ty);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#e0364d';ctx.font='600 11px Inter';ctx.textAlign='left';ctx.fillText('I dag',M.l+4,ty-7)}
@@ -1530,6 +1532,12 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   P.marks.forEach(mk=>{ctx.font=`600 ${mk.size||13}px "Inter Tight",Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(mk.text,X(mk.ch),Y(mk.t));ctx.fillStyle=ink;ctx.fillText(mk.text,X(mk.ch),Y(mk.t))});
   ctx.restore();
   drawDemo(ctx,M.l,M.t,W-M.l-M.r,H-M.t-M.b);drawZB(ctx);
+  if(tSel){const y0=Math.max(M.t+1,Y(tSel.a)),y1=Math.min(H,Y(tSel.b));if(y1>y0){ctx.save();ctx.fillStyle='#2f9e44';ctx.globalAlpha=dark?.3:.2;ctx.fillRect(0,y0,M.l,y1-y0);ctx.restore()}
+    // pill with the period and a ×, top left of the plot: the obvious way out
+    ctx.save();ctx.font='600 12px Inter,sans-serif';ctx.textBaseline='middle';const t=tsLabel(tSel),tw=ctx.measureText(t).width,x=M.l+8,y=M.t+8,h=24,w=tw+46;
+    ctx.fillStyle='#2f9e44';ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(t,x+12,y+h/2+.5);
+    const cx=x+w-16;ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(cx-4,y+h/2-4);ctx.lineTo(cx+4,y+h/2+4);ctx.moveTo(cx+4,y+h/2-4);ctx.lineTo(cx-4,y+h/2+4);ctx.stroke();ctx.restore();
+    tsPill={x,y,w,h,xx:x+w-30}}
   // pointer in the map panel → the same station as a line through the whole time axis (gone when the pointer leaves the map)
   if(tlMapSt&&pipActive()){const ac=css('--acc'),st=tlMapSt.st;ctx.save();ctx.beginPath();ctx.rect(M.l,M.t,W-M.l-M.r,H-M.t-M.b);ctx.clip();ctx.font='600 11px Inter,sans-serif';ctx.textBaseline='middle';
     P.sections.filter(sc=>sc.id===tlMapSt.id).forEach(sc=>{if(st<Math.min(sc.s0,sc.s1)-1e-6||st>Math.max(sc.s0,sc.s1)+1e-6)return;const x=Math.round(X(sc.from+(st-sc.s0)/((sc.s1-sc.s0)||1)*(sc.to-sc.from)))+.5;
@@ -1595,7 +1603,25 @@ function zoom(cx,cy,f,ax){const c=iX(cx),t=iY(cy);
 cv.addEventListener('wheel',e=>{e.preventDefault();const r=cv.getBoundingClientRect();const f=Math.exp((e.deltaY||e.deltaX)*.0015);zoom(e.clientX-r.left,e.clientY-r.top,f,e.shiftKey?'y':e.altKey?'x':e.clientX-r.left<M.l?'y':e.clientY-r.top<M.t?'x':null)},{passive:false});
 const ptrs=new Map();let pinch=null;
 let downAt=null;
+/* ---------- time selection (Magnus, like Topcon's green band): click/drag in the time axis columns (year · month · week) marks those dates across the whole plan.
+   A click on the axis while a selection is shown only removes it (never makes a new one); dragging always makes a new one; Shift+click extends; Esc or × in the pill clears ---------- */
+const tsUnit=px=>px<30?'y':px<TWK?'m':'w';
+const tsStart=(t,u)=>{const d=new Date(t);if(u==='y')return Date.UTC(d.getUTCFullYear(),0,1);if(u==='m')return Date.UTC(d.getUTCFullYear(),d.getUTCMonth(),1);const x=Math.floor(t/DAY)*DAY;return x-((new Date(x).getUTCDay()+6)%7)*DAY};
+const tsEnd=(t,u)=>{const a=tsStart(t,u),d=new Date(a);return u==='y'?Date.UTC(d.getUTCFullYear()+1,0,1):u==='m'?Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,1):a+7*DAY};
+const tsRange=(t0,t1,u)=>({a:Math.min(tsStart(t0,u),tsStart(t1,u)),b:Math.max(tsEnd(t0,u),tsEnd(t1,u)),u});
+const isoWk=t=>{const d=new Date(tsStart(t,'w')+3*DAY),y1=Date.UTC(d.getUTCFullYear(),0,1);return [Math.ceil(((d-y1)/DAY+1)/7),d.getUTCFullYear()]};
+function tsLabel(S){const MN=['jan','feb','mar','apr','mai','jun','jul','aug','sep','okt','nov','des'],l=S.b-DAY,ya=new Date(S.a).getUTCFullYear(),yb=new Date(l).getUTCFullYear();let u;
+  if(S.u==='w'){const [wa,ya_]=isoWk(S.a),[wb,yb_]=isoWk(l);u=wa===wb&&ya_===yb_?`Uke ${wa} ${ya_}`:ya_===yb_?`Uke ${wa}–${wb} ${ya_}`:`Uke ${wa} ${ya_} – ${wb} ${yb_}`}
+  else if(S.u==='m'){const ma=MN[new Date(S.a).getUTCMonth()],mb=MN[new Date(l).getUTCMonth()];u=ya===yb?(ma===mb?`${ma} ${ya}`:`${ma}–${mb} ${ya}`):`${ma} ${ya} – ${mb} ${yb}`}
+  else u=ya===yb?String(ya):`${ya}–${yb}`;
+  return u+' · '+fmtD(S.a)+' – '+fmtD(l)}
+function tsClear(){if(!tSel)return;tSel=null;tsPill=null;draw()}
+addEventListener('keydown',e=>{if(e.key==='Escape'&&tSel&&mode==='tl'&&!document.querySelector('dialog[open],:popover-open')&&(typeof cmenu==='undefined'||cmenu.hidden)){tsClear()}});
 cv.addEventListener('pointerdown',e=>{if(e.pointerType==='mouse'&&e.button!==0&&e.button!==1)return;
+  {const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
+   if(tsPill&&!e.button&&px>=tsPill.x&&px<=tsPill.x+tsPill.w&&py>=tsPill.y&&py<=tsPill.y+tsPill.h){if(px>=tsPill.xx)tsClear();e.preventDefault();return}
+   if(P&&!e.button&&e.isPrimary&&px<M.l&&py>M.t&&!zmode){const u=tsUnit(px),t=iY(py);cv.setPointerCapture(e.pointerId);tip.style.display='none';
+     tsDrag={u,t0:e.shiftKey&&tSel?(tSel.a<t?tSel.a:tSel.b-1):t,y0:py,had:!!tSel,shift:e.shiftKey&&!!tSel,moved:false};if(tsDrag.shift){tSel=tsRange(tsDrag.t0,t,tSel.u);draw()}return}}
   if((zmode||e.shiftKey)&&e.isPrimary&&!ptrs.size){const r=cv.getBoundingClientRect();zb={x0:e.clientX-r.left,y0:e.clientY-r.top,x1:e.clientX-r.left,y1:e.clientY-r.top};cv.setPointerCapture(e.pointerId);tip.style.display='none';return}
   downAt={x:e.clientX,y:e.clientY};cv.setPointerCapture(e.pointerId);ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cv.classList.add('drag');tip.style.display='none';
   if(ptrs.size===2){const [a,b]=[...ptrs.values()];pinch={d:Math.hypot(a.x-b.x,a.y-b.y)}}});
@@ -1612,6 +1638,9 @@ function hdrAsk(sec,cx,cy){const pop=$('#gopop'),l=MAP&&MAP.locById.get(sec.id);
 cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
   {const h=!ptrs.size&&!zb&&pipActive()?hdrHit(px,py):null;if(h!==hdrHov){hdrHov=h;cv.style.cursor=h?'pointer':'';draw()}}
   if(zb){zb.x1=px;zb.y1=py;draw();return}
+  if(tsDrag){if(Math.abs(py-tsDrag.y0)>3)tsDrag.moved=true;if(tsDrag.moved||tsDrag.shift){tSel=tsRange(tsDrag.t0,iY(Math.max(M.t+1,Math.min(H-M.b,py))),tsDrag.shift?tSel.u:tsDrag.u);draw()}return}
+  if(px<M.l&&py>M.t&&!ptrs.size){cv.style.cursor='pointer';const u=tsUnit(px);tip.innerHTML=`<div class="tt-h">${tSel?'Klikk for å fjerne tidsutvalget':'Velg '+(u==='y'?'år':u==='m'?'måned':'uke')}</div><div class="tt-s">${tSel?'Dra for å velge en ny periode. Esc fjerner også.':'Klikk: én '+(u==='y'?'år':u==='m'?'måned':'uke')+' · dra: flere · Shift+klikk: utvid'}</div>`;tip.style.display='block';tip.style.left=(px+14)+'px';tip.style.top=(pipActive()?MH+8:0)+py+16+'px';if(hover){hover=null;draw()}return}
+  if(tsPill&&px>=tsPill.x&&px<=tsPill.x+tsPill.w&&py>=tsPill.y&&py<=tsPill.y+tsPill.h){cv.style.cursor='pointer';tip.style.display='none';return}else if(cv.style.cursor==='pointer'&&!hdrHov)cv.style.cursor='';
   if(ptrs.has(e.pointerId)){const p=ptrs.get(e.pointerId);
     if(ptrs.size===1){const dx=e.clientX-p.x,dy=e.clientY-p.y;const sx=(view.x1-view.x0)/(W-M.l-M.r)*dx,sy=(view.t1-view.t0)/(H-M.t-M.b)*dy;view.x0-=sx;view.x1-=sx;view.t0-=sy;view.t1-=sy;p.x=e.clientX;p.y=e.clientY;draw()}
     else{p.x=e.clientX;p.y=e.clientY;const [a,b]=[...ptrs.values()];const d=Math.hypot(a.x-b.x,a.y-b.y);if(pinch&&d>0){zoom((a.x+b.x)/2-r.left,(a.y+b.y)/2-r.top,pinch.d/d);pinch.d=d}}
@@ -1621,7 +1650,8 @@ cv.addEventListener('pointermove',e=>{const r=cv.getBoundingClientRect(),px=e.cl
     if(sc){const st=sc.s0+(c-sc.from)/((sc.to-sc.from)||1)*(sc.s1-sc.s0);th_=tipCard(sc.name,'',[['Profil',nb(st,3)],['Dato',fmtD(iY(py))]])}}
   if(pipActive())pipHover(px,py,a);
   if(a||th_){tip.innerHTML=a?tipHtml(a):th_;tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight,ot=pipActive()?MH+8:0;tip.style.left=Math.min(px+14,W-tw-6)+'px';tip.style.top=ot+(py+16+th>H?py-th-10:py+16)+'px'}else tip.style.display='none'});
-const up=e=>{if(zb){const b=zb;zb=null;setZ(false);
+const up=e=>{if(tsDrag){const d=tsDrag;tsDrag=null;if(e.type==='pointerup'&&!d.moved&&!d.shift){if(d.had)tSel=null;else tSel=tsRange(d.t0,d.t0,d.u)}draw();return}
+  if(zb){const b=zb;zb=null;setZ(false);
     if(e.type==='pointerup'&&Math.abs(b.x1-b.x0)>6&&Math.abs(b.y1-b.y0)>6){
       const xa=Math.max(M.l,Math.min(b.x0,b.x1)),xb=Math.min(W-M.r,Math.max(b.x0,b.x1)),ya=Math.max(M.t,Math.min(b.y0,b.y1)),yb=Math.min(H-M.b,Math.max(b.y0,b.y1));
       if(xb-xa>4&&yb-ya>4){const v={x0:iX(xa),x1:iX(xb),t0:iY(ya),t1:iY(yb)};if(v.x1-v.x0<20){const c=(v.x0+v.x1)/2;v.x0=c-10;v.x1=c+10}if(v.t1-v.t0<DAY){const c=(v.t0+v.t1)/2;v.t0=c-DAY/2;v.t1=c+DAY/2}view=v}}
@@ -2025,7 +2055,7 @@ function resetOnOpen(){const pr=(id,on)=>{const b=$(id);if(b){b.setAttribute('ar
   pipFreeze=false;store.set('dv-pipfrz','0');pr('#pipfrz',false);pipLive=false;store.set('dv-piplive','0');pr('#piplive',false);$('#piprad').hidden=true;
   // labels as in the file, names on the map, report list shown
   $('#tlab').value='file';opts.lab='file';store.set('dv-lab','file');mNames=true;store.set('dv-mnames','1');pr('#mnames',true);
-  rmTool='';rpNavOff=false;store.set('dv-rpnav','1');$('#rep').classList.remove('navoff');$('#rpnavo').hidden=true}
+  rmTool='';tSel=null;rpNavOff=false;store.set('dv-rpnav','1');$('#rep').classList.remove('navoff');$('#rpnavo').hidden=true}
 function openArchive(A,file){resetOnOpen();setDemo(A.app==='fiktiv eksempelplan');
       TP={A,file};const L=tpLayouts(A);
       if(!L.list.length&&!L.locs.length)throw new Error('Fant verken location layouts eller locations i filen');
@@ -2471,7 +2501,7 @@ const gFlat=()=>!!gSort&&!gSortIn;
 function gSortBy(k){gRange=null;if(!gSort||gSort.k!==k)gSort={k,dir:1};else if(gSort.dir===1)gSort.dir=-1;else gSort=null;gy=0;gdraw()}
 const gCell=(r,col)=>String(col.k==='name'?r.name:col.v(r)??'');
 const gTSV=(rows,head)=>{const cols=gCols(),cl=v=>String(v).replace(/[\t\r\n]+/g,' ');return (head?[cols.map(c=>c.n).join('\t')]:[]).concat(rows.map(r=>cols.map(c=>cl(gCell(r,c))).join('\t'))).join('\n')};
-function gFlash(t,x,y){tip.innerHTML=`<div class="tt">${esc(t)}</div>`;tip.style.display='block';const r=gc.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(x-r.left+10,W-tip.offsetWidth-6))+'px';tip.style.top=Math.max(4,y-r.top-34)+'px';clearTimeout(gFlash.t);gFlash.t=setTimeout(()=>tip.style.display='none',1200)}
+function gFlash(t,x,y){tip.innerHTML=`<div class="tt-h">${esc(t)}</div>`;tip.style.display='block';const r=gc.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(x-r.left+10,W-tip.offsetWidth-6))+'px';tip.style.top=Math.max(4,y-r.top-34)+'px';clearTimeout(gFlash.t);gFlash.t=setTimeout(()=>tip.style.display='none',1200)}
 async function gCopy(t,x,y,what){const ok=await copyText(t);gFlash(ok?what+' kopiert':'Kopiering ble blokkert av nettleseren',x,y)}
 const GRH=22,GHH=18,GHD=GHH*3;
 const MON=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
