@@ -80,11 +80,12 @@ const idb=(mode,fn)=>new Promise((res,rej)=>{const r=indexedDB.open('dynaroadvie
   r.onerror=()=>rej(r.error);r.onsuccess=()=>{const tx=r.result.transaction('kv',mode),st=tx.objectStore('kv');const q=fn(st);tx.oncomplete=()=>res(q?.result);tx.onerror=()=>rej(tx.error)}});
 const dirGet=()=>idb('readonly',st=>st.get('dir')).catch(()=>null);
 const dirSet=h=>idb('readwrite',st=>st.put(h,'dir')).catch(()=>{});
-const fdlg=$('#fdlg');let dirFiles=[],dirSetups=[];
+const fdlg=$('#fdlg');let dirFiles=[],dirSetups=[],dirJsons=[];
 async function scanDir(h,path='',depth=0,out=[]){
   for await(const e of h.values()){
     if(e.kind==='directory'){if(depth<4&&!e.name.startsWith('.'))await scanDir(e,path+e.name+'/',depth+1,out)}
     else if(/\.planoppsett\.json$/i.test(e.name)){try{const f=await e.getFile();(out.setups||(out.setups=[])).push({h:e,name:e.name,path,mod:f.lastModified})}catch{}}
+    else if(/\.json$/i.test(e.name)){try{const f=await e.getFile();if(f.size<5e6)(out.jsons||(out.jsons=[])).push({h:e,name:e.name,path,mod:f.lastModified})}catch{}}
     else if(/\.(drproj|tpp|xml)$/i.test(e.name)){try{const f=await e.getFile();out.push({h:e,name:e.name,path,mod:f.lastModified,size:f.size})}catch{}}}
   return out}
 function renderDir(){const q=$('#fq').value.trim().toLowerCase();const list=$('#flist');
@@ -93,7 +94,7 @@ function renderDir(){const q=$('#fq').value.trim().toLowerCase();const list=$('#
     :`<li class="pe">${dirFiles.length?'Ingen planer passer søket.':'Fant ingen .drproj-, .tpp- eller .xml-filer i mappen.'}</li>`}
 async function showDir(h){
   $('#fname').textContent=h.name;$('#flist').innerHTML='<li class="pe">Leser mappen …</li>';$('#fq').value='';if(!fdlg.open)fdlg.showModal();
-  try{const r=await scanDir(h);dirSetups=r.setups||[];dirFiles=r.sort((a,b)=>b.mod-a.mod);renderDir()}catch(e){$('#flist').innerHTML=`<li class="pe">Kunne ikke lese mappen: ${esc(e.message)}</li>`}}
+  try{const r=await scanDir(h);dirSetups=r.setups||[];dirJsons=r.jsons||[];dirFiles=r.sort((a,b)=>b.mod-a.mod);renderDir()}catch(e){$('#flist').innerHTML=`<li class="pe">Kunne ikke lese mappen: ${esc(e.message)}</li>`}}
 async function pickDir(){try{const h=await showDirectoryPicker({id:'dv-plans',mode:'read'});await dirSet(h);await showDir(h)}catch(e){if(e.name!=='AbortError')$('#msg').textContent='Kunne ikke åpne mappen: '+e.message}}
 $('#opendir').hidden=!FS_OK;
 $('#opendir').onclick=async()=>{const h=await dirGet();
@@ -103,7 +104,16 @@ $('#fother').onclick=()=>{fdlg.close();pickDir()};
 $('#fclose').onclick=()=>fdlg.close();
 $('#fq').addEventListener('input',renderDir);
 $('#flist').addEventListener('click',async e=>{const b=e.target.closest('button[data-i]');if(!b)return;const f=dirFiles[+b.dataset.i];fdlg.close();
-  try{await openFile(await f.h.getFile());await autoSetup(f.path);await rcAdd(f.h)}catch(err){$('#msg').textContent='Kunne ikke åpne '+f.name+': '+err.message}});
+  try{await openFile(await f.h.getFile());await autoSetup(f.path);await autoReports(f.path);await rcAdd(f.h)}catch(err){$('#msg').textContent='Kunne ikke åpne '+f.name+': '+err.message}});
+// report setups («Del oppsett» files, type planviewer-rapporter) in the plan folder: add the ones for this project that we don't have.
+// Never replaces or changes one you have (same id or name → left alone), and one that was fetched once is not fetched again (so deleting it sticks)
+async function autoReports(path){if(!TP||!dirJsons.length)return;const pn=rpProj();let done=[];try{done=JSON.parse(pget('repauto')||'[]')}catch{}
+  const add=[],skip=new Set();
+  for(const j of dirJsons.slice().sort((a,b)=>(b.path===path)-(a.path===path)||b.mod-a.mod)){let o;try{const t=await (await j.h.getFile()).text();if(!/"planviewer-rapporter"/.test(t.slice(0,300)))continue;o=JSON.parse(t)}catch{continue}
+    (o.reports||[]).forEach(r=>{if(!r||typeof r.id!=='string'||!r.id.startsWith('r:'))return;if(!(r.proj?r.proj===pn:rpFits(r)))return;if(done.includes(r.id)||add.some(x=>x.id===r.id))return;
+      const mine=RPP();if(mine.some(x=>x.id===r.id||rpKey(x.name)===rpKey(r.name||''))){skip.add(r.name);return}add.push(r)})}
+  if(!add.length)return;repImport({type:'planviewer-rapporter',reports:add},'planmappa');pset('repauto',JSON.stringify([...done,...add.map(r=>r.id)].slice(-200)));
+  $('#msg').textContent=`Hentet ${add.length} rapportoppsett fra planmappa${skip.size?` (${skip.size} fantes fra før og ble ikke endret)`:''}`}
 // apply the newest matching .planoppsett.json from the plan folder, unless the setup was changed here after it was saved
 async function autoSetup(path){if(!TP||!dirSetups.length)return;const pn=projName();let best=null;
   for(const s_ of dirSetups.slice().sort((a,b)=>(b.path===path)-(a.path===path)||b.mod-a.mod)){try{const o=JSON.parse(await (await s_.h.getFile()).text());if(!isSetup(o))continue;
@@ -129,7 +139,7 @@ async function rcRender(){const m=$('#recentm'),a=await rcGet();
   m.onclick=async e=>{const o=e.target.closest('[data-i]'),x=e.target.closest('[data-x]');if(x){const a2=await rcGet();a2.splice(+x.dataset.x,1);await rcPut(a2);rcSync();if(a2.length)rcRender();else m.hidePopover();return}
     if(o){const it=(await rcGet())[+o.dataset.i];m.hidePopover();if(it)rcOpenH(it.h)}}}
 $('#recent').onclick=async()=>{const m=$('#recentm'),b=$('#recent');if(m.matches(':popover-open')){m.hidePopover();return}await rcRender();m.showPopover();const r=b.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'};
-rcSync();window.__rc={rcAdd,rcGet};
+rcSync();window.__rc={rcAdd,rcGet,dirTest:async h=>{const r=await scanDir(h);dirJsons=r.jsons||[];await autoReports("")}};
 // Åpne fil: use the file picker that gives handles (so the plan can go into «Sist åpnet"); fall back to the normal file input
 {let plain=false;$('#f').closest('label').addEventListener('click',async e=>{if(plain||!window.showOpenFilePicker||window.top!==window)return;e.preventDefault();
   let hs;try{hs=await showOpenFilePicker({id:'dv-plans',multiple:true,types:[{description:'Planer og oppsett',accept:{'application/octet-stream':['.drproj','.tpp','.xml','.json','.csv','.txt']}}]})}

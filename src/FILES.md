@@ -47,9 +47,9 @@ Functions: fillFilters, ufNew, ufList, ufValue, ufRules, ufResult, ufChanged, uf
 Opening files (plan, planoppsett, filters, reports), demo, openArchive
 Functions: openFile, placeHint, setDemo, resetOnOpen, openArchive
 
-## src/app/open.js (148 lines)
+## src/app/open.js (158 lines)
 Open by link (?url, SharePoint), Planmappe folder
-Functions: linkFromQuery, showLinkNote, msToken, openFromMs, openLink, scanDir, renderDir, showDir, pickDir, autoSetup, openMany, rcAdd, rcSync, rcOpenH, rcRender
+Functions: linkFromQuery, showLinkNote, msToken, openFromMs, openLink, scanDir, renderDir, showDir, pickDir, autoReports, autoSetup, openMany, rcAdd, rcSync, rcOpenH, rcRender
 
 ## src/app/map.js (283 lines)
 Kart tab: map geometry, tiles, file layers, drawing, setMode (tab switching)
