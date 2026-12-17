@@ -281,3 +281,7 @@ function vwRender(){const m=$('#viewsm'),A=vwGet(),cur=A.filter(o=>o.lay===lsel.
       vwPut(vwGet().filter(v=>v.id!==x.dataset.x));vwRender();return}
     if(o){const it=vwGet().find(v=>v.id===o.dataset.id);if(it)vwGo(it)}}}
 $('#views').onclick=()=>{const m=$('#viewsm'),b=$('#views');if(m.matches(':popover-open')){m.hidePopover();return}if(!TP||!view)return;vwRender();m.showPopover();const r=b.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';$('#vname').focus()};
+
+// «Oppsett» in the app bar: the visible home of Lagre/Hent oppsett (the buttons also stay under Speilvending)
+$('#setbtn').onclick=()=>{const m=$('#setm'),b=$('#setbtn');if(m.matches(':popover-open')){m.hidePopover();return}m.showPopover();const r=b.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px';$('#setsave').disabled=!TP;$('#setsave').title=TP?'':'Åpne en plan først'};
+$('#setsave').onclick=()=>{$('#setm').hidePopover();$('#osave').click()};$('#setload').onclick=()=>{$('#setm').hidePopover();$('#oload').click()};
