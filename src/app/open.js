@@ -139,7 +139,7 @@ async function rcRender(){const m=$('#recentm'),a=await rcGet();
   m.onclick=async e=>{const o=e.target.closest('[data-i]'),x=e.target.closest('[data-x]');if(x){const a2=await rcGet();a2.splice(+x.dataset.x,1);await rcPut(a2);rcSync();if(a2.length)rcRender();else m.hidePopover();return}
     if(o){const it=(await rcGet())[+o.dataset.i];m.hidePopover();if(it)rcOpenH(it.h)}}}
 $('#recent').onclick=async()=>{const m=$('#recentm'),b=$('#recent');if(m.matches(':popover-open')){m.hidePopover();return}await rcRender();m.showPopover();const r=b.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'};
-rcSync();window.__rc={rcAdd,rcGet,dirTest:async h=>{const r=await scanDir(h);dirJsons=r.jsons||[];await autoReports("")}};
+rcSync();
 // Åpne fil: use the file picker that gives handles (so the plan can go into «Sist åpnet"); fall back to the normal file input
 {let plain=false;$('#f').closest('label').addEventListener('click',async e=>{if(plain||!window.showOpenFilePicker||window.top!==window)return;e.preventDefault();
   let hs;try{hs=await showOpenFilePicker({id:'dv-plans',multiple:true,types:[{description:'Planer og oppsett',accept:{'application/octet-stream':['.drproj','.tpp','.xml','.json','.csv','.txt']}}]})}

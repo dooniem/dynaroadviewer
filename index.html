@@ -1402,11 +1402,6 @@ function richHtml(s){if(s==null||s==='')return '';if(!richIs(s))return esc(Strin
 function richText(s){if(s==null||s==='')return '';if(!richIs(s))return String(s);try{const out=richWalk(s),lines=[];
     const walk=(n,acc)=>{n.childNodes.forEach(c=>{if(c.nodeType===3)acc.t+=c.textContent;else if(c.nodeName==='BR')acc.t+='\n';else if(/^(P|LI|HR)$/.test(c.nodeName)){if(acc.t)lines.push(acc.t),acc.t='';const a={t:c.nodeName==='LI'&&!/^[☐☒]/.test(c.textContent)?'• ':''};walk(c,a);lines.push(a.t.replace(/\n$/,''));}else walk(c,acc)})};
     const a={t:''};walk(out,a);if(a.t)lines.push(a.t);return lines.join('\n').replace(/\n{3,}/g,'\n\n').trim()}catch{return String(s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}}
-
-/* ---------- theme (auto/light/dark) and colour-blind help, both remembered (look, not hiding anything) ---------- */
-function redrawAll(){try{draw()}catch{}try{if(mode==='gantt')gdraw();if(mode==='map')mdraw();if(mode==='rep')repDraw()}catch{}}
-function applyLook(){const de=document.documentElement,th=store.get('dv-theme')||'auto',cv=store.get('dv-cvd')||'';
-  if(th==='auto')de.removeAttribute('data-theme');else de.setAttribute('data-theme',th);if(cv)de.setAttribute('data-cvd',cv);else de.removeAttribute('data-cvd')}
 /* ---------- layout ---------- */
 const M={l:72,t:58,r:10,b:10};const TWK=58;let tSel=null,tsDrag=null,tsPill=null; // time axis columns: year 0–30 · month 30–58 · week 58–M.l
 let W=0,H=0,dpr=1;
@@ -2233,7 +2228,7 @@ async function rcRender(){const m=$('#recentm'),a=await rcGet();
   m.onclick=async e=>{const o=e.target.closest('[data-i]'),x=e.target.closest('[data-x]');if(x){const a2=await rcGet();a2.splice(+x.dataset.x,1);await rcPut(a2);rcSync();if(a2.length)rcRender();else m.hidePopover();return}
     if(o){const it=(await rcGet())[+o.dataset.i];m.hidePopover();if(it)rcOpenH(it.h)}}}
 $('#recent').onclick=async()=>{const m=$('#recentm'),b=$('#recent');if(m.matches(':popover-open')){m.hidePopover();return}await rcRender();m.showPopover();const r=b.getBoundingClientRect();m.style.top=(r.bottom+6)+'px';m.style.left=Math.max(8,Math.min(r.left,innerWidth-m.offsetWidth-8))+'px'};
-rcSync();window.__rc={rcAdd,rcGet,dirTest:async h=>{const r=await scanDir(h);dirJsons=r.jsons||[];await autoReports("")}};
+rcSync();
 // Åpne fil: use the file picker that gives handles (so the plan can go into «Sist åpnet"); fall back to the normal file input
 {let plain=false;$('#f').closest('label').addEventListener('click',async e=>{if(plain||!window.showOpenFilePicker||window.top!==window)return;e.preventDefault();
   let hs;try{hs=await showOpenFilePicker({id:'dv-plans',multiple:true,types:[{description:'Planer og oppsett',accept:{'application/octet-stream':['.drproj','.tpp','.xml','.json','.csv','.txt']}}]})}
@@ -2426,6 +2421,7 @@ function locAt(px,py){const x=iMX(px),y=iMY(py);let best=null;
       const qx=a[1]+t*dx,qy=a[2]+t*dy,d=Math.hypot(x-qx,y-qy);if(d<bd){bd=d;bs=a[0]+t*(b[0]-a[0]);bp=[qx,qy]}}
     const near=bd*mv.s<8||(l.poly.length>2&&inPoly(x,y,l.poly));if(near&&(!best||bd<best.d))best={l,d:bd,s:bs,p:bp}});
   return best}
+/* ---------- app shell: tab switching (setMode), tab/menu keyboard, help popover, global shortcuts ---------- */
 function pdfOff(off,why){const b=$('#pdf');b.hidden=false;b.disabled=!!off;b.title=off?why:'Lag PDF av det du ser'}
 function visOff(why){const b=$('#vbtn');b.hidden=false;b.disabled=!!why;b.title=why||'Hva som vises i diagrammet'}
 function setMode(m){mode=m;const map=m==='map',gan=m==='gantt',rep=m==='rep';if(TP&&TP.fl)fsel.value=gan?TP.fl.gantt:rep?(TP.fl.rep||''):TP.fl.tl;
@@ -2469,6 +2465,7 @@ addEventListener('keydown',e=>{if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey|
 addEventListener('keydown',e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const t=e.target;if(t.closest&&t.closest('input,select,textarea,[contenteditable],dialog'))return;
  if(e.key==='/'&&!$('#q').disabled&&!$('#q').closest('[hidden]')){e.preventDefault();$('#q').focus()}
  else if(e.key==='?'){e.preventDefault();$('#helpmenu').togglePopover()}});
+/* ---------- Kart tab: the map bar (date, play, period, view modes, background, layers) and map mouse handling ---------- */
 $('#mdate').addEventListener('input',e=>{mDate=+e.target.value*DAY+12*3600e3;mdraw()});
 $('#mtoday').onclick=()=>{mDate=Date.now();$('#mdate').value=Math.round(mDate/DAY);mdraw()};
 $('#mplay').onclick=()=>{const b=$('#mplay');if(mPlay){clearInterval(mPlay);mPlay=null;b.innerHTML=PLAYI;b.setAttribute('aria-label','Spill av');return}
@@ -2511,12 +2508,14 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(mode==='map')mdraw()}).obser
  mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up);
  mc.addEventListener('pointerleave',()=>{if(tlMapSt){tlMapSt=null;draw()}if(mHover){mHover=null;mdraw()}tip.style.display='none'});
  mc.addEventListener('dblclick',()=>{if(pipActive())pipFocus('btn');else mfit();mdraw()});}
-
+/* ---------- theme (auto/light/dark) and colour-blind help, both remembered (look, not hiding anything) ---------- */
+function redrawAll(){try{draw()}catch{}try{if(mode==='gantt')gdraw();if(mode==='map')mdraw();if(mode==='rep')repDraw()}catch{}}
+function applyLook(){const de=document.documentElement,th=store.get('dv-theme')||'auto',cv=store.get('dv-cvd')||'';
+  if(th==='auto')de.removeAttribute('data-theme');else de.setAttribute('data-theme',th);if(cv)de.setAttribute('data-cvd',cv);else de.removeAttribute('data-cvd')}
 // theme + colour-blind help (Vis → Utseende)
 {applyLook();const th=$('#ttheme'),cv=$('#tcvd');th.value=store.get('dv-theme')||'auto';cv.value=store.get('dv-cvd')||'';
  th.onchange=()=>{store.set('dv-theme',th.value);applyLook();requestAnimationFrame(redrawAll)};cv.onchange=()=>{store.set('dv-cvd',cv.value);applyLook()};
  matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>requestAnimationFrame(redrawAll))}
-
 /* ---------- saved views («utsnitt») in Time-location: per project, per layout (Magnus: hard to get back to a zoom that isn't «vis alt») ---------- */
 const vwGet=()=>{try{const a=JSON.parse(pget('views')||'[]');return Array.isArray(a)?a:[]}catch{return []}};
 const vwPut=a=>pset('views',JSON.stringify(a));
