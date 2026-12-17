@@ -1478,7 +1478,8 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   // a block only a few px high (e.g. a 0,01 d milestone across a stretch) is really a line: drawn last, at least 2 px, so a big block's edge can't hide it
   const drawBlk=(a,x,y,w,h,on,hl)=>{ctx.globalAlpha=on?(a.fill??.25):.05;ctx.fillStyle=a.color;ctx.fillRect(x,y,w,h);
       ctx.globalAlpha=on?1:.12;ctx.strokeStyle=a.color;ctx.lineWidth=Math.max(hl?a.w+2:a.w,Math.abs(h)<4||Math.abs(w)<4?2:0);ctx.strokeRect(x,y,w,h)};
-  P.activities.forEach(a=>{
+  // blocks first, lines on top (as in Topcon: a milestone line on the edge of a block stays visible)
+  P.activities.filter(a=>a.kind==='block').concat(P.activities.filter(a=>a.kind!=='block')).forEach(a=>{
     const on=match(a),isS=sel===a||selSet.has(a.id),hl=hover===a||isS;ctx.globalAlpha=on?1:.12;
     // selected: a soft accent halo under the line/box so the selection is easy to find (Magnus)
     if(isS&&on){ctx.save();ctx.globalAlpha=.32;ctx.strokeStyle=css('--acc');ctx.lineWidth=a.w+10;ctx.lineJoin='round';ctx.lineCap='round';ctx.beginPath();
@@ -1487,7 +1488,7 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
       const x=X(a.ch[0]),y=Y(a.t[0]),w=X(a.ch[1])-x,h=Y(a.t[1])-y;
       if(Math.abs(h)<4||Math.abs(w)<4)thin.push([a,x,y,w,h,on,hl]);else drawBlk(a,x,y,w,h,on,hl);
       const LT=labText(a);if(LT&&on){if(Math.abs(h)<4&&Math.abs(w)>=4)labels.push({text:LT,x:x+w/2,y:Math.min(y,y+h),ang:0,maxw:Math.abs(w)*1.6,off:-(Math.max(a.w,2)/2+3)});
-        else labels.push({text:LT,x:x+w/2,y:y+h/2,ang:Math.abs(w)<Math.abs(h)*.6&&Math.abs(w)<90?-Math.PI/2:0,maxw:Math.max(Math.abs(w),Math.abs(h)),box:true,y0:Math.min(y,y+h),y1:Math.max(y,y+h)})}
+        else labels.push({text:LT,x:x+w/2,y:y+h/2,ang:Math.abs(w)<Math.abs(h)*.6&&Math.abs(w)<90?-Math.PI/2:0,maxw:Math.max(Math.abs(w),Math.abs(h)),box:true,y0:Math.min(y,y+h),y1:Math.max(y,y+h),x0:Math.min(x,x+w),x1:Math.max(x,x+w)})}
     }else{
       ctx.strokeStyle=a.color;ctx.lineWidth=hl?a.w+3:a.w;ctx.lineJoin='round';ctx.lineCap='round';
       ctx.setLineDash(dashFor(a.style,a.w));
@@ -1511,7 +1512,9 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
     const mk=y=>{const bx={x:L.x-tw/2-2,y:y-16,w:tw+4,h:16};if(L.box&&Math.abs(L.ang)<=.6){bx.y=y-8}if(Math.abs(L.ang)>.6){bx.x=L.x-10;bx.y=y-tw/2;bx.w=20;bx.h=tw}return bx};
     let bx=mk(L.y);
     // a box label that collides tries other heights inside its own box (Magnus: «Slakk» vanished next to a milestone label)
-    if(hitP(bx)&&L.box&&Math.abs(L.ang)<=.6&&L.y1-L.y0>=20){bx=null;for(let k=1;k<40&&!bx;k++)for(const sg of[-1,1]){const y=L.y+sg*k*9;if(y-8<L.y0+1||y+8>L.y1-1)continue;const b=mk(y);if(!hitP(b)){bx=b;L.y=y;break}}if(!bx)return}
+    if(hitP(bx)&&L.box&&Math.abs(L.ang)<=.6&&L.y1-L.y0>=12){const x00=L.x,y00=L.y,dxm=Math.max(0,(L.x1-L.x0-tw)/2-6),dym=Math.max(0,(L.y1-L.y0)/2-9),c=[];
+      for(let j=0;j<=Math.min(30,Math.ceil(dym/9));j++)for(const sy of j?[-1,1]:[1])for(let i=0;i<=Math.min(30,Math.ceil(dxm/30));i++)for(const sx of i?[1,-1]:[1]){const dy=Math.min(dym,j*9)*sy,dx=Math.min(dxm,i*30)*sx;c.push([Math.hypot(dx,dy*2),dx,dy])}
+      c.sort((a,b)=>a[0]-b[0]);bx=null;for(const [,dx,dy] of c){L.x=x00+dx;L.y=y00+dy;const b=mk(L.y);if(!hitP(b)){bx=b;break}}if(!bx)return}
     else if(hitP(bx))return;placed.push(bx);
     ctx.save();ctx.translate(L.x,L.y);ctx.rotate(L.ang);
     if(L.box){ctx.textBaseline='middle';ctx.font='500 12px Inter,sans-serif'}
