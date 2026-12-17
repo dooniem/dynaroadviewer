@@ -1384,7 +1384,7 @@ function richText(s){if(s==null||s==='')return '';if(!richIs(s))return String(s)
     const walk=(n,acc)=>{n.childNodes.forEach(c=>{if(c.nodeType===3)acc.t+=c.textContent;else if(c.nodeName==='BR')acc.t+='\n';else if(/^(P|LI|HR)$/.test(c.nodeName)){if(acc.t)lines.push(acc.t),acc.t='';const a={t:c.nodeName==='LI'&&!/^[☐☒]/.test(c.textContent)?'• ':''};walk(c,a);lines.push(a.t.replace(/\n$/,''));}else walk(c,acc)})};
     const a={t:''};walk(out,a);if(a.t)lines.push(a.t);return lines.join('\n').replace(/\n{3,}/g,'\n\n').trim()}catch{return String(s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}}
 /* ---------- layout ---------- */
-const M={l:58,t:58,r:10,b:10};
+const M={l:72,t:58,r:10,b:10};const TWK=58; // time axis columns: year 0–30 · month 30–58 · week 58–M.l
 let W=0,H=0,dpr=1;
 const X=c=>M.l+(c-view.x0)/(view.x1-view.x0)*(W-M.l-M.r);
 const Y=t=>M.t+(t-view.t0)/(view.t1-view.t0)*(H-M.t-M.b);
@@ -1446,17 +1446,24 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   ctx.font='11px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
   for(;;m++){const t=Date.UTC(y,m,1);if(t>view.t1)break;const yy=Y(t),yn=Y(Date.UTC(y,m+1,1));const mo=((m%12)+12)%12;
     ctx.strokeStyle=mo===0?(dark?'#ffffff40':'#00000040'):ln;ctx.lineWidth=mo===0?1.2:1;
-    if(pxMonth>3||mo===0){ctx.beginPath();ctx.moveTo(mo===0?0:M.l-22,Math.round(yy)+.5);ctx.lineTo(W,Math.round(yy)+.5);ctx.stroke()}
-    if(pxMonth>11){ctx.fillStyle=mute;ctx.fillText(pxMonth>34?MN[mo]:ML[mo],M.l-11,(yy+yn)/2)}
+    if(pxMonth>3||mo===0){ctx.beginPath();ctx.moveTo(mo===0?0:30,Math.round(yy)+.5);ctx.lineTo(W,Math.round(yy)+.5);ctx.stroke()}
+    if(pxMonth>=6.5){ctx.fillStyle=mute;ctx.font=pxMonth>=13?'11px Inter,sans-serif':pxMonth>=9?'9px Inter,sans-serif':'7.5px Inter,sans-serif';ctx.fillText(pxMonth>=13?MN[mo]:ML[mo],(30+TWK)/2,(yy+yn)/2)}
     if(pxMonth>120){ctx.strokeStyle=ln;ctx.setLineDash([2,4]);for(let w=1;w<5;w++){const wy=Y(t+w*7*DAY);if(wy<yn){ctx.beginPath();ctx.moveTo(M.l,wy);ctx.lineTo(W,wy);ctx.stroke()}}ctx.setLineDash([])}
   }
   ctx.lineWidth=1;
+  // week column (Magnus: like Topcon, just the week boxes; numbers only when they fit), holidays of the view calendar shaded in it
+  {const pxW=ch/((view.t1-view.t0)/(7*DAY));if(pxW>=2.5){const wk0=Math.floor(view.t0/DAY)*DAY;let t=wk0-((new Date(wk0).getUTCDay()+6)%7)*DAY;
+    if(P.bands){ctx.fillStyle=dark?'#ffffff22':'#00000026';P.bands.forEach(([b,e])=>{const y0=Y(b),y1=Y(e);if(y1>M.t&&y0<H)ctx.fillRect(TWK,y0,M.l-TWK,Math.max(1,y1-y0))})}
+    ctx.font='9px Inter,sans-serif';ctx.textAlign='center';
+    for(;t<=view.t1;t+=7*DAY){const a=Y(t),b=Y(t+7*DAY);if(Math.floor(t/(7*DAY))%2){ctx.fillStyle=dark?'#ffffff0c':'#0000000a';ctx.fillRect(TWK,a,M.l-TWK,b-a)}
+      ctx.strokeStyle=ln;ctx.beginPath();ctx.moveTo(TWK,Math.round(a)+.5);ctx.lineTo(M.l,Math.round(a)+.5);ctx.stroke();
+      if(pxW>=13){const d=new Date(t+3*DAY),y1=Date.UTC(d.getUTCFullYear(),0,1),wn=Math.ceil(((d-y1)/DAY+1)/7);ctx.fillStyle=mute;ctx.fillText(wn,(TWK+M.l)/2,(a+b)/2)}}}}
   for(let yr=new Date(view.t0).getUTCFullYear();Date.UTC(yr,0,1)<=view.t1;yr++){
     const a=Math.max(Y(Date.UTC(yr,0,1)),M.t),b=Math.min(Y(Date.UTC(yr+1,0,1)),H);if(b-a<14)continue;
     ctx.save();ctx.translate(15,(a+b)/2);ctx.rotate(-Math.PI/2);ctx.fillStyle=ink;ctx.font='600 12px Inter,sans-serif';ctx.fillText(yr,0,0);ctx.restore();
   }
   ctx.restore();
-  ctx.strokeStyle=ln;ctx.beginPath();ctx.moveTo(M.l+.5,M.t);ctx.lineTo(M.l+.5,H);ctx.moveTo(30.5,M.t);ctx.lineTo(30.5,H);ctx.moveTo(0,M.t+.5);ctx.lineTo(W,M.t+.5);ctx.stroke();
+  ctx.strokeStyle=ln;ctx.beginPath();ctx.moveTo(M.l+.5,M.t);ctx.lineTo(M.l+.5,H);ctx.moveTo(30.5,M.t);ctx.lineTo(30.5,H);ctx.moveTo(TWK+.5,M.t);ctx.lineTo(TWK+.5,H);ctx.moveTo(0,M.t+.5);ctx.lineTo(W,M.t+.5);ctx.stroke();
 
   // plot area
   ctx.save();ctx.beginPath();ctx.rect(M.l+1,M.t+1,cw,ch);ctx.clip();
