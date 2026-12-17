@@ -28,7 +28,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.45 Inter,system-
 #mlmenu .mlh,#flmenu .mlh{display:grid;gap:3px;padding:12px 14px 10px;border-bottom:1px solid var(--line);font-size:13.5px}#mlmenu .mlh span,#flmenu .mlh span{color:var(--mute);font-size:12.5px;line-height:1.4}
 #mllist,#fllist{overflow:auto;padding:6px}#mllist label,#fllist label{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:8px;min-height:32px;padding:0 8px;border-radius:5px;font-size:13px;cursor:pointer}#mllist label:hover,#fllist label:hover{background:var(--panel)}#mllist small,#fllist small{color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums}#mllist input,#fllist input{accent-color:var(--acc);margin:0}#mllist .mlsep,#fllist .mlsep{height:1px;background:var(--line);margin:4px 6px}
 #flmenu .mlf{gap:6px}#flmenu .mlf .grow{flex:1}#flmenu .onote{padding:0 14px 10px;color:var(--mute);font-size:12px}#flmenu .onote:empty{display:none}#mlmenu .mlf,#flmenu .mlf{display:flex;justify-content:flex-end;padding:8px 10px;border-top:1px solid var(--line)}
-#cmenu{position:fixed;z-index:1001;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;display:grid;gap:2px}#cmenu[hidden],#cmenu [hidden]{display:none}#cmenu .ch{padding:4px 10px 6px;font:600 12px Inter,sans-serif;color:var(--mute);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line);margin-bottom:2px}#cmenu .mi .ic{visibility:visible}#cmenu .mi[data-a^=flip]:not(.on) .ic{visibility:hidden}#cmenu .mi:disabled{opacity:.5;cursor:default}#cmenu .cn{font-size:12px;color:var(--mute);padding:2px 10px}#cmenu .cn:empty{display:none}
+#cmenu{position:fixed;z-index:1001;min-width:200px;padding:6px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;display:grid;gap:2px}#cmenu[hidden],#cmenu [hidden]{display:none}#cmenu .ch{padding:4px 10px 6px;font:600 12px Inter,sans-serif;color:var(--mute);max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;border-bottom:1px solid var(--line);margin-bottom:2px}#cmenu .mi .ic{visibility:visible}#cmenu .mi[data-a^=flip]:not(.on) .ic{visibility:hidden}#cmenu .mi:disabled{opacity:.5;cursor:default}#cmenu .cn{font-size:12px;color:var(--mute);padding:2px 10px}#cmenu .cn:empty{display:none}#cmenu hr{border:0;border-top:1px solid var(--line);margin:3px 0;width:100%}
 #ohint{position:fixed;z-index:1000;display:grid;gap:2px;padding:9px 30px 9px 12px;border-radius:8px;background:#e8a317;color:#1d1400;font:600 13px/1.3 Inter,sans-serif;box-shadow:0 6px 18px -4px #0004;animation:hintbob 1.6s ease-in-out infinite}#ohint[hidden]{display:none}#ohint small{font-weight:500;font-size:12px;opacity:.85}#ohint i.arr{position:absolute;top:-13px;right:var(--ax,40px);width:0;height:0;border-left:13px solid transparent;border-right:13px solid transparent;border-bottom:14px solid #e8a317}#ohint .x{position:absolute;top:4px;right:6px;border:0;background:none;color:inherit;font-size:16px;line-height:1;padding:2px 4px;cursor:pointer}
 @keyframes hintbob{50%{transform:translateY(4px)}}@media(prefers-reduced-motion:reduce){#ohint{animation:none}}
 .btn.file.pulse{box-shadow:0 0 0 3px #e8a31799}
@@ -189,7 +189,7 @@ footer{font-size:12.5px}
   </div>
 </div>
 <div id="helpmenu" popover role="dialog" aria-label="Hjelp: mus og tastatur"></div>
-<div id="cmenu" role="menu" hidden><div class="ch"></div><button class="mi" role="menuitem" data-a="map"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 3 5.5v10.5l4.5-1.5 5 1.5 4.5-1.5V4L12.5 5.5z"/><path d="M7.5 4v10.5M12.5 5.5V16"/></svg>Vis i kart</button><button class="mi" role="menuitem" data-a="props"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg>Egenskaper</button><button class="mi" role="menuitem" data-a="det"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 7.5h15M7.5 7.5v9"/></svg>Detaljer …</button><button class="mi" role="menuitemcheckbox" data-a="flip" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend profilretning</span></button><button class="mi" role="menuitemcheckbox" data-a="flipall" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend hele layouten</span></button><div class="cn"></div></div>
+<div id="cmenu" role="menu" hidden><div class="ch"></div><button class="mi" role="menuitem" data-a="gcell"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg><span>Kopier celle</span></button><button class="mi" role="menuitem" data-a="grow"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg><span>Kopier rad</span></button><button class="mi" role="menuitem" data-a="gsel"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg><span>Kopier valgte rader</span></button><hr class="gsep"><button class="mi" role="menuitem" data-a="map"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 3 5.5v10.5l4.5-1.5 5 1.5 4.5-1.5V4L12.5 5.5z"/><path d="M7.5 4v10.5M12.5 5.5V16"/></svg>Vis i kart</button><button class="mi" role="menuitem" data-a="props"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg>Egenskaper</button><button class="mi" role="menuitem" data-a="det"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 7.5h15M7.5 7.5v9"/></svg>Detaljer …</button><button class="mi" role="menuitemcheckbox" data-a="flip" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend profilretning</span></button><button class="mi" role="menuitemcheckbox" data-a="flipall" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend hele layouten</span></button><div class="cn"></div></div>
 <div id="ohint" hidden role="note"><i class="arr" aria-hidden="true"></i><span>Åpne prosjektfila di her</span><small>.drproj, .tpp eller .xml – eller dra den inn i vinduet</small><button type="button" class="x" aria-label="Skjul hintet" title="Skjul">×</button></div>
 <div id="demo" hidden role="note"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M10 9v4.5M10 6.5v.01"/></svg><span><b>Demoprosjekt.</b> Planen du ser er et fiktivt eksempel (Fv. 998 Nordvik–Sørvik) som viser hva vieweren kan. Den er ikke et ekte prosjekt.</span><button class="btn" type="button" id="demoopen">Åpne din egen plan</button><button class="btn ib" type="button" id="demox" aria-label="Skjul demo-meldingen" title="Skjul meldingen"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg></button></div>
 <main id="main">
@@ -2296,7 +2296,7 @@ function setMode(m){mode=m;const map=m==='map',gan=m==='gantt',rep=m==='rep';if(
   $('#tnames').hidden=gan;$('#tlab').closest('label').hidden=gan;
   document.querySelectorAll('footer .lg').forEach(e=>e.hidden=map);
   tip.style.display='none';
-  if(gan){$('#msg').textContent='Hjul i diagrammet: zoom tid · Shift+hjul: rull i tid · Hjul i tabellen: rull · Dra: panorer · Klikk på trekanten: lukk/åpne gruppe';gdraw();return}
+  if(gan){$('#msg').textContent='Hjul i diagrammet: zoom tid · Shift+hjul: rull i tid · Hjul i tabellen: rull · Dra: panorer · Klikk på trekanten: lukk/åpne gruppe · Klikk på kolonnetittel: sorter · Høyreklikk: kopier';gdraw();return}
   if(map){if(!TP){$('#msg').textContent='Åpne en .drproj-, .tpp- eller .xml-fil for å se kartet.';mctx.setTransform(dpr,0,0,dpr,0,0);mctx.fillStyle=css('--bg');mctx.fillRect(0,0,MW,MH);return}
     $('#msg').textContent='Hjul: zoom · Ctrl+hjul: roter · Dra: panorer · Shift+dra: zoom til rute · Klikk: egenskaper · Klikk på kompasset: nord opp';mdraw()}
   else{$('#msg').textContent='Hjul: zoom · Shift+hjul: zoom tid · Alt+hjul: zoom profil · Dra: panorer · Shift+dra: zoom til rute · Høyreklikk: speilvend location';draw()}}
@@ -2367,8 +2367,26 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(mode==='map')mdraw()}).obser
  mc.addEventListener('dblclick',()=>{if(pipActive())pipFocus('btn');else mfit();mdraw()});}
 /* ---------- Gantt ---------- */
 const gc=$('#gc');let gctx=gc.getContext('2d');
-let G=null,gv=null,gy=0,gHover=null,gPrint=false,gList=[],gLim=Infinity;
+let G=null,gv=null,gy=0,gHover=null,gHead=null,gPrint=false,gList=[],gLim=Infinity;
 const gShut=new Set();
+// sorting: click a column header (asc → desc → file order). gSortIn = sort inside each group (keeps the WBS tree)
+let gSort=null,gSortIn=true,gCm=null;
+const gSK={num:r=>+r.num,days:r=>r.ms?0:r.days!=null?r.days:isFinite(r.t1-r.t0)?(r.t1-r.t0)/DAY:null,t0:r=>isFinite(r.t0)?r.t0:null,t1:r=>isFinite(r.t1)?r.t1:null,qty:r=>r.qty||null,s0:r=>r.sum?null:r.s0,s1:r=>r.sum?null:r.s1,done:r=>r.done};
+const gColl=new Intl.Collator('nb',{numeric:true,sensitivity:'base'});
+function gCmp(col,dir){const f=gSK[col.k];return (a,b)=>{let x,y;if(f){x=f(a);y=f(b);if(!isFinite(x))x=null;if(!isFinite(y))y=null}else{x=String(col.v(a)??'');y=String(col.v(b)??'');if(x==='')x=null;if(y==='')y=null}
+  if(x==null||y==null)return x==null&&y==null?a.i-b.i:x==null?1:-1;const c=f?x-y:gColl.compare(x,y);return c?c*dir:a.i-b.i}}
+function gOrder(){const R=G.rows;if(!gSort)return R;const col=GCOLS.find(c=>c.k===gSort.k);if(!col)return R;const cmp=gCmp(col,gSort.dir);
+  if(!gSortIn)return R.filter(r=>!r.sum).sort(cmp);
+  const kids=new Map();R.forEach(r=>{const k=r.parent??-1;if(!kids.has(k))kids.set(k,[]);kids.get(k).push(r)});
+  const out=[],walk=k=>{const l=kids.get(k);if(!l)return;l.sort(cmp).forEach(r=>{out.push(r);walk(r.i)})};walk(-1);
+  if(out.length<R.length){const seen=new Set(out);R.forEach(r=>{if(!seen.has(r))out.push(r)})}return out}
+const gSelRow=r=>selSet.has(r.id)||!!sel&&sel.id===r.id;
+const gFlat=()=>!!gSort&&!gSortIn;
+function gSortBy(k){if(!gSort||gSort.k!==k)gSort={k,dir:1};else if(gSort.dir===1)gSort.dir=-1;else gSort=null;gy=0;gdraw()}
+const gCell=(r,col)=>String(col.k==='name'?r.name:col.v(r)??'');
+const gTSV=(rows,head)=>{const cols=gCols(),cl=v=>String(v).replace(/[\t\r\n]+/g,' ');return (head?[cols.map(c=>c.n).join('\t')]:[]).concat(rows.map(r=>cols.map(c=>cl(gCell(r,c))).join('\t'))).join('\n')};
+function gFlash(t,x,y){tip.innerHTML=`<div class="tt">${esc(t)}</div>`;tip.style.display='block';const r=gc.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(x-r.left+10,W-tip.offsetWidth-6))+'px';tip.style.top=Math.max(4,y-r.top-34)+'px';clearTimeout(gFlash.t);gFlash.t=setTimeout(()=>tip.style.display='none',1200)}
+async function gCopy(t,x,y,what){const ok=await copyText(t);gFlash(ok?what+' kopiert':'Kopiering ble blokkert av nettleseren',x,y)}
 const GRH=22,GHH=18,GHD=GHH*3;
 const MON=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
 const GCOLS=[
@@ -2405,9 +2423,10 @@ function gBuild(){
   G.byId=new Map(G.rows.map(r=>[r.id,r]));
   if(!gv||!isFinite(gv.t0))gfit()}
 function gfit(){if(!G||!isFinite(G.t[0])){gv={t0:Date.now(),ppd:2};return}const cw=Math.max(100,W-gTW());const span=(G.t[1]-G.t[0])/DAY||30;gv={ppd:cw/(span*1.04),t0:G.t[0]-span*.02*DAY}}
-function gVisible(){if(!G)return [];const R=G.rows;
-  if(q){const keep=new Set();R.forEach(r=>{if(r.name.toLowerCase().includes(q)||String(r.num)===q){let x=r;while(x&&!keep.has(x.i)){keep.add(x.i);x=x.parent!=null?R[x.parent]:null}}});return R.filter(r=>keep.has(r.i))}
-  const out=[];let hide=-1;R.forEach(r=>{if(hide>=0&&r.depth>hide)return;hide=-1;out.push(r);if(r.sum&&gShut.has(r.id))hide=r.depth});return out}
+function gVisible(){if(!G)return [];const R=G.rows,O=gOrder();
+  if(q){const keep=new Set();R.forEach(r=>{if(r.name.toLowerCase().includes(q)||String(r.num)===q){let x=r;while(x&&!keep.has(x.i)){keep.add(x.i);x=x.parent!=null?R[x.parent]:null}}});return O.filter(r=>keep.has(r.i))}
+  if(gFlat())return O;
+  const out=[];let hide=-1;O.forEach(r=>{if(hide>=0&&r.depth>hide)return;hide=-1;out.push(r);if(r.sum&&gShut.has(r.id))hide=r.depth});return out}
 const gAct=r=>{let a=G.acts.get(r.id);if(a)return a;
   a={id:r.id,name:r.name,color:r.color,info:{loc:r.loc,s0:r.s0??0,s1:r.s1??0,material:r.mat,qty:r.qty||0,t0:r.t0,t1:r.t1},
     props:[['General',[['ID',r.num],['Name',r.name],['WBS',r.wbs],['Comment',r.comment]]],
@@ -2489,7 +2508,7 @@ function gdraw(){
     c.strokeStyle=ln;c.globalAlpha=.6;c.beginPath();c.moveTo(0,y+GRH-.5);c.lineTo(TW,y+GRH-.5);c.stroke();c.globalAlpha=1;
     cols.forEach(col=>{const w=col.w;c.save();c.beginPath();c.rect(x,y,w-1,GRH);c.clip();
       c.font=(r.sum?'600 ':'')+'12px Inter,sans-serif';c.fillStyle=ink;
-      if(col.k==='name'){let tx=x+8+r.depth*14;
+      if(col.k==='name'){let tx=x+8+(gFlat()?0:r.depth)*14;
         if(r.sum){const sh=gShut.has(r.id)&&!q;c.fillStyle=mute;c.beginPath();if(sh){c.moveTo(tx+1,y+7);c.lineTo(tx+6,y+11);c.lineTo(tx+1,y+15)}else{c.moveTo(tx,y+8);c.lineTo(tx+8,y+8);c.lineTo(tx+4,y+13)}c.closePath();c.fill();tx+=13}
         else if(r.ms){c.fillStyle=ink;c.beginPath();c.moveTo(tx+4,y+7);c.lineTo(tx+8,y+11);c.lineTo(tx+4,y+15);c.lineTo(tx,y+11);c.closePath();c.fill();tx+=13}
         else{c.fillStyle=r.color;c.fillRect(tx+1,y+7,8,8);tx+=13}
@@ -2499,7 +2518,11 @@ function gdraw(){
   c.restore();
   // table header
   c.fillStyle=pan;c.fillRect(0,0,TW,GHD);c.font='600 12px Inter,sans-serif';c.textBaseline='middle';
-  {let x=0;cols.forEach(col=>{c.save();c.beginPath();c.rect(x,0,col.w-1,GHD);c.clip();c.fillStyle=mute;c.textAlign=col.r?'right':'left';c.fillText(col.n,col.r?x+col.w-8:x+8,GHD-GHH/2);c.restore();
+  {let x=0;cols.forEach(col=>{c.save();c.beginPath();c.rect(x,0,col.w-1,GHD);c.clip();const so=gSort?.k===col.k,yy=GHD-GHH/2;
+    if(!gPrint&&gHead===col){c.fillStyle=dark?'#ffffff0d':'#0000000a';c.fillRect(x,GHH,col.w-1,GHD-GHH)}
+    c.fillStyle=so?ink:mute;c.textAlign=col.r?'right':'left';const lw=c.measureText(col.n).width,lx=col.r?x+col.w-8-(so?12:0):x+8;c.fillText(col.n,lx,yy);
+    if(so){const ax=col.r?x+col.w-11:x+8+lw+7,d=-gSort.dir;c.fillStyle=acc;c.beginPath();c.moveTo(ax-4,yy-2*d);c.lineTo(ax+4,yy-2*d);c.lineTo(ax,yy+3*d);c.closePath();c.fill()}
+    c.restore();
     x+=col.w;c.strokeStyle=ln;c.beginPath();c.moveTo(Math.round(x)-.5,GHH);c.lineTo(Math.round(x)-.5,GHD);c.stroke()})}
   c.strokeStyle=ln;c.beginPath();c.moveTo(0,GHD-.5);c.lineTo(W,GHD-.5);c.stroke();
   c.strokeStyle=dark?'#ffffff40':'#00000033';c.lineWidth=1;c.beginPath();c.moveTo(TW-.5,0);c.lineTo(TW-.5,H);c.stroke();
@@ -2508,6 +2531,7 @@ function gdraw(){
 }
 function gRowAt(py){if(py<GHD)return null;return gList[Math.floor((py-GHD+gy)/GRH)]||null}
 function gColEdge(px,py){if(py>GHD)return null;let x=0;for(const col of gCols()){x+=col.w;if(Math.abs(px-x)<5&&x<=gTW()+2)return col}return null}
+function gColAt(px,py){if(py>GHD||py<GHH||px>gTW())return null;let x=0;for(const col of gCols()){if(px>=x&&px<x+col.w)return col;x+=col.w}return null}
 function gBarHit(r,px){if(!r||!isFinite(r.t0))return false;const a=GX(r.t0),b=Math.max(GX(r.t1),a+1);return px>=a-6&&px<=b+6}
 {let drag=null;
  gc.addEventListener('wheel',e=>{e.preventDefault();if(!gv)return;const r=gc.getBoundingClientRect(),px=e.clientX-r.left;const TW=gTW();
@@ -2520,26 +2544,30 @@ function gBarHit(r,px){if(!r||!isFinite(r.t0))return false;const a=GX(r.t0),b=Ma
  gc.addEventListener('pointermove',e=>{const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
    if(drag&&drag.col){drag.col.w=Math.max(36,drag.w+e.clientX-drag.x);gdraw();return}
    if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(drag.chart)gv.t0-=dx/gv.ppd*DAY;gy-=dy;gdraw();return}
-   gc.style.cursor=gColEdge(px,py)?'col-resize':px>gTW()&&py>GHD?'grab':'default';
+   const hc=gColEdge(px,py)?null:gColAt(px,py);if(hc!==gHead){gHead=hc;gdraw()}gc.style.cursor=gColEdge(px,py)?'col-resize':hc?'pointer':px>gTW()&&py>GHD?'grab':'default';
+   if(hc){gc.title=`Sorter etter ${hc.n}`+(gSort?.k===hc.k?gSort.dir===1?' (synkende neste)':' (fjern sortering neste)':'');tip.style.display='none';return}gc.title='';
    const row=gRowAt(py);if(row!==gHover){gHover=row;gdraw()}
    const show=row&&(px<gTW()||gBarHit(row,px));
    if(show){tip.innerHTML=gTip(row);tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,W-tw-6)+'px';tip.style.top=(py+16+th>H?py-th-10:py+16)+'px'}else tip.style.display='none'});
  const up=e=>{const d=drag;drag=null;gc.classList.remove('drag');if(!d)return;if(d.col){gSave();return}
    if(e.type!=='pointerup'||Math.hypot(e.clientX-d.x0,e.clientY-d.y0)>=5)return;
-   const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,row=gRowAt(py);if(!row){if(py>GHD)select(null);return}
+   const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;{const hc=gColAt(px,py);if(hc){gSortBy(hc.k);return}}const row=gRowAt(py);if(!row){if(py>GHD)select(null);return}
    // the triangle in the name column folds a summary task
-   if(row.sum&&!q){let x=0;for(const col of gCols()){if(col.k==='name'){const tx=x+8+row.depth*14;if(px>=tx-4&&px<=tx+12){gShut.has(row.id)?gShut.delete(row.id):gShut.add(row.id);gdraw();return}}x+=col.w}}
+   if(row.sum&&!q&&!gFlat()){let x=0;for(const col of gCols()){if(col.k==='name'){const tx=x+8+row.depth*14;if(px>=tx-4&&px<=tx+12){gShut.has(row.id)?gShut.delete(row.id):gShut.add(row.id);gdraw();return}}x+=col.w}}
    select(gAct(row),e.ctrlKey||e.metaKey)};
  gc.addEventListener('pointerup',up);gc.addEventListener('pointercancel',up);
- gc.addEventListener('pointerleave',()=>{if(gHover){gHover=null;gdraw()}tip.style.display='none'});
+ gc.addEventListener('pointerleave',()=>{if(gHover||gHead){gHover=null;gHead=null;gdraw()}tip.style.display='none'});
  gc.addEventListener('dblclick',e=>{const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,row=gRowAt(py);
    if(row&&row.sum&&px<gTW()){gShut.has(row.id)?gShut.delete(row.id):gShut.add(row.id);gdraw()}else if(px>gTW()&&py>GHD&&!row){gfit();gdraw()}});}
+// Ctrl/Cmd+C in the Gantt copies the selected rows (tab separated, with headings when more than one)
+addEventListener('keydown',e=>{if(mode!=='gantt'||!G||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='c'||e.shiftKey||e.altKey)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(String(getSelection?.()||''))return;
+  const rows=gVisible().filter(gSelRow);if(!rows.length)return;e.preventDefault();const r=gc.getBoundingClientRect();gCopy(gTSV(rows,rows.length>1),r.left+gTW()/2,r.top+GHD+30,rows.length>1?rows.length+' rader':'Raden')});
 // column menu
 function gMenu(){const m=$('#gcmenu');m.innerHTML=GCOLS.map(c=>`<button class="mi${c.on?' on':''}" data-k="${c.k}" aria-pressed="${!!c.on}"${c.k==='name'?' disabled title="Navn kan ikke skjules"':''}><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>${esc(c.n)}</button>`).join('')+
-  '<hr><button class="mi" data-a="close">Lukk alle grupper</button><button class="mi" data-a="open">Åpne alle grupper</button><button class="mi" data-a="reset">Standard kolonner og bredder</button>'}
+  '<hr>'+(gSort?`<button class="mi" data-a="unsort">Fjern sortering (${esc(GCOLS.find(c=>c.k===gSort.k)?.n||'')})</button>`:'')+`<button class="mi${gSortIn?' on':''}" data-a="sortin" aria-pressed="${gSortIn}"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Sorter innenfor grupper</button>`+'<button class="mi" data-a="copyall">Kopier tabellen</button><hr><button class="mi" data-a="close">Lukk alle grupper</button><button class="mi" data-a="open">Åpne alle grupper</button><button class="mi" data-a="reset">Standard kolonner og bredder</button>'}
 $('#gcmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.k){const c=GCOLS.find(x=>x.k===b.dataset.k);c.on=c.on?0:1;b.classList.toggle('on',!!c.on);b.setAttribute('aria-pressed',!!c.on);gSave();gdraw();return}
-  const a=b.dataset.a;if(a==='close'&&G)G.rows.forEach(r=>{if(r.sum)gShut.add(r.id)});if(a==='open')gShut.clear();
+  const a=b.dataset.a;if(a==='unsort'){gSort=null;gMenu()}if(a==='sortin'){gSortIn=!gSortIn;gy=0;gMenu()}if(a==='copyall'&&G){$('#gcmenu').hidePopover?.();const r=$('#gcols').getBoundingClientRect();gCopy(gTSV(gVisible(),true),r.left,r.bottom+40,'Tabellen');return}if(a==='close'&&G)G.rows.forEach(r=>{if(r.sum)gShut.add(r.id)});if(a==='open')gShut.clear();
   if(a==='reset'){GCOLS.forEach(c=>{c.w=c.w0;c.on=c.on0?1:0});gSave();gMenu()}gdraw()});
 {const vm=$('#gcmenu'),vb=$('#gcols');vm.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;gMenu();const r=vb.getBoundingClientRect();vm.style.top=(r.bottom+6)+'px';vm.style.right=Math.max(8,innerWidth-r.right)+'px';vm.style.left='auto'});}
 // PDF: the time window on screen (or the whole plan) at page width, all rows over as many pages as needed
@@ -2554,32 +2582,37 @@ function ganttPages(wCss,hCss,scale,whole){
 
 /* ---------- right-click menu: show an activity in the map ---------- */
 let cmA=null;const cmenu=$('#cmenu');
-function closeCm(){cmenu.hidden=true;cmA=null}
+function closeCm(){cmenu.hidden=true;cmA=null;gCm=null}
 function geoOf(a){if(!a||!TP)return null;if(!MAP)mapBuild();if(!MAP)return null;const m=MAP.acts.find(x=>x.id===a.id);const l=m&&MAP.locById.get(m.loc);if(!l||l.cl.length<2)return null;
   const i=m.info;const pts=clSub(l.cl,Math.min(i.s0,i.s1),Math.max(i.s0,i.s1));return {m,pts}}
 let cmLoc=null;
-function openCm(a,x,y,loc){if(a&&a._loc)a=null;if(!a&&!loc){closeCm();return}cmA=a;cmLoc=loc||(TP&&a?.loc)||null;
-  const ln=cmLoc&&P.sections.find(s=>s.id===cmLoc)?.name;cmenu.querySelector('.ch').textContent=a?a.name:ln||'Location';
+function openCm(a,x,y,loc,gx){if(a&&a._loc)a=null;if(!a&&!loc&&!gx){closeCm();return}gCm=gx||null;cmA=a;cmLoc=loc||(TP&&a?.loc)||null;
+  const ln=cmLoc&&P.sections.find(s=>s.id===cmLoc)?.name;cmenu.querySelector('.ch').textContent=a?a.name:gCm?gCm.row.name:ln||'Location';
+  {const gc1=cmenu.querySelector('[data-a=gcell]'),gr=cmenu.querySelector('[data-a=grow]'),gs=cmenu.querySelector('[data-a=gsel]');gc1.hidden=!gCm?.col;gr.hidden=gs.hidden=!gCm;cmenu.querySelector('.gsep').hidden=!gCm;
+   if(gCm?.col){const v=gCell(gCm.row,gCm.col);gc1.lastChild.textContent=v?`Kopier ${gCm.col.n.toLowerCase()} «${v.length>28?v.slice(0,27)+'…':v}»`:`Kopier ${gCm.col.n.toLowerCase()} (tom)`;gc1.disabled=!v}
+   if(gCm){const n=gCm.n;gs.hidden=n<2;gs.lastChild.textContent=`Kopier ${n} valgte rader`}}
   const fb=cmenu.querySelector('[data-a=flip]');fb.hidden=!cmLoc||!P.sections.some(s=>s.id===cmLoc)||mode!=='tl';const on=!!cmLoc&&flipSet().has(cmLoc);fb.classList.toggle('on',on);fb.setAttribute('aria-checked',on);
   fb.querySelector('span').textContent=a&&ln?'Speilvend '+ln:'Speilvend profilretning';
   {const db=cmenu.querySelector('[data-a=det]'),n=a&&selSet.size>1&&selSet.has(a.id)?selSet.size:0;db.lastChild.textContent=n?`Detaljer for ${n} valgte …`:'Detaljer …'}
   {const fa=cmenu.querySelector('[data-a=flipall]'),on2=!!TP&&flipSet().has('layout:'+lsel.value);fa.hidden=fb.hidden;fa.classList.toggle('on',on2);fa.setAttribute('aria-checked',on2)}
   cmenu.querySelector('[data-a=props]').hidden=!a;cmenu.querySelector('[data-a=det]').hidden=!a||!TP;
   const g=a?geoOf(a):null,b=cmenu.querySelector('[data-a=map]');b.hidden=!a;b.disabled=!g;cmenu.querySelector('.cn').textContent=!a||g?'':TP?'Aktiviteten har ingen kartgeometri.':'Kartet krever en .drproj-, .tpp- eller .xml-fil.';
-  cmenu.hidden=false;const w=cmenu.offsetWidth,h=cmenu.offsetHeight;cmenu.style.left=Math.min(x,innerWidth-w-8)+'px';cmenu.style.top=Math.min(y,innerHeight-h-8)+'px';(a?b.disabled?cmenu.querySelector('[data-a=props]'):b:fb).focus()}
+  cmenu.hidden=false;const w=cmenu.offsetWidth,h=cmenu.offsetHeight;cmenu.style.left=Math.min(x,innerWidth-w-8)+'px';cmenu.style.top=Math.min(y,innerHeight-h-8)+'px';(gCm?.col?cmenu.querySelector('[data-a=gcell]'):a?b.disabled?cmenu.querySelector('[data-a=props]'):b:gCm?cmenu.querySelector('[data-a=grow]'):fb).focus()}
 function showInMap(a){const g=geoOf(a);if(!g)return;
   let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;g.pts.forEach(([x,y])=>{x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y)});
   const i=g.m.info;if(!(mDate>=i.t0&&mDate<=i.t1))mDate=Math.round((i.t0+(i.t1-i.t0)*.6));$('#mdate').value=Math.round(mDate/DAY);
   select(g.m,false);
   setMode('map');const dx=Math.max(x1-x0,60),dy=Math.max(y1-y0,60);mv={cx:(x0+x1)/2,cy:(y0+y1)/2,s:Math.min(200,(MW-120)/(dx*1.5),(MH-180)/(dy*1.5)),r:0};mv.cy-=30/mv.s;mdraw()}
-cmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=cmA,lc=cmLoc;closeCm();if(b.dataset.a==='flip')toggleFlip(lc);else if(b.dataset.a==='flipall')toggleFlip('layout:'+lsel.value);else if(b.dataset.a==='map')showInMap(a);else if(b.dataset.a==='det')openDetails(a);else{select(a,false);setPanel(true)}});
+cmenu.addEventListener('click',e=>{const b=e.target.closest('button');if(!b||b.disabled)return;const a=cmA,lc=cmLoc,gx=gCm;closeCm();if(gx&&b.dataset.a?.[0]==='g'&&b.dataset.a!=='gdet'){const k=b.dataset.a;if(k==='gcell')gCopy(gCell(gx.row,gx.col),gx.x,gx.y,gx.col.n);else if(k==='grow')gCopy(gTSV([gx.row]),gx.x,gx.y,'Raden');else gCopy(gTSV(gVisible().filter(r=>gSelRow(r)),true),gx.x,gx.y,gx.n+' rader');return}if(b.dataset.a==='flip')toggleFlip(lc);else if(b.dataset.a==='flipall')toggleFlip('layout:'+lsel.value);else if(b.dataset.a==='map')showInMap(a);else if(b.dataset.a==='det')openDetails(a);else{select(a,false);setPanel(true)}});
 addEventListener('pointerdown',e=>{if(!cmenu.hidden&&!cmenu.contains(e.target))closeCm()},true);
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!cmenu.hidden){closeCm();e.stopPropagation()}},true);
 addEventListener('blur',closeCm);
 cv.addEventListener('contextmenu',e=>{if(!P)return;const r=cv.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;const a=py>M.t?hit(px,py):null;
   let loc=null;if(TP&&px>M.l){const c=iX(px),ss=P.sections.filter(s=>c>=s.from&&c<=s.to);const sc=(py<40&&py>20&&ss.find(s=>s.stacked))||ss.find(s=>!s.stacked);loc=sc?.id||null}
   if(!a&&!loc)return;e.preventDefault();tip.style.display='none';openCm(a,e.clientX,e.clientY,loc)});
-gc.addEventListener('contextmenu',e=>{const r=gc.getBoundingClientRect();const row=gRowAt(e.clientY-r.top);if(!row||row.sum)return;e.preventDefault();tip.style.display='none';openCm(gAct(row),e.clientX,e.clientY)});
+gc.addEventListener('contextmenu',e=>{const r=gc.getBoundingClientRect(),px=e.clientX-r.left;const row=gRowAt(e.clientY-r.top);if(!row)return;e.preventDefault();tip.style.display='none';
+  let col=null;if(px<gTW()){let x=0;for(const c of gCols()){if(px>=x&&px<x+c.w){col=c;break}x+=c.w}}
+  const n=gSelRow(row)?gVisible().filter(gSelRow).length:0;openCm(row.sum?null:gAct(row),e.clientX,e.clientY,null,{row,col,x:e.clientX,y:e.clientY,n})});
 
 /* ---------- map above the time-location view ---------- */
 let mvMap=null,mvPip=null,mvKind='map';

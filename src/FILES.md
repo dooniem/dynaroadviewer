@@ -55,11 +55,11 @@ Functions: linkFromQuery, showLinkNote, msToken, openFromMs, openLink, scanDir, 
 Kart tab: map geometry, tiles, file layers, drawing, setMode (tab switching)
 Functions: clAt, clSub, offsetPath, mapBuild, mfit, fileTileUrl, layerState, layerBar, layerExtent, drawTiles, drawTileLayer, drawImg, frontAt, taskSpan, isLight, mdraw, mhit, inPoly, locAt, pdfOff, visOff, setMode, menuKeys
 
-## src/app/gantt.js (187 lines)
+## src/app/gantt.js (215 lines)
 Gantt tab
-Functions: gBuild, gfit, gVisible, gTip, gdraw, gRowAt, gColEdge, gBarHit, gMenu, ganttPages
+Functions: gCmp, gOrder, gSortBy, gFlash, gCopy, gBuild, gfit, gVisible, gTip, gdraw, gRowAt, gColEdge, gColAt, gBarHit, gMenu, ganttPages
 
-## src/app/pip.js (53 lines)
+## src/app/pip.js (58 lines)
 Right-click menu, «Vis i kart», flips (speilvending) popover
 Functions: closeCm, geoOf, openCm, showInMap, useView, pset, syncMapFlip, flipSet, syncFlipAll, flRender
 

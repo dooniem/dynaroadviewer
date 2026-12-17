@@ -1,7 +1,25 @@
 /* ---------- Gantt ---------- */
 const gc=$('#gc');let gctx=gc.getContext('2d');
-let G=null,gv=null,gy=0,gHover=null,gPrint=false,gList=[],gLim=Infinity;
+let G=null,gv=null,gy=0,gHover=null,gHead=null,gPrint=false,gList=[],gLim=Infinity;
 const gShut=new Set();
+// sorting: click a column header (asc → desc → file order). gSortIn = sort inside each group (keeps the WBS tree)
+let gSort=null,gSortIn=true,gCm=null;
+const gSK={num:r=>+r.num,days:r=>r.ms?0:r.days!=null?r.days:isFinite(r.t1-r.t0)?(r.t1-r.t0)/DAY:null,t0:r=>isFinite(r.t0)?r.t0:null,t1:r=>isFinite(r.t1)?r.t1:null,qty:r=>r.qty||null,s0:r=>r.sum?null:r.s0,s1:r=>r.sum?null:r.s1,done:r=>r.done};
+const gColl=new Intl.Collator('nb',{numeric:true,sensitivity:'base'});
+function gCmp(col,dir){const f=gSK[col.k];return (a,b)=>{let x,y;if(f){x=f(a);y=f(b);if(!isFinite(x))x=null;if(!isFinite(y))y=null}else{x=String(col.v(a)??'');y=String(col.v(b)??'');if(x==='')x=null;if(y==='')y=null}
+  if(x==null||y==null)return x==null&&y==null?a.i-b.i:x==null?1:-1;const c=f?x-y:gColl.compare(x,y);return c?c*dir:a.i-b.i}}
+function gOrder(){const R=G.rows;if(!gSort)return R;const col=GCOLS.find(c=>c.k===gSort.k);if(!col)return R;const cmp=gCmp(col,gSort.dir);
+  if(!gSortIn)return R.filter(r=>!r.sum).sort(cmp);
+  const kids=new Map();R.forEach(r=>{const k=r.parent??-1;if(!kids.has(k))kids.set(k,[]);kids.get(k).push(r)});
+  const out=[],walk=k=>{const l=kids.get(k);if(!l)return;l.sort(cmp).forEach(r=>{out.push(r);walk(r.i)})};walk(-1);
+  if(out.length<R.length){const seen=new Set(out);R.forEach(r=>{if(!seen.has(r))out.push(r)})}return out}
+const gSelRow=r=>selSet.has(r.id)||!!sel&&sel.id===r.id;
+const gFlat=()=>!!gSort&&!gSortIn;
+function gSortBy(k){if(!gSort||gSort.k!==k)gSort={k,dir:1};else if(gSort.dir===1)gSort.dir=-1;else gSort=null;gy=0;gdraw()}
+const gCell=(r,col)=>String(col.k==='name'?r.name:col.v(r)??'');
+const gTSV=(rows,head)=>{const cols=gCols(),cl=v=>String(v).replace(/[\t\r\n]+/g,' ');return (head?[cols.map(c=>c.n).join('\t')]:[]).concat(rows.map(r=>cols.map(c=>cl(gCell(r,c))).join('\t'))).join('\n')};
+function gFlash(t,x,y){tip.innerHTML=`<div class="tt">${esc(t)}</div>`;tip.style.display='block';const r=gc.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(x-r.left+10,W-tip.offsetWidth-6))+'px';tip.style.top=Math.max(4,y-r.top-34)+'px';clearTimeout(gFlash.t);gFlash.t=setTimeout(()=>tip.style.display='none',1200)}
+async function gCopy(t,x,y,what){const ok=await copyText(t);gFlash(ok?what+' kopiert':'Kopiering ble blokkert av nettleseren',x,y)}
 const GRH=22,GHH=18,GHD=GHH*3;
 const MON=['januar','februar','mars','april','mai','juni','juli','august','september','oktober','november','desember'];
 const GCOLS=[
@@ -38,9 +56,10 @@ function gBuild(){
   G.byId=new Map(G.rows.map(r=>[r.id,r]));
   if(!gv||!isFinite(gv.t0))gfit()}
 function gfit(){if(!G||!isFinite(G.t[0])){gv={t0:Date.now(),ppd:2};return}const cw=Math.max(100,W-gTW());const span=(G.t[1]-G.t[0])/DAY||30;gv={ppd:cw/(span*1.04),t0:G.t[0]-span*.02*DAY}}
-function gVisible(){if(!G)return [];const R=G.rows;
-  if(q){const keep=new Set();R.forEach(r=>{if(r.name.toLowerCase().includes(q)||String(r.num)===q){let x=r;while(x&&!keep.has(x.i)){keep.add(x.i);x=x.parent!=null?R[x.parent]:null}}});return R.filter(r=>keep.has(r.i))}
-  const out=[];let hide=-1;R.forEach(r=>{if(hide>=0&&r.depth>hide)return;hide=-1;out.push(r);if(r.sum&&gShut.has(r.id))hide=r.depth});return out}
+function gVisible(){if(!G)return [];const R=G.rows,O=gOrder();
+  if(q){const keep=new Set();R.forEach(r=>{if(r.name.toLowerCase().includes(q)||String(r.num)===q){let x=r;while(x&&!keep.has(x.i)){keep.add(x.i);x=x.parent!=null?R[x.parent]:null}}});return O.filter(r=>keep.has(r.i))}
+  if(gFlat())return O;
+  const out=[];let hide=-1;O.forEach(r=>{if(hide>=0&&r.depth>hide)return;hide=-1;out.push(r);if(r.sum&&gShut.has(r.id))hide=r.depth});return out}
 const gAct=r=>{let a=G.acts.get(r.id);if(a)return a;
   a={id:r.id,name:r.name,color:r.color,info:{loc:r.loc,s0:r.s0??0,s1:r.s1??0,material:r.mat,qty:r.qty||0,t0:r.t0,t1:r.t1},
     props:[['General',[['ID',r.num],['Name',r.name],['WBS',r.wbs],['Comment',r.comment]]],
@@ -122,7 +141,7 @@ function gdraw(){
     c.strokeStyle=ln;c.globalAlpha=.6;c.beginPath();c.moveTo(0,y+GRH-.5);c.lineTo(TW,y+GRH-.5);c.stroke();c.globalAlpha=1;
     cols.forEach(col=>{const w=col.w;c.save();c.beginPath();c.rect(x,y,w-1,GRH);c.clip();
       c.font=(r.sum?'600 ':'')+'12px Inter,sans-serif';c.fillStyle=ink;
-      if(col.k==='name'){let tx=x+8+r.depth*14;
+      if(col.k==='name'){let tx=x+8+(gFlat()?0:r.depth)*14;
         if(r.sum){const sh=gShut.has(r.id)&&!q;c.fillStyle=mute;c.beginPath();if(sh){c.moveTo(tx+1,y+7);c.lineTo(tx+6,y+11);c.lineTo(tx+1,y+15)}else{c.moveTo(tx,y+8);c.lineTo(tx+8,y+8);c.lineTo(tx+4,y+13)}c.closePath();c.fill();tx+=13}
         else if(r.ms){c.fillStyle=ink;c.beginPath();c.moveTo(tx+4,y+7);c.lineTo(tx+8,y+11);c.lineTo(tx+4,y+15);c.lineTo(tx,y+11);c.closePath();c.fill();tx+=13}
         else{c.fillStyle=r.color;c.fillRect(tx+1,y+7,8,8);tx+=13}
@@ -132,7 +151,11 @@ function gdraw(){
   c.restore();
   // table header
   c.fillStyle=pan;c.fillRect(0,0,TW,GHD);c.font='600 12px Inter,sans-serif';c.textBaseline='middle';
-  {let x=0;cols.forEach(col=>{c.save();c.beginPath();c.rect(x,0,col.w-1,GHD);c.clip();c.fillStyle=mute;c.textAlign=col.r?'right':'left';c.fillText(col.n,col.r?x+col.w-8:x+8,GHD-GHH/2);c.restore();
+  {let x=0;cols.forEach(col=>{c.save();c.beginPath();c.rect(x,0,col.w-1,GHD);c.clip();const so=gSort?.k===col.k,yy=GHD-GHH/2;
+    if(!gPrint&&gHead===col){c.fillStyle=dark?'#ffffff0d':'#0000000a';c.fillRect(x,GHH,col.w-1,GHD-GHH)}
+    c.fillStyle=so?ink:mute;c.textAlign=col.r?'right':'left';const lw=c.measureText(col.n).width,lx=col.r?x+col.w-8-(so?12:0):x+8;c.fillText(col.n,lx,yy);
+    if(so){const ax=col.r?x+col.w-11:x+8+lw+7,d=-gSort.dir;c.fillStyle=acc;c.beginPath();c.moveTo(ax-4,yy-2*d);c.lineTo(ax+4,yy-2*d);c.lineTo(ax,yy+3*d);c.closePath();c.fill()}
+    c.restore();
     x+=col.w;c.strokeStyle=ln;c.beginPath();c.moveTo(Math.round(x)-.5,GHH);c.lineTo(Math.round(x)-.5,GHD);c.stroke()})}
   c.strokeStyle=ln;c.beginPath();c.moveTo(0,GHD-.5);c.lineTo(W,GHD-.5);c.stroke();
   c.strokeStyle=dark?'#ffffff40':'#00000033';c.lineWidth=1;c.beginPath();c.moveTo(TW-.5,0);c.lineTo(TW-.5,H);c.stroke();
@@ -141,6 +164,7 @@ function gdraw(){
 }
 function gRowAt(py){if(py<GHD)return null;return gList[Math.floor((py-GHD+gy)/GRH)]||null}
 function gColEdge(px,py){if(py>GHD)return null;let x=0;for(const col of gCols()){x+=col.w;if(Math.abs(px-x)<5&&x<=gTW()+2)return col}return null}
+function gColAt(px,py){if(py>GHD||py<GHH||px>gTW())return null;let x=0;for(const col of gCols()){if(px>=x&&px<x+col.w)return col;x+=col.w}return null}
 function gBarHit(r,px){if(!r||!isFinite(r.t0))return false;const a=GX(r.t0),b=Math.max(GX(r.t1),a+1);return px>=a-6&&px<=b+6}
 {let drag=null;
  gc.addEventListener('wheel',e=>{e.preventDefault();if(!gv)return;const r=gc.getBoundingClientRect(),px=e.clientX-r.left;const TW=gTW();
@@ -153,26 +177,30 @@ function gBarHit(r,px){if(!r||!isFinite(r.t0))return false;const a=GX(r.t0),b=Ma
  gc.addEventListener('pointermove',e=>{const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
    if(drag&&drag.col){drag.col.w=Math.max(36,drag.w+e.clientX-drag.x);gdraw();return}
    if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(drag.chart)gv.t0-=dx/gv.ppd*DAY;gy-=dy;gdraw();return}
-   gc.style.cursor=gColEdge(px,py)?'col-resize':px>gTW()&&py>GHD?'grab':'default';
+   const hc=gColEdge(px,py)?null:gColAt(px,py);if(hc!==gHead){gHead=hc;gdraw()}gc.style.cursor=gColEdge(px,py)?'col-resize':hc?'pointer':px>gTW()&&py>GHD?'grab':'default';
+   if(hc){gc.title=`Sorter etter ${hc.n}`+(gSort?.k===hc.k?gSort.dir===1?' (synkende neste)':' (fjern sortering neste)':'');tip.style.display='none';return}gc.title='';
    const row=gRowAt(py);if(row!==gHover){gHover=row;gdraw()}
    const show=row&&(px<gTW()||gBarHit(row,px));
    if(show){tip.innerHTML=gTip(row);tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,W-tw-6)+'px';tip.style.top=(py+16+th>H?py-th-10:py+16)+'px'}else tip.style.display='none'});
  const up=e=>{const d=drag;drag=null;gc.classList.remove('drag');if(!d)return;if(d.col){gSave();return}
    if(e.type!=='pointerup'||Math.hypot(e.clientX-d.x0,e.clientY-d.y0)>=5)return;
-   const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,row=gRowAt(py);if(!row){if(py>GHD)select(null);return}
+   const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;{const hc=gColAt(px,py);if(hc){gSortBy(hc.k);return}}const row=gRowAt(py);if(!row){if(py>GHD)select(null);return}
    // the triangle in the name column folds a summary task
-   if(row.sum&&!q){let x=0;for(const col of gCols()){if(col.k==='name'){const tx=x+8+row.depth*14;if(px>=tx-4&&px<=tx+12){gShut.has(row.id)?gShut.delete(row.id):gShut.add(row.id);gdraw();return}}x+=col.w}}
+   if(row.sum&&!q&&!gFlat()){let x=0;for(const col of gCols()){if(col.k==='name'){const tx=x+8+row.depth*14;if(px>=tx-4&&px<=tx+12){gShut.has(row.id)?gShut.delete(row.id):gShut.add(row.id);gdraw();return}}x+=col.w}}
    select(gAct(row),e.ctrlKey||e.metaKey)};
  gc.addEventListener('pointerup',up);gc.addEventListener('pointercancel',up);
- gc.addEventListener('pointerleave',()=>{if(gHover){gHover=null;gdraw()}tip.style.display='none'});
+ gc.addEventListener('pointerleave',()=>{if(gHover||gHead){gHover=null;gHead=null;gdraw()}tip.style.display='none'});
  gc.addEventListener('dblclick',e=>{const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top,row=gRowAt(py);
    if(row&&row.sum&&px<gTW()){gShut.has(row.id)?gShut.delete(row.id):gShut.add(row.id);gdraw()}else if(px>gTW()&&py>GHD&&!row){gfit();gdraw()}});}
+// Ctrl/Cmd+C in the Gantt copies the selected rows (tab separated, with headings when more than one)
+addEventListener('keydown',e=>{if(mode!=='gantt'||!G||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='c'||e.shiftKey||e.altKey)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(String(getSelection?.()||''))return;
+  const rows=gVisible().filter(gSelRow);if(!rows.length)return;e.preventDefault();const r=gc.getBoundingClientRect();gCopy(gTSV(rows,rows.length>1),r.left+gTW()/2,r.top+GHD+30,rows.length>1?rows.length+' rader':'Raden')});
 // column menu
 function gMenu(){const m=$('#gcmenu');m.innerHTML=GCOLS.map(c=>`<button class="mi${c.on?' on':''}" data-k="${c.k}" aria-pressed="${!!c.on}"${c.k==='name'?' disabled title="Navn kan ikke skjules"':''}><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>${esc(c.n)}</button>`).join('')+
-  '<hr><button class="mi" data-a="close">Lukk alle grupper</button><button class="mi" data-a="open">Åpne alle grupper</button><button class="mi" data-a="reset">Standard kolonner og bredder</button>'}
+  '<hr>'+(gSort?`<button class="mi" data-a="unsort">Fjern sortering (${esc(GCOLS.find(c=>c.k===gSort.k)?.n||'')})</button>`:'')+`<button class="mi${gSortIn?' on':''}" data-a="sortin" aria-pressed="${gSortIn}"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Sorter innenfor grupper</button>`+'<button class="mi" data-a="copyall">Kopier tabellen</button><hr><button class="mi" data-a="close">Lukk alle grupper</button><button class="mi" data-a="open">Åpne alle grupper</button><button class="mi" data-a="reset">Standard kolonner og bredder</button>'}
 $('#gcmenu').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(b.dataset.k){const c=GCOLS.find(x=>x.k===b.dataset.k);c.on=c.on?0:1;b.classList.toggle('on',!!c.on);b.setAttribute('aria-pressed',!!c.on);gSave();gdraw();return}
-  const a=b.dataset.a;if(a==='close'&&G)G.rows.forEach(r=>{if(r.sum)gShut.add(r.id)});if(a==='open')gShut.clear();
+  const a=b.dataset.a;if(a==='unsort'){gSort=null;gMenu()}if(a==='sortin'){gSortIn=!gSortIn;gy=0;gMenu()}if(a==='copyall'&&G){$('#gcmenu').hidePopover?.();const r=$('#gcols').getBoundingClientRect();gCopy(gTSV(gVisible(),true),r.left,r.bottom+40,'Tabellen');return}if(a==='close'&&G)G.rows.forEach(r=>{if(r.sum)gShut.add(r.id)});if(a==='open')gShut.clear();
   if(a==='reset'){GCOLS.forEach(c=>{c.w=c.w0;c.on=c.on0?1:0});gSave();gMenu()}gdraw()});
 {const vm=$('#gcmenu'),vb=$('#gcols');vm.addEventListener('beforetoggle',e=>{if(e.newState!=='open')return;gMenu();const r=vb.getBoundingClientRect();vm.style.top=(r.bottom+6)+'px';vm.style.right=Math.max(8,innerWidth-r.right)+'px';vm.style.left='auto'});}
 // PDF: the time window on screen (or the whole plan) at page width, all rows over as many pages as needed
