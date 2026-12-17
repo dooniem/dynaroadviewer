@@ -1474,7 +1474,10 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
     const ang=Math.atan2(Y(y2)-Y(y1),X(x2)-X(x1));ctx.setLineDash([]);ctx.fillStyle=ctx.strokeStyle;ctx.beginPath();ctx.moveTo(X(x2),Y(y2));ctx.lineTo(X(x2)-7*Math.cos(ang-.4),Y(y2)-7*Math.sin(ang-.4));ctx.lineTo(X(x2)-7*Math.cos(ang+.4),Y(y2)-7*Math.sin(ang+.4));ctx.fill()});
     ctx.globalAlpha=1;ctx.setLineDash([])}
   // activities
-  const labels=[];
+  const labels=[],thin=[];
+  // a block only a few px high (e.g. a 0,01 d milestone across a stretch) is really a line: drawn last, at least 2 px, so a big block's edge can't hide it
+  const drawBlk=(a,x,y,w,h,on,hl)=>{ctx.globalAlpha=on?(a.fill??.25):.05;ctx.fillStyle=a.color;ctx.fillRect(x,y,w,h);
+      ctx.globalAlpha=on?1:.12;ctx.strokeStyle=a.color;ctx.lineWidth=Math.max(hl?a.w+2:a.w,Math.abs(h)<4||Math.abs(w)<4?2:0);ctx.strokeRect(x,y,w,h)};
   P.activities.forEach(a=>{
     const on=match(a),isS=sel===a||selSet.has(a.id),hl=hover===a||isS;ctx.globalAlpha=on?1:.12;
     // selected: a soft accent halo under the line/box so the selection is easy to find (Magnus)
@@ -1482,9 +1485,9 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
       if(a.kind==='block'){const x=X(a.ch[0]),y=Y(a.t[0]);ctx.strokeRect(x,y,X(a.ch[1])-x,Y(a.t[1])-y)}else{a.pts.forEach(([c,t],i)=>i?ctx.lineTo(X(c),Y(t)):ctx.moveTo(X(c),Y(t)));ctx.stroke()}ctx.restore()}
     if(a.kind==='block'){
       const x=X(a.ch[0]),y=Y(a.t[0]),w=X(a.ch[1])-x,h=Y(a.t[1])-y;
-      ctx.globalAlpha=on?(a.fill??.25):.05;ctx.fillStyle=a.color;ctx.fillRect(x,y,w,h);
-      ctx.globalAlpha=on?1:.12;ctx.strokeStyle=a.color;ctx.lineWidth=hl?a.w+2:a.w;ctx.strokeRect(x,y,w,h);
-      const LT=labText(a);if(LT&&on)labels.push({text:LT,x:x+w/2,y:y+h/2,ang:Math.abs(w)<Math.abs(h)*.6&&Math.abs(w)<90?-Math.PI/2:0,maxw:Math.max(Math.abs(w),Math.abs(h)),box:true});
+      if(Math.abs(h)<4||Math.abs(w)<4)thin.push([a,x,y,w,h,on,hl]);else drawBlk(a,x,y,w,h,on,hl);
+      const LT=labText(a);if(LT&&on){if(Math.abs(h)<4&&Math.abs(w)>=4)labels.push({text:LT,x:x+w/2,y:Math.min(y,y+h),ang:0,maxw:Math.abs(w)*1.6,off:-(Math.max(a.w,2)/2+3)});
+        else labels.push({text:LT,x:x+w/2,y:y+h/2,ang:Math.abs(w)<Math.abs(h)*.6&&Math.abs(w)<90?-Math.PI/2:0,maxw:Math.max(Math.abs(w),Math.abs(h)),box:true,y0:Math.min(y,y+h),y1:Math.max(y,y+h)})}
     }else{
       ctx.strokeStyle=a.color;ctx.lineWidth=hl?a.w+3:a.w;ctx.lineJoin='round';ctx.lineCap='round';
       ctx.setLineDash(dashFor(a.style,a.w));
@@ -1499,12 +1502,17 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
         if(best){let {dx,dy}=best;if(dx<0){dx=-dx;dy=-dy}labels.push({text:LT,x:best.x,y:best.y,ang:Math.atan2(dy,dx),maxw:a.info?1e9:tot*1.6,off:-(a.w/2+4)})}}
     }
   });
+  thin.forEach(t=>drawBlk(...t));
   ctx.globalAlpha=1;
-  // labels with simple collision avoidance
+  // labels with simple collision avoidance (line-like labels first, so a box label can move aside inside its box)
   ctx.font='12px Inter,sans-serif';ctx.textAlign='center';ctx.textBaseline='bottom';const placed=[];
-  labels.forEach(L=>{const tw=ctx.measureText(L.text).width;if(tw>L.maxw&&!L.box)return;
-    const bx={x:L.x-tw/2-2,y:L.y-16,w:tw+4,h:16};if(Math.abs(L.ang)>.6){bx.x=L.x-10;bx.y=L.y-tw/2;bx.w=20;bx.h=tw}
-    if(placed.some(p=>p.x<bx.x+bx.w&&bx.x<p.x+p.w&&p.y<bx.y+bx.h&&bx.y<p.y+p.h))return;placed.push(bx);
+  const hitP=bx=>placed.some(p=>p.x<bx.x+bx.w&&bx.x<p.x+p.w&&p.y<bx.y+bx.h&&bx.y<p.y+p.h);
+  labels.sort((a,b)=>!!a.box-!!b.box).forEach(L=>{const tw=ctx.measureText(L.text).width;if(tw>L.maxw&&!L.box)return;
+    const mk=y=>{const bx={x:L.x-tw/2-2,y:y-16,w:tw+4,h:16};if(L.box&&Math.abs(L.ang)<=.6){bx.y=y-8}if(Math.abs(L.ang)>.6){bx.x=L.x-10;bx.y=y-tw/2;bx.w=20;bx.h=tw}return bx};
+    let bx=mk(L.y);
+    // a box label that collides tries other heights inside its own box (Magnus: «Slakk» vanished next to a milestone label)
+    if(hitP(bx)&&L.box&&Math.abs(L.ang)<=.6&&L.y1-L.y0>=20){bx=null;for(let k=1;k<40&&!bx;k++)for(const sg of[-1,1]){const y=L.y+sg*k*9;if(y-8<L.y0+1||y+8>L.y1-1)continue;const b=mk(y);if(!hitP(b)){bx=b;L.y=y;break}}if(!bx)return}
+    else if(hitP(bx))return;placed.push(bx);
     ctx.save();ctx.translate(L.x,L.y);ctx.rotate(L.ang);
     if(L.box){ctx.textBaseline='middle';ctx.font='500 12px Inter,sans-serif'}
     ctx.lineWidth=3;ctx.strokeStyle=bg;ctx.strokeText(L.text,0,L.off||0);ctx.fillStyle=ink;ctx.fillText(L.text,0,L.off||0);ctx.restore()});
