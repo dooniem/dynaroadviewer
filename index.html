@@ -3941,25 +3941,33 @@ function schDraw(o){o=o&&typeof o==='object'&&o.W?o:null;const o0=!!o;const W0=$
   }
   if(!hasSK)return;const c=o?o.sk:$('#schsk');
   // schematic skråstrek: main line top→bottom (area bands from the split), the same time axis as the boxes
-  const f2=fit(c,skH);if(!f2)return;{const g=f2.g,h=skH,XB=D.X,tot=XB.tot||1,t=8,ph=h-16,sy=p=>t+p/tot*ph;g.fillStyle=bg;g.fillRect(0,0,W,h);
-    const bnd=D.areas.split?D.areas.bounds:null;if(bnd)for(let i=0;i<bnd.length-1;i++){const y0=sy(bnd[i]),y1=sy(bnd[i+1]);g.fillStyle=rpCol(i);g.globalAlpha=.07;g.fillRect(SCH_LW,y0,pw,y1-y0);g.globalAlpha=1;g.fillStyle=rpCol(i);g.fillRect(SCH_LW-6,y0+1,3,Math.max(1,y1-y0-2));
+  const f2=fit(c,skH);if(!f2)return;{const g=f2.g,h=skH,XB=D.X,tot=XB.tot||1,t=8,ph=h-16;g.fillStyle=bg;g.fillRect(0,0,W,h);
+    // areas hidden or minimised in the lanes are taken out of the skråstrek too; the visible ones share the height (Magnus)
+    const bnd=D.areas.split?D.areas.bounds:null,hidA=new Set();if(bnd)D.lanes.forEach((l,i)=>{if(i<bnd.length-1&&(schOff.has(l.name)||schHide.has(l.name)))hidA.add(i)});
+    const vis=(bnd?[...Array(bnd.length-1).keys()].filter(i=>!hidA.has(i)).map(i=>[bnd[i],bnd[i+1],i]):[[0,tot,-1]]);let vacc=0;vis.forEach(v=>{v.push(vacc);vacc+=v[1]-v[0]});const vt=vacc||1;
+    const sy=p=>{for(const v of vis)if(p>=v[0]-1e-6&&p<=v[1]+1e-6)return t+(v[3]+Math.min(v[1],Math.max(v[0],p))-v[0])/vt*ph;return null};
+    // a line or block clipped to the visible stretches: [[pa,pb,ya,yb],…]
+    const pieces=(pa,pb)=>{const out=[],lo0=Math.min(pa,pb),hi0=Math.max(pa,pb);vis.forEach(v=>{const lo=Math.max(lo0,v[0]),hi=Math.min(hi0,v[1]);if(hi>lo||(lo0===hi0&&lo0>=v[0]&&lo0<=v[1]&&!out.length))out.push([lo,hi])});return out};
+    if(!vis.length){g.fillStyle=mute;g.font='12px Inter,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText('Alle områdene er skjult',W/2,h/2);if(!o)schLay.tl=[];return}
+    if(bnd)vis.forEach(([,,i],k)=>{const y0=sy(bnd[i]),y1=sy(bnd[i+1]);g.fillStyle=rpCol(i);g.globalAlpha=.07;g.fillRect(SCH_LW,y0,pw,y1-y0);g.globalAlpha=1;g.fillStyle=rpCol(i);g.fillRect(SCH_LW-6,y0+1,3,Math.max(1,y1-y0-2));
       g.font='600 11.5px Inter,sans-serif';g.textAlign='right';g.textBaseline='middle';if(y1-y0>14){let nm=D.areas.areas[i]?.name||'';while(nm.length>3&&g.measureText(nm).width>SCH_LW-24)nm=nm.slice(0,-2);g.fillText(nm,SCH_LW-12,(y0+y1)/2)}
-      if(i){g.strokeStyle=rpCol(i);g.setLineDash([4,3]);g.beginPath();g.moveTo(SCH_LW,Math.round(y0)+.5);g.lineTo(SCH_LW+pw,Math.round(y0)+.5);g.stroke();g.setLineDash([])}}
+      if(k){g.strokeStyle=rpCol(i);g.setLineDash([4,3]);g.beginPath();g.moveTo(SCH_LW,Math.round(y0)+.5);g.lineTo(SCH_LW+pw,Math.round(y0)+.5);g.stroke();g.setLineDash([])}});
     else{g.fillStyle=mute;g.font='11.5px Inter,sans-serif';g.textAlign='right';g.textBaseline='middle';g.fillText('Hovedlinja',SCH_LW-12,t+ph/2)}
     g.font='10.5px Inter,sans-serif';g.fillStyle=mute;g.textAlign='left';g.textBaseline='top';if(!bnd)XB.chain.forEach(cc=>{const y=sy(cc.base);if(sy(cc.base+cc.s1-cc.s0)-y>12)g.fillText(cc.name.slice(0,22),8,y+2)});
     grid(g,t,ph);g.strokeStyle=line;g.strokeRect(SCH_LW+.5,t+.5,pw-1,ph-1);
     g.save();g.beginPath();g.rect(SCH_LW,t,pw,ph);g.clip();const tlh=[];
     const hidIds=new Set();D.lanes.forEach(l=>{if(schHide.has(l.name)||schOff.has(l.name))l.items.forEach(i=>hidIds.add(i.id))});
     D.tl.forEach(s=>{const it=s.it,x0=sx(it.t0),x1=sx(it.t1);if(x1<SCH_LW||x0>W||hidIds.has(it.id))return;const on=schSel.has(String(it.id))||hov.has(String(it.id));g.strokeStyle=it.color;g.fillStyle=it.color;
-      if(s.blk){const y0=sy(Math.min(s.pa,s.pb)),y1=sy(Math.max(s.pa,s.pb));g.globalAlpha=.35;g.fillRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0));g.globalAlpha=1;g.lineWidth=on?2.5:1;g.strokeRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0))}
-      else{g.lineWidth=on?4:2;g.beginPath();g.moveTo(x0,sy(s.pa));g.lineTo(Math.max(x1,x0+1),sy(s.pb));g.stroke()}
-      if(on){g.strokeStyle=acc;g.globalAlpha=.35;g.lineWidth=9;g.beginPath();if(s.blk)g.strokeRect(x0,sy(Math.min(s.pa,s.pb)),Math.max(2,x1-x0),Math.max(2,Math.abs(sy(s.pb)-sy(s.pa))));else{g.moveTo(x0,sy(s.pa));g.lineTo(Math.max(x1,x0+1),sy(s.pb));g.stroke()}g.globalAlpha=1}
-      tlh.push({s,x0,x1,y0:sy(s.pa),y1:sy(s.pb)})});g.restore();if(!o)schLay.tl=tlh}}
+      const pc=pieces(s.pa,s.pb);if(!pc.length)return;const xe=Math.max(x1,x0+1),xAt=p=>s.pb===s.pa?x0:x0+(p-s.pa)/(s.pb-s.pa)*(xe-x0);
+      pc.forEach(([lo,hi])=>{if(s.blk){const y0=sy(lo),y1=sy(hi);g.globalAlpha=.35;g.fillRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0));g.globalAlpha=1;g.lineWidth=on?2.5:1;g.strokeRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0));
+          if(on){g.strokeStyle=acc;g.globalAlpha=.35;g.lineWidth=9;g.strokeRect(x0,y0,Math.max(2,x1-x0),Math.max(2,y1-y0));g.globalAlpha=1;g.strokeStyle=it.color}tlh.push({s,x0,x1,y0,y1})}
+        else{const a=s.pa<=s.pb?lo:hi,b=s.pa<=s.pb?hi:lo,xa=xAt(a),xb=xAt(b),ya=sy(a),yb=sy(b);g.lineWidth=on?4:2;g.beginPath();g.moveTo(xa,ya);g.lineTo(xb,yb);g.stroke();
+          if(on){g.strokeStyle=acc;g.globalAlpha=.35;g.lineWidth=9;g.beginPath();g.moveTo(xa,ya);g.lineTo(xb,yb);g.stroke();g.globalAlpha=1;g.strokeStyle=it.color}tlh.push({s:{...s,blk:false},x0:xa,x1:xb,y0:ya,y1:yb})}})});g.restore();if(!o)schLay.tl=tlh}}
 function schLanesBtn(){const b=$('#schlanes');if(!b||!schData)return;const n=schData.lanes.filter(l=>schOff.has(l.name)).length,mn=schData.lanes.filter(l=>schHide.has(l.name)&&!schOff.has(l.name)).length;b.textContent=n||mn?`Baner (${[n?n+' skjult':'',mn?mn+' minimert':''].filter(Boolean).join(', ')})`:'Baner';b.classList.toggle('on',!!(n||mn))}
 function schLanesFill(){const m=$('#schlanem');if(!m||!schData)return;m.innerHTML=`<div class="mlh"><b>Baner</b><span>Skjul en bane helt, eller minimer den til én linje. Klikk navnet i banen for å minimere, × for å skjule.</span></div>`+
   schData.lanes.map(l=>`<div class="schlr"><i style="background:${l.col}"></i><label><input type="checkbox" data-k="on" data-n="${esc(l.name)}" ${schOff.has(l.name)?'':'checked'}><span>${esc(l.name)}</span></label><label class="mn"><input type="checkbox" data-k="min" data-n="${esc(l.name)}" ${schHide.has(l.name)?'checked':''} ${schOff.has(l.name)?'disabled':''}><span>minimert</span></label></div>`).join('')+
   `<div class="mlf"><button type="button" class="btn" data-all="1">Vis alle</button></div>`}
-function schZoomY(k){schBH=Math.round(Math.max(6,Math.min(48,(fitH?(schLay?.bh||schBH):schBH)*k))*2)/2;fitH=false;store.set('dv-schfit','0');store.set('dv-schbh',String(schBH));schDraw()}
+function schZoomY(k){schBH=Math.round(Math.max(6,Math.min(48,(schFitH?(schLay?.bh||schBH):schBH)*k))*2)/2;schFitH=false;store.set('dv-schfit','0');store.set('dv-schbh',String(schBH));schDraw()}
 // the × in a lane head: hide the lane completely (it comes back from «Baner»)
 function schX(g,cy,col){const x=SCH_LW-15;g.save();g.strokeStyle=col;g.lineWidth=1.5;g.beginPath();g.moveTo(x-3.5,cy-3.5);g.lineTo(x+3.5,cy+3.5);g.moveTo(x+3.5,cy-3.5);g.lineTo(x-3.5,cy+3.5);g.stroke();g.restore()}
 const schXAt=(o,x,y)=>{if(x<SCH_LW-26)return false;const cy=o.hid?o.y+o.h/2:o.h<46?o.y+Math.max(11,o.h/2):o.y+15;return o.first!==false&&Math.abs(y-cy)<=9};
