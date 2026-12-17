@@ -138,6 +138,9 @@ footer{font-size:12.5px}
 .zon canvas{cursor:crosshair}
 @media(max-width:700px){input[type=search]{width:130px}#sub{display:none}.btn span{display:none}.btn.file,.btn#pdf,#vbtn{width:32px;padding:0;justify-content:center}#vbtn .ic+.ic{display:none}}
 #recentm{margin:0;inset:auto;position:fixed;width:min(380px,calc(100vw - 16px));max-height:min(70vh,520px);overflow:auto;padding:4px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);box-shadow:0 8px 24px -6px #0003,0 2px 6px -2px #0002;font-size:13px}#recentm .rh{display:grid;gap:1px;padding:6px 8px 8px}#recentm .rh span,#recentm .pe{color:var(--mute);font-size:12px}#recentm .pe{margin:4px 8px 8px}#recentm ul{list-style:none;margin:0;padding:0}#recentm li{display:flex;align-items:center;gap:2px}#recentm .ro{flex:1;min-width:0;display:grid;gap:1px;padding:6px 8px;border:0;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}#recentm .ro:hover,#recentm .ro:focus-visible,#recentm .rx:hover{background:var(--panel);outline:none}#recentm .fn{font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#recentm .fp{color:var(--mute);font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#recentm .rx{width:28px;height:28px;display:grid;place-items:center;border:0;border-radius:5px;background:none;color:var(--mute);cursor:pointer}
+
+/* colour-blind help: daltonize filter on the drawings (canvases), UI chrome untouched */
+:root[data-cvd=d] canvas{filter:url(#cvd-d)}:root[data-cvd=p] canvas{filter:url(#cvd-p)}:root[data-cvd=t] canvas{filter:url(#cvd-t)}
 </style>
 </head>
 <body>
@@ -186,12 +189,20 @@ footer{font-size:12.5px}
     <label class="mi sel">Etiketter på strekene<select id="tlab"><option value="file">Som i filen</option><option value="all">Vis alle</option><option value="none">Skjul alle</option></select></label>
     <button id="tdummy" class="mi on" aria-pressed="true" title="Skjuler navnet (etiketten) på aktiviteter som har «dummy» i navnet, i Time-location og kart. Strekene vises fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span class="ml">Skjul navn på «dummy»-aktiviteter<small>Strekene vises fortsatt</small></span></button>
     <button id="tvert" class="mi on" aria-pressed="true" title="Skjuler navnet på aktiviteter med profilintervall på 2 m eller kortere (loddrette streker). Strekene vises fortsatt."><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span class="ml">Skjul navn på korte loddrette streker<small>2 m eller kortere</small></span></button>
+    <div class="mh">Utseende</div>
+    <label class="mi sel">Tema<select id="ttheme"><option value="auto">Auto (som systemet)</option><option value="light">Lys</option><option value="dark">Mørk</option></select></label>
+    <label class="mi sel" title="Forsterker forskjellen mellom farger som er vanskelige å skille, i diagrammene og kartet. Fargene i fila endres ikke.">Fargeblind-hjelp<select id="tcvd"><option value="">Av</option><option value="d">Rød-grønn (deuteranopi, vanligst)</option><option value="p">Rød-grønn (protanopi)</option><option value="t">Blå-gul (tritanopi)</option></select></label>
     <div class="mh">Retning</div>
     <button id="tflip" class="mi" popovertarget="flmenu" title="Velg hvilke locations som skal speilvendes, eller speilvend hele layouten"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true" style="visibility:visible"><path d="M10 3v14M7.5 6 3 10l4.5 4M12.5 6 17 10l-4.5 4"/></svg><span>Speilvending…</span><small id="tflipn"></small><svg class="ic chev" viewBox="0 0 20 20" aria-hidden="true"><path d="m8 5 5 5-5 5"/></svg></button>
   </div>
 </div>
 <div id="helpmenu" popover role="dialog" aria-label="Hjelp: mus og tastatur"></div>
 <div id="recentm" popover role="dialog" aria-label="Sist åpnede planer"></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <filter id="cvd-d"><feColorMatrix type="matrix" values="1 0 0 0 0 0.1628 0.7250 0.1122 0 0 0.4547 -0.6454 1.1907 0 0 0 0 0 1 0"/></filter>
+  <filter id="cvd-p"><feColorMatrix type="matrix" values="1 0 0 0 0 0.4789 0.4769 0.0442 0 0 0.5973 -0.6887 1.0914 0 0 0 0 0 1 0"/></filter>
+  <filter id="cvd-t"><feColorMatrix type="matrix" values="0.7412 -0.4072 0.6660 0 0 0.0751 0.5852 0.3397 0 0 0 0 1 0 0 0 0 0 1 0"/></filter>
+</defs></svg>
 <div id="cmenu" role="menu" hidden><div class="ch"></div><button class="mi" role="menuitem" data-a="grng"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg><span>Kopier markerte celler</span></button><button class="mi" role="menuitem" data-a="gcol"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg><span>Kopier kolonne for valgte</span></button><button class="mi" role="menuitem" data-a="gcell"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg><span>Kopier celle</span></button><button class="mi" role="menuitem" data-a="grow"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg><span>Kopier rad</span></button><button class="mi" role="menuitem" data-a="gsel"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="7" y="7" width="10" height="10" rx="1.5"/><path d="M13 7V4.5A1.5 1.5 0 0 0 11.5 3h-7A1.5 1.5 0 0 0 3 4.5v7A1.5 1.5 0 0 0 4.5 13H7"/></svg><span>Kopier valgte rader</span></button><hr class="gsep"><button class="mi" role="menuitem" data-a="map"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="M7.5 4 3 5.5v10.5l4.5-1.5 5 1.5 4.5-1.5V4L12.5 5.5z"/><path d="M7.5 4v10.5M12.5 5.5V16"/></svg>Vis i kart</button><button class="mi" role="menuitem" data-a="props"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M12.5 3.5v13"/></svg>Egenskaper</button><button class="mi" role="menuitem" data-a="det"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="1.5"/><path d="M2.5 7.5h15M7.5 7.5v9"/></svg>Detaljer …</button><button class="mi" role="menuitemcheckbox" data-a="flip" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend profilretning</span></button><button class="mi" role="menuitemcheckbox" data-a="flipall" aria-checked="false"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg><span>Speilvend hele layouten</span></button><div class="cn"></div></div>
 <div id="ohint" hidden role="note"><i class="arr" aria-hidden="true"></i><span>Åpne prosjektfila di her</span><small>.drproj, .tpp eller .xml – eller dra den inn i vinduet</small><button type="button" class="x" aria-label="Skjul hintet" title="Skjul">×</button></div>
 <div id="demo" hidden role="note"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="7.25"/><path d="M10 9v4.5M10 6.5v.01"/></svg><span><b>Demoprosjekt.</b> Planen du ser er et fiktivt eksempel (Fv. 998 Nordvik–Sørvik) som viser hva vieweren kan. Den er ikke et ekte prosjekt.</span><button class="btn" type="button" id="demoopen">Åpne din egen plan</button><button class="btn ib" type="button" id="demox" aria-label="Skjul demo-meldingen" title="Skjul meldingen"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m5.5 5.5 9 9M14.5 5.5l-9 9"/></svg></button></div>
@@ -1383,6 +1394,11 @@ function richHtml(s){if(s==null||s==='')return '';if(!richIs(s))return esc(Strin
 function richText(s){if(s==null||s==='')return '';if(!richIs(s))return String(s);try{const out=richWalk(s),lines=[];
     const walk=(n,acc)=>{n.childNodes.forEach(c=>{if(c.nodeType===3)acc.t+=c.textContent;else if(c.nodeName==='BR')acc.t+='\n';else if(/^(P|LI|HR)$/.test(c.nodeName)){if(acc.t)lines.push(acc.t),acc.t='';const a={t:c.nodeName==='LI'&&!/^[☐☒]/.test(c.textContent)?'• ':''};walk(c,a);lines.push(a.t.replace(/\n$/,''));}else walk(c,acc)})};
     const a={t:''};walk(out,a);if(a.t)lines.push(a.t);return lines.join('\n').replace(/\n{3,}/g,'\n\n').trim()}catch{return String(s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}}
+
+/* ---------- theme (auto/light/dark) and colour-blind help, both remembered (look, not hiding anything) ---------- */
+function redrawAll(){try{draw()}catch{}try{if(mode==='gantt')gdraw();if(mode==='map')mdraw();if(mode==='rep')repDraw()}catch{}}
+function applyLook(){const de=document.documentElement,th=store.get('dv-theme')||'auto',cv=store.get('dv-cvd')||'';
+  if(th==='auto')de.removeAttribute('data-theme');else de.setAttribute('data-theme',th);if(cv)de.setAttribute('data-cvd',cv);else de.removeAttribute('data-cvd')}
 /* ---------- layout ---------- */
 const M={l:72,t:58,r:10,b:10};const TWK=58;let tSel=null,tsDrag=null,tsPill=null; // time axis columns: year 0–30 · month 30–58 · week 58–M.l
 let W=0,H=0,dpr=1;
@@ -2477,6 +2493,11 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(mode==='map')mdraw()}).obser
  mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up);
  mc.addEventListener('pointerleave',()=>{if(tlMapSt){tlMapSt=null;draw()}if(mHover){mHover=null;mdraw()}tip.style.display='none'});
  mc.addEventListener('dblclick',()=>{if(pipActive())pipFocus('btn');else mfit();mdraw()});}
+
+// theme + colour-blind help (Vis → Utseende)
+{applyLook();const th=$('#ttheme'),cv=$('#tcvd');th.value=store.get('dv-theme')||'auto';cv.value=store.get('dv-cvd')||'';
+ th.onchange=()=>{store.set('dv-theme',th.value);applyLook();requestAnimationFrame(redrawAll)};cv.onchange=()=>{store.set('dv-cvd',cv.value);applyLook()};
+ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>requestAnimationFrame(redrawAll))}
 /* ---------- Gantt ---------- */
 const gc=$('#gc');let gctx=gc.getContext('2d');
 let G=null,gv=null,gy=0,gHover=null,gHead=null,gPrint=false,gList=[],gLim=Infinity;

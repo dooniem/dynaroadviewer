@@ -259,3 +259,8 @@ if(window.ResizeObserver)new ResizeObserver(()=>{if(mode==='map')mdraw()}).obser
  mc.addEventListener('pointerup',up);mc.addEventListener('pointercancel',up);
  mc.addEventListener('pointerleave',()=>{if(tlMapSt){tlMapSt=null;draw()}if(mHover){mHover=null;mdraw()}tip.style.display='none'});
  mc.addEventListener('dblclick',()=>{if(pipActive())pipFocus('btn');else mfit();mdraw()});}
+
+// theme + colour-blind help (Vis → Utseende)
+{applyLook();const th=$('#ttheme'),cv=$('#tcvd');th.value=store.get('dv-theme')||'auto';cv.value=store.get('dv-cvd')||'';
+ th.onchange=()=>{store.set('dv-theme',th.value);applyLook();requestAnimationFrame(redrawAll)};cv.onchange=()=>{store.set('dv-cvd',cv.value);applyLook()};
+ matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>requestAnimationFrame(redrawAll))}

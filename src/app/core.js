@@ -68,3 +68,8 @@ function richHtml(s){if(s==null||s==='')return '';if(!richIs(s))return esc(Strin
 function richText(s){if(s==null||s==='')return '';if(!richIs(s))return String(s);try{const out=richWalk(s),lines=[];
     const walk=(n,acc)=>{n.childNodes.forEach(c=>{if(c.nodeType===3)acc.t+=c.textContent;else if(c.nodeName==='BR')acc.t+='\n';else if(/^(P|LI|HR)$/.test(c.nodeName)){if(acc.t)lines.push(acc.t),acc.t='';const a={t:c.nodeName==='LI'&&!/^[☐☒]/.test(c.textContent)?'• ':''};walk(c,a);lines.push(a.t.replace(/\n$/,''));}else walk(c,acc)})};
     const a={t:''};walk(out,a);if(a.t)lines.push(a.t);return lines.join('\n').replace(/\n{3,}/g,'\n\n').trim()}catch{return String(s).replace(/<[^>]*>/g,' ').replace(/\s+/g,' ').trim()}}
+
+/* ---------- theme (auto/light/dark) and colour-blind help, both remembered (look, not hiding anything) ---------- */
+function redrawAll(){try{draw()}catch{}try{if(mode==='gantt')gdraw();if(mode==='map')mdraw();if(mode==='rep')repDraw()}catch{}}
+function applyLook(){const de=document.documentElement,th=store.get('dv-theme')||'auto',cv=store.get('dv-cvd')||'';
+  if(th==='auto')de.removeAttribute('data-theme');else de.setAttribute('data-theme',th);if(cv)de.setAttribute('data-cvd',cv);else de.removeAttribute('data-cvd')}
