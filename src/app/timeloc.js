@@ -85,7 +85,10 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   // non-working periods from the view calendar
   if(P.bands){ctx.fillStyle=dark?'#ffffff14':'#0000001a';P.bands.forEach(([b,e])=>{const y0=Y(b),y1=Y(e);if(y1>M.t&&y0<H)ctx.fillRect(M.l,y0,cw,Math.max(1,y1-y0))})}
   // time selection band across the plan
-  tsPill=null;if(tSel){const y0=Y(tSel.a),y1=Y(tSel.b);if(y1>M.t&&y0<H){ctx.fillStyle='#2f9e44';ctx.globalAlpha=dark?.2:.13;ctx.fillRect(M.l,y0,cw,y1-y0);ctx.globalAlpha=.75;ctx.strokeStyle='#2f9e44';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(M.l,Math.round(y0)+.5);ctx.lineTo(W,Math.round(y0)+.5);ctx.moveTo(M.l,Math.round(y1)-.5);ctx.lineTo(W,Math.round(y1)-.5);ctx.stroke();ctx.globalAlpha=1}}
+  tsPill=null;if(tSel){let y0=Y(tSel.a),y1=Y(tSel.b);if(y1-y0<4){const c=(y0+y1)/2;y0=c-2;y1=c+2}if(y1>M.t&&y0<H){
+    // stronger green, edges with a white casing so the band stays visible when zoomed far out (Magnus)
+    ctx.fillStyle='#22a33a';ctx.globalAlpha=dark?.32:.24;ctx.fillRect(M.l,y0,cw,y1-y0);ctx.globalAlpha=1;
+    const edge=y=>{ctx.beginPath();ctx.moveTo(M.l,y);ctx.lineTo(W,y);ctx.strokeStyle='#fff';ctx.lineWidth=4;ctx.stroke();ctx.strokeStyle='#1f9d3a';ctx.lineWidth=2;ctx.stroke()};edge(Math.round(y0));edge(Math.round(y1))}}
   // today
   const now=new Date(),today=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate());
   if(opts.today&&today>view.t0&&today<view.t1){const ty=Y(today);ctx.strokeStyle='#e0364d';ctx.setLineDash([6,4]);ctx.lineWidth=1.5;ctx.beginPath();ctx.moveTo(M.l,ty);ctx.lineTo(W,ty);ctx.stroke();ctx.setLineDash([]);ctx.fillStyle='#e0364d';ctx.font='600 11px Inter';ctx.textAlign='left';ctx.fillText('I dag',M.l+4,ty-7)}
@@ -147,10 +150,10 @@ function draw(){clampView();if(view&&ext&&!(isFinite(view.x0)&&isFinite(view.x1)
   P.marks.forEach(mk=>{ctx.font=`600 ${mk.size||13}px "Inter Tight",Inter,sans-serif`;ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=4;ctx.strokeStyle=bg;ctx.strokeText(mk.text,X(mk.ch),Y(mk.t));ctx.fillStyle=ink;ctx.fillText(mk.text,X(mk.ch),Y(mk.t))});
   ctx.restore();
   drawDemo(ctx,M.l,M.t,W-M.l-M.r,H-M.t-M.b);drawZB(ctx);
-  if(tSel){const y0=Math.max(M.t+1,Y(tSel.a)),y1=Math.min(H,Y(tSel.b));if(y1>y0){ctx.save();ctx.fillStyle='#2f9e44';ctx.globalAlpha=dark?.3:.2;ctx.fillRect(0,y0,M.l,y1-y0);ctx.restore()}
+  if(tSel){const y0=Math.max(M.t+1,Y(tSel.a)),y1=Math.min(H,Y(tSel.b));if(y1>y0){ctx.save();ctx.fillStyle='#22a33a';ctx.globalAlpha=dark?.45:.38;ctx.fillRect(0,y0,M.l,Math.max(3,y1-y0));ctx.restore()}
     // pill with the period and a ×, top left of the plot: the obvious way out
     ctx.save();ctx.font='600 12px Inter,sans-serif';ctx.textBaseline='middle';const t=tsLabel(tSel),tw=ctx.measureText(t).width,x=M.l+8,y=M.t+8,h=24,w=tw+46;
-    ctx.fillStyle='#2f9e44';ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(t,x+12,y+h/2+.5);
+    ctx.fillStyle='#1f9d3a';ctx.beginPath();ctx.roundRect(x,y,w,h,12);ctx.fill();ctx.fillStyle='#fff';ctx.textAlign='left';ctx.fillText(t,x+12,y+h/2+.5);
     const cx=x+w-16;ctx.strokeStyle='#fff';ctx.lineWidth=1.6;ctx.beginPath();ctx.moveTo(cx-4,y+h/2-4);ctx.lineTo(cx+4,y+h/2+4);ctx.moveTo(cx+4,y+h/2-4);ctx.lineTo(cx-4,y+h/2+4);ctx.stroke();ctx.restore();
     tsPill={x,y,w,h,xx:x+w-30}}
   // pointer in the map panel → the same station as a line through the whole time axis (gone when the pointer leaves the map)
