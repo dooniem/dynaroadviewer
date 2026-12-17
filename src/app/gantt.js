@@ -3,7 +3,14 @@ const gc=$('#gc');let gctx=gc.getContext('2d');
 let G=null,gv=null,gy=0,gHover=null,gHead=null,gPrint=false,gList=[],gLim=Infinity;
 const gShut=new Set();
 // sorting: click a column header (asc → desc → file order). gSortIn = sort inside each group (keeps the WBS tree)
-let gSort=null,gSortIn=true,gCm=null;
+let gSort=null,gSortIn=true,gCm=null,gRange=null;
+// cell range (like Excel): drag over cells in the table, Shift+click extends; Ctrl/Cmd+C copies only those cells
+const gRB=()=>{if(!gRange)return null;const nc=gCols().length;if(!nc||!gList.length)return null;const cl=(v,n)=>Math.max(0,Math.min(n-1,v));
+  return {r0:cl(Math.min(gRange.a.ri,gRange.b.ri),gList.length),r1:cl(Math.max(gRange.a.ri,gRange.b.ri),gList.length),c0:cl(Math.min(gRange.a.ci,gRange.b.ci),nc),c1:cl(Math.max(gRange.a.ci,gRange.b.ci),nc)}};
+const gRangeN=()=>{const b=gRB();return b?(b.r1-b.r0+1)*(b.c1-b.c0+1):0};
+const gRangeTSV=()=>{const b=gRB();if(!b)return '';const cols=gCols().slice(b.c0,b.c1+1);return gList.slice(b.r0,b.r1+1).map(r=>cols.map(c=>gCell(r,c).replace(/[\t\r\n]+/g,' ')).join('\t')).join('\n')};
+const gInRange=(row,col)=>{const b=gRB();if(!b||!col)return false;const ri=gList.indexOf(row),ci=gCols().indexOf(col);return ri>=b.r0&&ri<=b.r1&&ci>=b.c0&&ci<=b.c1};
+const gCellAt=(px,py)=>{if(py<=GHD||px>=gTW())return null;const ri=Math.floor((py-GHD+gy)/GRH);if(ri<0||ri>=gList.length)return null;let x=0,ci=0;for(const c of gCols()){if(px>=x&&px<x+c.w)return {ri,ci};x+=c.w;ci++}return null};
 const gSK={num:r=>+r.num,days:r=>r.ms?0:r.days!=null?r.days:isFinite(r.t1-r.t0)?(r.t1-r.t0)/DAY:null,t0:r=>isFinite(r.t0)?r.t0:null,t1:r=>isFinite(r.t1)?r.t1:null,qty:r=>r.qty||null,s0:r=>r.sum?null:r.s0,s1:r=>r.sum?null:r.s1,done:r=>r.done};
 const gColl=new Intl.Collator('nb',{numeric:true,sensitivity:'base'});
 function gCmp(col,dir){const f=gSK[col.k];return (a,b)=>{let x,y;if(f){x=f(a);y=f(b);if(!isFinite(x))x=null;if(!isFinite(y))y=null}else{x=String(col.v(a)??'');y=String(col.v(b)??'');if(x==='')x=null;if(y==='')y=null}
@@ -15,7 +22,7 @@ function gOrder(){const R=G.rows;if(!gSort)return R;const col=GCOLS.find(c=>c.k=
   if(out.length<R.length){const seen=new Set(out);R.forEach(r=>{if(!seen.has(r))out.push(r)})}return out}
 const gSelRow=r=>selSet.has(r.id)||!!sel&&sel.id===r.id;
 const gFlat=()=>!!gSort&&!gSortIn;
-function gSortBy(k){if(!gSort||gSort.k!==k)gSort={k,dir:1};else if(gSort.dir===1)gSort.dir=-1;else gSort=null;gy=0;gdraw()}
+function gSortBy(k){gRange=null;if(!gSort||gSort.k!==k)gSort={k,dir:1};else if(gSort.dir===1)gSort.dir=-1;else gSort=null;gy=0;gdraw()}
 const gCell=(r,col)=>String(col.k==='name'?r.name:col.v(r)??'');
 const gTSV=(rows,head)=>{const cols=gCols(),cl=v=>String(v).replace(/[\t\r\n]+/g,' ');return (head?[cols.map(c=>c.n).join('\t')]:[]).concat(rows.map(r=>cols.map(c=>cl(gCell(r,c))).join('\t'))).join('\n')};
 function gFlash(t,x,y){tip.innerHTML=`<div class="tt">${esc(t)}</div>`;tip.style.display='block';const r=gc.getBoundingClientRect();tip.style.left=Math.max(4,Math.min(x-r.left+10,W-tip.offsetWidth-6))+'px';tip.style.top=Math.max(4,y-r.top-34)+'px';clearTimeout(gFlash.t);gFlash.t=setTimeout(()=>tip.style.display='none',1200)}
@@ -53,7 +60,7 @@ function gBuild(){
     let tmin=Infinity,tmax=-Infinity;rows.forEach(r=>{tmin=Math.min(tmin,r.t0);tmax=Math.max(tmax,r.t1)});
     G={rows,deps:P.deps.map(d=>({from:d.from,to:d.to,type:d.type,rel:'fs'})),bands:P.bands||[],t:[tmin,tmax],gaps:()=>[],acts:new Map(P.activities.map(a=>[a.id,a]))}}
   else{G=null;return}
-  G.byId=new Map(G.rows.map(r=>[r.id,r]));
+  G.byId=new Map(G.rows.map(r=>[r.id,r]));gRange=null;
   if(!gv||!isFinite(gv.t0))gfit()}
 function gfit(){if(!G||!isFinite(G.t[0])){gv={t0:Date.now(),ppd:2};return}const cw=Math.max(100,W-gTW());const span=(G.t[1]-G.t[0])/DAY||30;gv={ppd:cw/(span*1.04),t0:G.t[0]-span*.02*DAY}}
 function gVisible(){if(!G)return [];const R=G.rows,O=gOrder();
@@ -136,6 +143,8 @@ function gdraw(){
   // ---- table
   c.fillStyle=bg;c.fillRect(0,GHD,TW,H-GHD);
   for(let i=r0;i<r1;i++){const r=gList[i];if(selOn(r)){c.fillStyle=acc;c.globalAlpha=.12;c.fillRect(0,rowY(i),TW,GRH);c.globalAlpha=1}else if(!gPrint&&gHover===r){c.fillStyle=dark?'#ffffff0d':'#0000000a';c.fillRect(0,rowY(i),TW,GRH)}}
+  {const b=!gPrint&&gRB();if(b){let x=0,xa=0,xb=0;cols.forEach((col,ci)=>{if(ci===b.c0)xa=x;x+=col.w;if(ci===b.c1)xb=x});const ya=rowY(b.r0),yb=rowY(b.r1)+GRH;
+    c.save();c.beginPath();c.rect(0,GHD,TW,H-GHD);c.clip();c.fillStyle=acc;c.globalAlpha=.13;c.fillRect(xa,ya,xb-xa,yb-ya);c.globalAlpha=1;c.strokeStyle=acc;c.lineWidth=2;c.strokeRect(xa+1,ya+1,xb-xa-3,yb-ya-2);c.restore()}}
   c.save();c.beginPath();c.rect(0,GHD,TW,H-GHD);c.clip();c.textBaseline='middle';
   for(let i=r0;i<r1;i++){const r=gList[i],y=rowY(i);let x=0;
     c.strokeStyle=ln;c.globalAlpha=.6;c.beginPath();c.moveTo(0,y+GRH-.5);c.lineTo(TW,y+GRH-.5);c.stroke();c.globalAlpha=1;
@@ -173,20 +182,24 @@ function gBarHit(r,px){if(!r||!isFinite(r.t0))return false;const a=GX(r.t0),b=Ma
    const t=iGX(px);gv.ppd=Math.max(.01,Math.min(300,gv.ppd*Math.exp(-e.deltaY*.0015)));gv.t0=t-(px-TW)/gv.ppd*DAY;gdraw()},{passive:false});
  gc.addEventListener('pointerdown',e=>{const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;gc.setPointerCapture(e.pointerId);tip.style.display='none';
    const col=gColEdge(px,py);if(col){drag={col,x:e.clientX,w:col.w};return}
-   drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,chart:px>gTW()};if(drag.chart)gc.style.cursor='grabbing'});
+   drag={x:e.clientX,y:e.clientY,x0:e.clientX,y0:e.clientY,chart:px>gTW()};
+   if(!drag.chart&&!e.button&&!(e.ctrlKey||e.metaKey)){const ce=gCellAt(px,py);if(ce){drag.cell=e.shiftKey&&gRange?gRange.a:ce;if(e.shiftKey&&gRange){gRange={a:gRange.a,b:ce};drag.shift=true;gdraw()}}}if(drag.chart)gc.style.cursor='grabbing'});
  gc.addEventListener('pointermove',e=>{const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;
    if(drag&&drag.col){drag.col.w=Math.max(36,drag.w+e.clientX-drag.x);gdraw();return}
+   if(drag&&drag.cell){if(Math.hypot(e.clientX-drag.x0,e.clientY-drag.y0)>=4||drag.shift){if(py>H-8)gy+=GRH/2;else if(py<GHD+8&&gy>0)gy=Math.max(0,gy-GRH/2);const ce=gCellAt(Math.min(Math.max(px,1),gTW()-1),Math.min(Math.max(py,GHD+1),H-1));if(ce){gRange={a:drag.cell,b:ce};drag.moved=true;tip.style.display='none';gdraw()}}return}
    if(drag){const dx=e.clientX-drag.x,dy=e.clientY-drag.y;drag.x=e.clientX;drag.y=e.clientY;if(drag.chart)gv.t0-=dx/gv.ppd*DAY;gy-=dy;gdraw();return}
    const hc=gColEdge(px,py)?null:gColAt(px,py);if(hc!==gHead){gHead=hc;gdraw()}gc.style.cursor=gColEdge(px,py)?'col-resize':hc?'pointer':px>gTW()&&py>GHD?'grab':'default';
    if(hc){gc.title=`Sorter etter ${hc.n}`+(gSort?.k===hc.k?gSort.dir===1?' (synkende neste)':' (fjern sortering neste)':'');tip.style.display='none';return}gc.title='';
    const row=gRowAt(py);if(row!==gHover){gHover=row;gdraw()}
    const show=row&&(px<gTW()||gBarHit(row,px));
    if(show){tip.innerHTML=gTip(row);tip.style.display='block';const tw=tip.offsetWidth,th=tip.offsetHeight;tip.style.left=Math.min(px+14,W-tw-6)+'px';tip.style.top=(py+16+th>H?py-th-10:py+16)+'px'}else tip.style.display='none'});
- const up=e=>{const d=drag;drag=null;gc.classList.remove('drag');if(!d)return;if(d.col){gSave();return}
+ const up=e=>{const d=drag;drag=null;gc.classList.remove('drag');if(!d||e.button>0&&!d.col)return;if(d.col){gSave();return}
+   if(d.cell&&(d.moved||d.shift))return;
    if(e.type!=='pointerup'||Math.hypot(e.clientX-d.x0,e.clientY-d.y0)>=5)return;
    const r=gc.getBoundingClientRect(),px=e.clientX-r.left,py=e.clientY-r.top;{const hc=gColAt(px,py);if(hc){gSortBy(hc.k);return}}const row=gRowAt(py);if(!row){if(py>GHD)select(null);return}
    // the triangle in the name column folds a summary task
    if(row.sum&&!q&&!gFlat()){let x=0;for(const col of gCols()){if(col.k==='name'){const tx=x+8+row.depth*14;if(px>=tx-4&&px<=tx+12){gShut.has(row.id)?gShut.delete(row.id):gShut.add(row.id);gdraw();return}}x+=col.w}}
+   {const ce=!(e.ctrlKey||e.metaKey)&&gCellAt(px,py);gRange=ce?{a:ce,b:ce}:null}
    select(gAct(row),e.ctrlKey||e.metaKey)};
  gc.addEventListener('pointerup',up);gc.addEventListener('pointercancel',up);
  gc.addEventListener('pointerleave',()=>{if(gHover||gHead){gHover=null;gHead=null;gdraw()}tip.style.display='none'});
@@ -194,7 +207,9 @@ function gBarHit(r,px){if(!r||!isFinite(r.t0))return false;const a=GX(r.t0),b=Ma
    if(row&&row.sum&&px<gTW()){gShut.has(row.id)?gShut.delete(row.id):gShut.add(row.id);gdraw()}else if(px>gTW()&&py>GHD&&!row){gfit();gdraw()}});}
 // Ctrl/Cmd+C in the Gantt copies the selected rows (tab separated, with headings when more than one)
 addEventListener('keydown',e=>{if(mode!=='gantt'||!G||!(e.ctrlKey||e.metaKey)||e.key.toLowerCase()!=='c'||e.shiftKey||e.altKey)return;const t=e.target;if(t&&(t.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName)))return;if(String(getSelection?.()||''))return;
-  const rows=gVisible().filter(gSelRow);if(!rows.length)return;e.preventDefault();const r=gc.getBoundingClientRect();gCopy(gTSV(rows,rows.length>1),r.left+gTW()/2,r.top+GHD+30,rows.length>1?rows.length+' rader':'Raden')});
+  const r=gc.getBoundingClientRect();if(gRB()){e.preventDefault();const n=gRangeN();gCopy(gRangeTSV(),r.left+gTW()/2,r.top+GHD+30,n===1?'Cellen':n+' celler');return}
+  const rows=gVisible().filter(gSelRow);if(!rows.length)return;e.preventDefault();gCopy(gTSV(rows,rows.length>1),r.left+gTW()/2,r.top+GHD+30,rows.length>1?rows.length+' rader':'Raden')});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&mode==='gantt'&&gRange&&cmenu.hidden){gRange=null;gdraw()}});
 // column menu
 function gMenu(){const m=$('#gcmenu');m.innerHTML=GCOLS.map(c=>`<button class="mi${c.on?' on':''}" data-k="${c.k}" aria-pressed="${!!c.on}"${c.k==='name'?' disabled title="Navn kan ikke skjules"':''}><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>${esc(c.n)}</button>`).join('')+
   '<hr>'+(gSort?`<button class="mi" data-a="unsort">Fjern sortering (${esc(GCOLS.find(c=>c.k===gSort.k)?.n||'')})</button>`:'')+`<button class="mi${gSortIn?' on':''}" data-a="sortin" aria-pressed="${gSortIn}"><svg class="ic" viewBox="0 0 20 20" aria-hidden="true"><path d="m4.5 10.5 3.5 3.5 7.5-8"/></svg>Sorter innenfor grupper</button>`+'<button class="mi" data-a="copyall">Kopier tabellen</button><hr><button class="mi" data-a="close">Lukk alle grupper</button><button class="mi" data-a="open">Åpne alle grupper</button><button class="mi" data-a="reset">Standard kolonner og bredder</button>'}

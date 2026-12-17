@@ -188,7 +188,7 @@ function setMode(m){mode=m;const map=m==='map',gan=m==='gantt',rep=m==='rep';if(
   $('#tnames').hidden=gan;$('#tlab').closest('label').hidden=gan;
   document.querySelectorAll('footer .lg').forEach(e=>e.hidden=map);
   tip.style.display='none';
-  if(gan){$('#msg').textContent='Hjul i diagrammet: zoom tid · Shift+hjul: rull i tid · Hjul i tabellen: rull · Dra: panorer · Klikk på trekanten: lukk/åpne gruppe · Klikk på kolonnetittel: sorter · Høyreklikk: kopier';gdraw();return}
+  if(gan){$('#msg').textContent='Hjul i diagrammet: zoom tid · Shift+hjul: rull i tid · Hjul i tabellen: rull · Dra i tabellen: marker celler (Ctrl+C kopierer) · Dra i diagrammet: panorer · Klikk på trekanten: lukk/åpne gruppe · Klikk på kolonnetittel: sorter · Høyreklikk: kopier';gdraw();return}
   if(map){if(!TP){$('#msg').textContent='Åpne en .drproj-, .tpp- eller .xml-fil for å se kartet.';mctx.setTransform(dpr,0,0,dpr,0,0);mctx.fillStyle=css('--bg');mctx.fillRect(0,0,MW,MH);return}
     $('#msg').textContent='Hjul: zoom · Ctrl+hjul: roter · Dra: panorer · Shift+dra: zoom til rute · Klikk: egenskaper · Klikk på kompasset: nord opp';mdraw()}
   else{$('#msg').textContent='Hjul: zoom · Shift+hjul: zoom tid · Alt+hjul: zoom profil · Dra: panorer · Shift+dra: zoom til rute · Høyreklikk: speilvend location';draw()}}
